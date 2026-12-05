@@ -66,7 +66,7 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
       <div className="modal" role="dialog" aria-modal="true">
         <header>
           <h2>{title}</h2>
-          <button className="btn small" onClick={onClose} aria-label="閉じる">閉じる</button>
+          <button className="link" onClick={onClose}>閉じる</button>
         </header>
         <div className="body">{children}</div>
         {footer && <footer>{footer}</footer>}
@@ -88,11 +88,22 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   )
 }
 
-export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[] }) {
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  items,
+  className = '',
+}: {
+  value: T
+  onChange: (v: T) => void
+  items: { id: T; label: ReactNode; icon?: ReactNode }[]
+  className?: string
+}) {
   return (
-    <nav className="tabs">
+    <nav className={`tabs ${className}`}>
       {items.map((it) => (
-        <button key={it.id} className={value === it.id ? 'on' : ''} onClick={() => onChange(it.id)}>
+        <button key={it.id} className={value === it.id ? 'on' : ''} onClick={() => onChange(it.id)} aria-current={value === it.id ? 'page' : undefined}>
+          {it.icon}
           {it.label}
         </button>
       ))}

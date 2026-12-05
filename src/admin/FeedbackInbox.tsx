@@ -14,12 +14,13 @@ export function FeedbackInbox({ onChanged }: { onChanged: () => void }) {
   }
   return (
     <section className="card">
-      <h2>意見箱</h2>
-      <p className="muted small">
-        送信者は記録されていません。「講師に公開」にすると、回答と一緒に講師の意見箱画面に表示されます（よくある質問への回答に使えます）。
-      </p>
+      <div className="sec-head">
+        <h2>意見箱</h2>
+        <span className="sub">送った人は記録されていません</span>
+      </div>
+      <p className="hint">回答を書いて「講師に公開」すると、講師の意見箱画面に質問と回答が載ります。よくある質問への答えに使えます。</p>
       {list.data.length === 0 && <p className="empty">まだ意見はありません。</p>}
-      <div className="stack">
+      <div>
         {list.data.map((f) => (
           <FeedbackItem key={f.id} f={f} onChanged={refresh} />
         ))}
@@ -60,11 +61,12 @@ function FeedbackItem({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
   }
 
   return (
-    <article className="fb" style={f.status === 'new' ? { borderColor: 'var(--accent)' } : undefined}>
+    <article className={`fb${f.status === 'new' ? ' unread' : ''}`}>
       <div className="row between">
-        <div className="row">
-          <span className="badge">{f.category}</span>
-          <span className="muted small">{f.created_on}</span>
+        <div className="meta">
+          <span className="cat">{f.category}</span>
+          <span>{f.created_on.replace(/-/g, '/')}</span>
+          {f.status === 'new' && <span className="badge warn">未読</span>}
           {f.is_public && <span className="badge ok">講師に公開中</span>}
         </div>
         <select

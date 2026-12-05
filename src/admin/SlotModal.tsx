@@ -81,15 +81,13 @@ export function SlotModal(props: {
       onClose={onClose}
       footer={
         <>
-          <span className="muted grow">講師 {count}人・生徒 {studentCount}人</span>
+          <span className="muted grow">講師 {count}人／生徒 {studentCount}人</span>
           <button className="btn" onClick={onClose}>キャンセル</button>
           <button className="btn primary" onClick={save} disabled={busy}>{busy ? '保存中…' : '保存'}</button>
         </>
       }
     >
-      <p className="muted small" style={{ marginBottom: 10 }}>
-        上から「直近4週の割当が少ない → 〇に対する充足率が低い → 最後に入った日が古い」順に並んでいます。
-      </p>
+      <p className="hint" style={{ marginBottom: 8 }}>上にいるほど、最近の担当が少ない講師です。</p>
       {primary.length === 0 && <p className="empty">この時限に〇を出した講師はいません。</p>}
       <div className="cand-list">
         {list.map((id) => {
@@ -102,17 +100,14 @@ export function SlotModal(props: {
               <label className="top">
                 <input type="checkbox" checked={!!r?.on} onChange={(e) => set(id, { on: e.target.checked })} />
                 <span className="name">{t.name}</span>
-                {!availSet.has(id) && <span className="badge danger">〇なし</span>}
-                {s && (
-                  <span className="badge">
-                    直近4週 {s.assigned}/{s.available}コマ
-                  </span>
-                )}
-                {s && isNeglected(s, today) && <span className="badge warn">しばらく入っていない</span>}
-                {s && s.assigned === 0 && !isNeglected(s, today) && <span className="badge warn">割当0</span>}
-                <span className="muted small">最終 {s?.lastAssigned ? formatMD(s.lastAssigned) : 'なし'}</span>
+                <span className="meta">
+                  最近4週 {s ? `${s.assigned}コマ担当 / 〇${s.available}` : '—'}・最終 {s?.lastAssigned ? formatMD(s.lastAssigned) : 'なし'}
+                </span>
+                {!availSet.has(id) && <span className="flag">この時限は〇なし</span>}
+                {s && isNeglected(s, today) && <span className="flag">しばらく担当なし</span>}
+                {s && s.assigned === 0 && !isNeglected(s, today) && <span className="flag">最近4週 担当0</span>}
               </label>
-              {notes.get(id) && <span className="muted small">講師メモ：{notes.get(id)}</span>}
+              {notes.get(id) && <span className="tnote">講師より：{notes.get(id)}</span>}
               {r?.on && (
                 <div className="fields">
                   <StudentPicker students={students} selected={r.student_ids} taken={takenFor(id)} onChange={(ids) => set(id, { student_ids: ids })} />

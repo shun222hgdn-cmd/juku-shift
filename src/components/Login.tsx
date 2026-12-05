@@ -30,9 +30,9 @@ export function Login({ onLogin, onCancel }: { onLogin: () => void; onCancel: ()
   return (
     <div className="login">
       <form className="card" onSubmit={submit}>
-        <div>
-          <h1>{SCHOOL_NAME}</h1>
-          <p className="muted">運営ログイン</p>
+        <div className="sec-head">
+          <h1>運営ログイン</h1>
+          <span className="sub">{SCHOOL_NAME}</span>
         </div>
         <label className="field">
           メールアドレス
@@ -47,18 +47,18 @@ export function Login({ onLogin, onCancel }: { onLogin: () => void; onCancel: ()
           {busy ? 'ログイン中…' : 'ログイン'}
         </button>
         <button type="button" className="link" onClick={onCancel}>
-          ← 講師の画面に戻る
+          講師の画面に戻る
         </button>
         {api.demo && (
           <div className="demo-guide">
-            <p><b>デモ版</b>（本番では運営のメールアドレスとパスワードでログインします）</p>
+            <p>デモ版では、パスワードなしで運営画面を試せます。</p>
             <button type="button" className="btn" disabled={busy} onClick={() => signIn('demo', DEMO_ADMIN_PASSWORD)}>
-              運営として試す
+              運営画面を開く
             </button>
             <ol className="small">
-              <li>「シフト作成」：黄色の名前＝最近入れていない講師</li>
-              <li>マスを押して講師を割り当て →「講師に公開する」</li>
-              <li>「公平性」：シフトの偏りを数字で確認</li>
+              <li>「シフト作成」でマスを押して、講師と生徒を割り当てる</li>
+              <li>名前の横の赤い点は、最近担当が少ない講師</li>
+              <li>組み終わったら「講師に公開する」</li>
             </ol>
           </div>
         )}

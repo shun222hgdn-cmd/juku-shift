@@ -40,7 +40,9 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
   return (
     <>
       <section className="card">
-        <h2>講師の追加</h2>
+        <div className="sec-head">
+          <h2>講師を追加</h2>
+        </div>
         <form
           className="row"
           onSubmit={(e) => {
@@ -58,8 +60,11 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
       </section>
 
       <section className="card">
-        <h2>在籍中（{active.length}人）</h2>
-        <p className="muted small">この順番が講師の名前選択・シフト表の並び順になります。退職した講師は「退職にする」で一覧から外れます（過去のシフト記録は残ります）。</p>
+        <div className="sec-head">
+          <h2>在籍中の講師</h2>
+          <span className="sub">{active.length}人</span>
+        </div>
+        <p className="hint">この順番が、講師の名前選択とシフト表の並び順になります。退職した講師は「退職」で一覧から外れます（過去のシフトは残ります）。</p>
         <table className="list">
           <tbody>
             {active.map((t, i) => (
@@ -94,7 +99,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                     onClick={async () => (await dialog.confirm(`${t.name} さんを退職扱いにしますか？
 （過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退職にする', danger: true })) && run(() => api.updateTeacher(t.id, { active: false }), '退職扱いにしました')}
                   >
-                    退職にする
+                    退職
                   </button>
                 </td>
               </tr>
@@ -105,7 +110,10 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
 
       {inactive.length > 0 && (
         <section className="card">
-          <h2>退職済み（{inactive.length}人）</h2>
+          <div className="sec-head">
+            <h2>退職した講師</h2>
+            <span className="sub">{inactive.length}人</span>
+          </div>
           <table className="list">
             <tbody>
               {inactive.map((t) => (

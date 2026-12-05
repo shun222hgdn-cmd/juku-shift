@@ -67,7 +67,9 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
   return (
     <>
       <section className="card">
-        <h2>生徒の登録</h2>
+        <div className="sec-head">
+          <h2>生徒を登録</h2>
+        </div>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -98,8 +100,10 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
       </section>
 
       <section className="card">
-        <div className="row between">
-          <h2>在籍中（{active.length}人）</h2>
+        <div className="sec-head">
+          <h2>
+            在籍中の生徒 <span className="sub">{active.length}人</span>
+          </h2>
           <button className="btn" disabled={busy || active.length === 0} onClick={promote}>
             学年を1つ上げる（新年度）
           </button>
@@ -160,8 +164,10 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
 
       {inactive.length > 0 && (
         <section className="card">
-          <div className="row between">
-            <h2>卒業・退塾（{inactive.length}人）</h2>
+          <div className="sec-head">
+            <h2>
+              卒業・退塾 <span className="sub">{inactive.length}人</span>
+            </h2>
             <button className="link" onClick={() => setShowInactive((v) => !v)}>{showInactive ? '閉じる' : '表示する'}</button>
           </div>
           {showInactive && (

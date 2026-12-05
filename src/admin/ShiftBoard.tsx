@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, type Student, type Teacher } from '../api'
 import { ScheduleTable } from '../components/ScheduleTable'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
@@ -10,13 +10,14 @@ import { SlotModal } from './SlotModal'
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
 /** 1マスに表示する候補の最大人数（おすすめ順の上位だけ見せる） */
-const CELL_MAX = 6
+const CELL_MAX = 4
 
-export function ShiftBoard({ weekStart, teachers, students, settings }: { weekStart: ISODate; teachers: Teacher[]; students: Student[]; settings: Settings }) {
+export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<{ date: ISODate; period: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [showAllIdle, setShowAllIdle] = useState(false)
   const printRef = useRef<HTMLDivElement>(null)
   const from = addDays(weekStart, -LOOKBACK_DAYS)
   const to = addDays(weekStart, 5)
@@ -73,36 +74,48 @@ export function ShiftBoard({ weekStart, teachers, students, settings }: { weekSt
     }
   }
 
+  const IDLE_MAX = 8
+  const idle = unassignedThisWeek.map((x) => x!)
+
   return (
     <>
-      <section className="card">
-        <div className="row between">
-          <div className="row">
-            {data.published ? <span className="badge ok">公開中</span> : <span className="badge warn">未公開</span>}
-            <span className="badge">提出 {data.subs.length}/{activeCount}人</span>
-            <span className="badge">割当 {weekAssign.length}コマ</span>
-            {open && <span className="badge danger">講師の提出受付中（締切 {deadlineLabel(weekStart, settings)}）</span>}
-          </div>
-          <div className="row">
-            <PdfButton target={printRef} filename={`シフト表_${weekStart}.pdf`} label="PDF出力" />
-            <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
-              {data.published ? '公開を取り消す' : '講師に公開する'}
-            </button>
-          </div>
+      <div className="toolbar">
+        {weekNav}
+        <div className="row">
+          <PdfButton target={printRef} filename={`シフト表_${weekStart}.pdf`} label="PDF" />
+          <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
+            {data.published ? '公開を取り消す' : '講師に公開する'}
+          </button>
         </div>
-        <p className="muted small">
-          マスをクリックして講師を割り当てます。灰色の名前＝その時限に〇を出した講師、
-          <span className="chip cand fresh">黄色</span>＝直近4週で割当が少ない講師（優先候補）。
-        </p>
-        {unassignedThisWeek.length > 0 && (
-          <div className="notice small">
-            <b>〇を出しているのに今週まだ0コマの講師：</b>
-            {unassignedThisWeek.map((s) => `${s!.teacher.name}（直近${s!.assigned}コマ）`).join('、')}
-          </div>
-        )}
-      </section>
+      </div>
 
-      <section className="card table-wrap">
+      <div className="facts">
+        {data.published ? <span className="badge ok">公開中</span> : <span className="badge warn">未公開</span>}
+        <span>
+          提出 <b>{data.subs.length}</b>/{activeCount}人
+        </span>
+        <span>
+          割当 <b>{weekAssign.length}</b>コマ
+        </span>
+        {open && <span style={{ color: 'var(--red)' }}>講師の提出受付中（締切 {deadlineLabel(weekStart, settings)}）</span>}
+      </div>
+
+      {idle.length > 0 && (
+        <div className="notice red">
+          <b>〇を出しているのに、この週まだ担当がない講師（{idle.length}人）</b>
+          {(showAllIdle ? idle : idle.slice(0, IDLE_MAX)).map((s) => `${s.teacher.name}（最近4週 ${s.assigned}コマ）`).join('、')}
+          {idle.length > IDLE_MAX && (
+            <>
+              {' '}
+              <button className="link" onClick={() => setShowAllIdle((v) => !v)}>
+                {showAllIdle ? '閉じる' : `ほか${idle.length - IDLE_MAX}人`}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="board-wrap">
         <table className="board">
           <thead>
             <tr>
@@ -118,11 +131,12 @@ export function ShiftBoard({ weekStart, teachers, students, settings }: { weekSt
             {PERIODS.map((p) => (
               <tr key={p.no}>
                 <th className="ph">
-                  {p.no}限<span className="t">{p.start}〜{p.end}</span>
+                  {p.no}限<span className="t">{p.start}〜</span>
                 </th>
                 {days.map((d) => {
                   const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
                   const assignedIds = new Set(assigned.map((a) => a.teacher_id))
+                  const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
                   const cands = rankCandidates(
                     weekAvail.filter((a) => a.slot_date === d && a.period === p.no && !assignedIds.has(a.teacher_id)).map((a) => a.teacher_id),
                     stats,
@@ -130,29 +144,31 @@ export function ShiftBoard({ weekStart, teachers, students, settings }: { weekSt
                   const total = assigned.length + cands.length
                   return (
                     <td key={d}>
-                      <button className={`slot${total === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })}>
+                      <button className={`slot${total === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })} aria-label={`${formatMD(d)} ${p.no}限`}>
                         <span className="cnt">
-                          <span>〇{weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length}</span>
-                          {assigned.length > 0 && <span>割当{assigned.length}</span>}
+                          <span>〇{availCount}</span>
+                          {assigned.length > 0 && <span className="a">{assigned.length}人</span>}
                         </span>
                         {assigned.map((a) => (
-                          <span key={a.id} className="chip assigned">
-                            {names.get(a.teacher_id)}
-                            {a.students && <span className="st">：{a.students}</span>}
+                          <span key={a.id} className="as">
+                            <b>{names.get(a.teacher_id)}</b>
+                            {a.students && <span className="st">{a.students}</span>}
                           </span>
                         ))}
-                        <span>
-                          {cands.slice(0, CELL_MAX).map((id) => {
-                            const s = stats.get(id)
-                            const fresh = s && (s.assigned <= 1 || isNeglected(s, today))
-                            return (
-                              <span key={id} className={`chip cand${fresh ? ' fresh' : ''}`}>
-                                {names.get(id)}
-                              </span>
-                            )
-                          })}
-                          {cands.length > CELL_MAX && <span className="chip cand">+{cands.length - CELL_MAX}人</span>}
-                        </span>
+                        {cands.length > 0 && (
+                          <span className="cands">
+                            {cands.slice(0, CELL_MAX).map((id) => {
+                              const s = stats.get(id)
+                              const fresh = s && (s.assigned <= 1 || isNeglected(s, today))
+                              return (
+                                <span key={id} className={fresh ? 'fresh' : ''}>
+                                  {names.get(id)}
+                                </span>
+                              )
+                            })}
+                            {cands.length > CELL_MAX && <span className="more">ほか{cands.length - CELL_MAX}人</span>}
+                          </span>
+                        )}
                       </button>
                     </td>
                   )
@@ -161,7 +177,12 @@ export function ShiftBoard({ weekStart, teachers, students, settings }: { weekSt
             ))}
           </tbody>
         </table>
-      </section>
+      </div>
+      <div className="legend">
+        <span className="k-as">黒線＝割当済み</span>
+        <span>灰色＝〇を出した講師（上から優先順）</span>
+        <span className="k-fresh">最近担当が少ない講師</span>
+      </div>
 
       {/* PDF 用（画面外に置いて画像化する） */}
       <div style={{ position: 'fixed', left: -10000, top: 0, width: 1120 }} aria-hidden>

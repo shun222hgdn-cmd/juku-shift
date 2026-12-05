@@ -40,8 +40,8 @@ export function StudentPicker({
   return (
     <div className="picker">
       <div className="picked">
-        <span className="muted small">生徒</span>
-        {picked.length === 0 && <span className="muted small">未選択</span>}
+        <span className="lbl">生徒</span>
+        {picked.length === 0 && <span className="lbl">まだ選んでいません</span>}
         {picked.map((s) => (
           <button key={s.id} type="button" className="st-chip on" onClick={() => toggle(s.id)} title="外す">
             {s.name}
@@ -50,7 +50,7 @@ export function StudentPicker({
           </button>
         ))}
         <button type="button" className="link" onClick={() => setOpen((v) => !v)}>
-          {open ? '閉じる' : '＋ 生徒を選ぶ'}
+          {open ? '選び終わる' : picked.length ? '生徒を変更' : '生徒を選ぶ'}
         </button>
       </div>
       {open && (

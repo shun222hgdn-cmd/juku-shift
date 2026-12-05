@@ -10,18 +10,19 @@ import {
   isWeekOpen,
   listInputWeeks,
   remainingLabel,
+  shortWeekLabel,
   slotKey,
   weekDates,
   weekLabel,
   type ISODate,
   type Settings,
 } from '../lib/dates'
+import { SubmitRules } from './Guide'
 
 export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
   const weeks = useMemo(() => listInputWeeks(settings), [settings])
-  const [sel, setSel] = useState<ISODate | null>(() => (weeks.find((w) => w.open) ?? weeks[0])?.weekStart ?? null)
   const from = weeks.length ? addDays(weeks[0].weekStart, -7) : ''
   const to = weeks.length ? addDays(weeks[weeks.length - 1].weekStart, 5) : ''
 
@@ -31,13 +32,19 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
     return { avail: avail.filter((a) => a.teacher_id === me.id), subs: subs.filter((s) => s.teacher_id === me.id) }
   }, [me.id, from, to])
 
+  const [sel, setSel] = useState<ISODate | null>(null)
   const [draft, setDraft] = useState<Set<string>>(new Set())
   const [note, setNote] = useState('')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const submission = data?.subs.find((s) => s.week_start === sel)
-  const open = sel ? isWeekOpen(sel, settings) : false
+  // 最初に開く週：受付中でまだ出していない週 → 受付中の週 → 先頭
+  useEffect(() => {
+    if (!data || sel) return
+    const submitted = new Set(data.subs.map((s) => s.week_start))
+    const first = weeks.find((w) => w.open && !submitted.has(w.weekStart)) ?? weeks.find((w) => w.open) ?? weeks[0]
+    setSel(first?.weekStart ?? null)
+  }, [data, sel, weeks])
 
   // 週を切り替えたとき・保存後に、サーバーの内容で下書きを作り直す
   useEffect(() => {
@@ -50,18 +57,21 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
 
   // スマホで選択中の週が横スクロールの外に隠れないように
   useEffect(() => {
-    document.querySelector('.week-chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [sel, data])
+    document.querySelector('.wk.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [sel])
 
-  if (!weeks.length || !sel) return <section className="card empty">提出できる週がありません。</section>
+  if (!weeks.length) return <section className="card empty">提出できる週がありません。</section>
   if (error) return <ErrorBox message={error} onRetry={reload} />
-  if (loading && !data) return <Loading />
+  if ((loading && !data) || !sel) return <Loading />
 
+  const submission = data?.subs.find((s) => s.week_start === sel)
+  const open = isWeekOpen(sel, settings)
+  const selWeek = weeks.find((w) => w.weekStart === sel)
   const days = weekDates(sel)
 
   async function selectWeek(ws: ISODate) {
     if (ws === sel) return
-    if (dirty && !(await dialog.confirm('保存していない変更があります。破棄して週を切り替えますか？', { ok: '破棄して切り替え', danger: true }))) return
+    if (dirty && !(await dialog.confirm('まだ提出していない変更があります。破棄して週を切り替えますか？', { ok: '破棄して切り替える', danger: true }))) return
     setSel(ws)
   }
 
@@ -82,7 +92,7 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
       else s.add(k)
     })
 
-  // 見出しをタップすると、その列／行をまとめて〇・解除
+  // 見出しを押すと、その列／行をまとめて〇・解除
   const toggleMany = (keys: string[]) =>
     update((s) => {
       const allOn = keys.every((k) => s.has(k))
@@ -95,14 +105,14 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
     const prevEnd = addDays(prev, 5)
     const src = data.avail.filter((a) => a.slot_date >= prev && a.slot_date <= prevEnd)
     if (src.length === 0) {
-      toast('前の週の提出がありません', true)
+      toast('前の週の〇がありません', true)
       return
     }
     update((s) => {
       s.clear()
       src.forEach((a) => s.add(slotKey(addDays(a.slot_date, 7), a.period)))
     })
-    toast(`前の週（${weekLabel(prev)}）と同じにしました`)
+    toast(`${weekLabel(prev)} と同じ〇にしました`)
   }
 
   async function submit() {
@@ -123,39 +133,44 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
     }
   }
 
+  const submittedAt = submission
+    ? new Date(submission.submitted_at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : null
+
   return (
     <>
-      <section className="card">
-        <div className="week-chips">
-          {weeks.map((w) => {
-            const sub = data?.subs.find((s) => s.week_start === w.weekStart)
-            return (
-              <button key={w.weekStart} className={`week-chip${w.weekStart === sel ? ' on' : ''}`} onClick={() => selectWeek(w.weekStart)}>
-                <div className="w">{weekLabel(w.weekStart)}</div>
-                <div className="s">
-                  {w.open ? (
-                    <>
-                      <span className={`badge ${sub ? 'ok' : 'warn'}`}>{sub ? '提出済み' : '未提出'}</span>{' '}
-                      <span className="muted">{remainingLabel(w.deadline)}</span>
-                    </>
-                  ) : (
-                    <span className="badge">締切済み{sub ? '・提出済み' : ''}</span>
-                  )}
-                </div>
-              </button>
-            )
-          })}
+      {settings.notice && (
+        <div className="notice">
+          <b>お知らせ</b>
+          {settings.notice}
         </div>
-      </section>
+      )}
+
+      <nav className="weeks" aria-label="週">
+        {weeks.map((w) => {
+          const sub = data?.subs.some((s) => s.week_start === w.weekStart)
+          const state = !w.open ? { t: sub ? '締切・提出済み' : '締切済み', c: '' } : sub ? { t: '提出済み', c: 'ok' } : { t: `未提出・${remainingLabel(w.deadline)}`, c: 'red' }
+          return (
+            <button key={w.weekStart} className={`wk${w.weekStart === sel ? ' on' : ''}`} onClick={() => selectWeek(w.weekStart)} aria-current={w.weekStart === sel}>
+              <span className="d">{shortWeekLabel(w.weekStart)}</span>
+              <span className={`s ${state.c}`}>{state.t}</span>
+            </button>
+          )
+        })}
+      </nav>
 
       <section className="card">
-        <div className="row between">
+        <div className="sec-head">
           <div>
             <h2>{weekLabel(sel)}</h2>
-            <p className="muted small">
-              {open
-                ? `締切：${deadlineLabel(sel, settings)}（${remainingLabel(weeks.find((w) => w.weekStart === sel)!.deadline)}）　入れる時限をタップして〇にしてください`
-                : '締切を過ぎたため変更できません。変更が必要な場合は運営に直接連絡してください。'}
+            <p className="sub">
+              {open && selWeek ? (
+                <>
+                  締切 {deadlineLabel(sel, settings)}（{remainingLabel(selWeek.deadline)}）
+                </>
+              ) : (
+                <>締切済みのため変更できません。変更は運営に直接連絡してください。</>
+              )}
             </p>
           </div>
           {open && (
@@ -173,8 +188,7 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
                 <th key={d}>
                   <button disabled={!open} onClick={() => toggleMany(PERIODS.map((p) => slotKey(d, p.no)))} title="この日をまとめて〇／解除">
                     {DAY_LABELS[i]}
-                    <br />
-                    <span className="muted small">{formatMD(d).replace(/\(.\)/, '')}</span>
+                    <span className="dd">{formatMD(d).replace(/\(.\)/, '')}</span>
                   </button>
                 </th>
               ))}
@@ -199,7 +213,7 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
                         aria-label={`${formatMD(d)} ${p.no}限 ${on ? '入れる' : '入れない'}`}
                         aria-pressed={on}
                       >
-                        {on ? '〇' : ''}
+                        {on && <span className="o" />}
                       </button>
                     </td>
                   )
@@ -208,7 +222,7 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
             ))}
           </tbody>
         </table>
-        <p className="muted small">曜日や時限の見出しをタップすると、その列・行をまとめて〇／解除できます。</p>
+        {open && <p className="hint">曜日や時限の見出しを押すと、その列・行をまとめて〇にできます。</p>}
 
         <label className="field">
           運営への連絡（任意）
@@ -216,30 +230,29 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
             value={note}
             disabled={!open}
             maxLength={500}
+            rows={2}
             onChange={(e) => {
               setNote(e.target.value)
               setDirty(true)
             }}
-            placeholder=""
+            placeholder="例：週3コマまで／12/24は18時までなら可"
           />
-          <span className="hint">「週◯コマまで」「◯日は早めに上がりたい」など</span>
         </label>
-
-        {open && (
-          <div className="sticky-bottom">
-            <div className="row between">
-              <span className="muted">
-                〇 {draft.size}コマ
-                {submission && !dirty && <>　・最終提出 {new Date(submission.submitted_at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</>}
-                {dirty && <span className="badge warn" style={{ marginLeft: 6 }}>未保存</span>}
-              </span>
-              <button className="btn ok" onClick={submit} disabled={busy || (!dirty && !!submission)}>
-                {busy ? '送信中…' : submission ? '更新する' : draft.size ? '提出する' : 'この週は入れない で提出'}
-              </button>
-            </div>
-          </div>
-        )}
       </section>
+
+      {open && (
+        <div className="actionbar">
+          <div className="state">
+            〇 <b>{draft.size}</b> コマ
+            {dirty ? <span className="dirty">　未提出の変更あり</span> : submittedAt && <span>　{submittedAt} に提出済み</span>}
+          </div>
+          <button className="btn primary" onClick={submit} disabled={busy || (!dirty && !!submission)}>
+            {busy ? '送信中…' : draft.size === 0 ? 'この週は入れない' : submission ? 'この内容で更新' : 'この内容で提出'}
+          </button>
+        </div>
+      )}
+
+      <SubmitRules settings={settings} />
     </>
   )
 }

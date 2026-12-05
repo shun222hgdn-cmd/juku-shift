@@ -25,7 +25,9 @@ export function SettingsAdmin({ settings, onSaved }: { settings: Settings; onSav
 
   return (
     <section className="card">
-      <h2>設定</h2>
+      <div className="sec-head">
+        <h2>設定</h2>
+      </div>
       <label className="field">
         締切（対象週の月曜の何日前か）
         <input type="number" min={0} max={60} value={s.deadline_days} onChange={(e) => setS({ ...s, deadline_days: Number(e.target.value) })} />
@@ -39,7 +41,7 @@ export function SettingsAdmin({ settings, onSaved }: { settings: Settings; onSav
       <label className="field">
         講師へのお知らせ
         <textarea value={s.notice} onChange={(e) => setS({ ...s, notice: e.target.value })} maxLength={1000} rows={4} />
-        <span className="hint">講師の「希望提出」画面の一番上に表示されます。空欄なら非表示。</span>
+        <span className="hint">講師の「希望を出す」画面の一番上に表示されます。空欄なら表示しません。</span>
       </label>
       <button className="btn primary" onClick={save} disabled={busy || !valid}>
         {busy ? '保存中…' : '保存'}

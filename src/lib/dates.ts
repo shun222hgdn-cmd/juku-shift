@@ -123,6 +123,14 @@ export function weekLabel(weekStart: ISODate): string {
   return `${formatMD(weekStart)}〜${formatMD(addDays(weekStart, 5))}`
 }
 
+/** 「12/21〜26」「12/28〜1/2」 */
+export function shortWeekLabel(weekStart: ISODate): string {
+  const a = toUTC(weekStart)
+  const b = toUTC(addDays(weekStart, 5))
+  const end = a.getUTCMonth() === b.getUTCMonth() ? `${b.getUTCDate()}` : `${b.getUTCMonth() + 1}/${b.getUTCDate()}`
+  return `${a.getUTCMonth() + 1}/${a.getUTCDate()}〜${end}`
+}
+
 export function periodLabel(no: number): string {
   const p = PERIODS[no - 1]
   return p ? `${no}限 ${p.start}〜${p.end}` : `${no}限`

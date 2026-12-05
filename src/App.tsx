@@ -24,10 +24,8 @@ export function App() {
     <>
       {api.demo && (
         <div className="demo-bar">
-          デモモード：データはこのブラウザの中だけに保存されます。講師はログイン不要、運営は右上の「運営」から。
-          <button className="link" style={{ marginLeft: 8 }} onClick={() => { resetDemo(); location.reload() }}>
-            デモデータを初期化
-          </button>
+          <span>デモ版です。入力した内容はこのブラウザの中にだけ保存されます。</span>
+          <button onClick={() => { resetDemo(); location.reload() }}>最初の状態に戻す</button>
         </div>
       )}
       {view === 'loading' && <Loading />}
