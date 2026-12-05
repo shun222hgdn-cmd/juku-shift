@@ -63,6 +63,35 @@ export interface Feedback {
   status: 'new' | 'read' | 'done'
   reply: string
   is_public: boolean
+  /** 「対応済み」にした日時。ここから2週間で自動的に消える */
+  done_at: string | null
+}
+
+/** 運営⇔講師のチャット。送信から1か月で消える */
+export interface ChatMessage {
+  id: string
+  from_admin: boolean
+  body: string
+  created_at: string
+  read_at: string | null
+  /** 送信取り消し済み（本文は消えている） */
+  unsent: boolean
+}
+
+export interface ChatThread {
+  teacher_id: string
+  last_body: string | null
+  last_at: string | null
+  last_from_admin: boolean | null
+  last_unsent: boolean | null
+  /** 講師から届いて、運営がまだ読んでいない数 */
+  unread: number
+}
+
+/** 講師側のチャットの本人確認。本番は専用リンクの token、デモは teacherId だけで動く */
+export interface ChatAuth {
+  teacherId: string
+  token: string | null
 }
 
 export interface SlotItem {
@@ -113,4 +142,21 @@ export interface Api {
   sendFeedback(category: FeedbackCategory, body: string): Promise<void>
   updateFeedback(id: string, patch: Partial<Pick<Feedback, 'status' | 'reply' | 'is_public'>>): Promise<void>
   deleteFeedback(id: string): Promise<void>
+
+  // ---- チャット ----
+  /** true なら講師は「専用リンク」を開かないとチャットを使えない（本番） */
+  readonly chatNeedsKey: boolean
+  /** 専用リンクの token が誰のものか（使えなければ null） */
+  chatWhoami(token: string): Promise<string | null>
+  chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
+  chatUnread(auth: ChatAuth): Promise<number>
+  chatSend(auth: ChatAuth, body: string): Promise<void>
+  chatUnsend(auth: ChatAuth, id: string): Promise<void>
+  /** 運営：講師ごとの最新メッセージと未読数 */
+  chatThreads(): Promise<ChatThread[]>
+  chatAdminList(teacherId: string, markRead: boolean): Promise<ChatMessage[]>
+  chatAdminSend(teacherId: string, body: string): Promise<void>
+  chatAdminUnsend(id: string): Promise<void>
+  /** 運営：講師の専用リンク用 token（reset で作り直す） */
+  chatKey(teacherId: string, reset: boolean): Promise<string>
 }

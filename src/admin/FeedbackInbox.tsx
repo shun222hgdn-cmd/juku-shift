@@ -18,7 +18,7 @@ export function FeedbackInbox({ onChanged }: { onChanged: () => void }) {
         <h2>意見箱</h2>
         <span className="sub">送った人は記録されていません</span>
       </div>
-      <p className="hint">回答を書いて「講師に公開」すると、講師の意見箱画面に質問と回答が載ります。よくある質問への答えに使えます。</p>
+      <p className="hint">回答を書いて「講師に公開する」を押すと、講師の意見箱の画面に、意見と回答がいっしょに載ります。「対応済み」にしたものは、2週間たつと自動で消えます。</p>
       {list.data.length === 0 && <p className="empty">まだ意見はありません。</p>}
       <div>
         {list.data.map((f) => (
@@ -60,14 +60,17 @@ function FeedbackItem({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
     }
   }
 
+  const edited = reply.trim() !== f.reply.trim()
+  const removeOn = f.status === 'done' && f.done_at ? new Date(Date.parse(f.done_at) + 14 * 86400000) : null
+
   return (
-    <article className={`fb${f.status === 'new' ? ' unread' : ''}`}>
+    <article className={`fb${f.status === 'new' ? ' unread' : ''}${f.is_public ? ' public' : ''}`}>
       <div className="row between">
         <div className="meta">
           <span className="cat">{f.category}</span>
           <span>{f.created_on.replace(/-/g, '/')}</span>
           {f.status === 'new' && <span className="badge warn">未読</span>}
-          {f.is_public && <span className="badge ok">講師に公開中</span>}
+          {removeOn && <span>{removeOn.getMonth() + 1}/{removeOn.getDate()} に自動で消えます</span>}
         </div>
         <select
           value={f.status}
@@ -81,17 +84,26 @@ function FeedbackItem({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
         </select>
       </div>
       <p className="body">{f.body}</p>
-      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="回答（講師に公開する場合に表示されます）" maxLength={2000} rows={2} />
-      <div className="row between">
+      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="回答（講師に公開するときに、いっしょに載ります）" maxLength={2000} rows={2} />
+      <div className="fb-actions">
         <button className="btn small danger" onClick={remove} disabled={busy}>削除</button>
-        <div className="row">
-          <button className="btn small" disabled={busy || reply === f.reply} onClick={() => patch({ reply }, '回答を保存しました')}>
-            回答を保存
+        {f.is_public ? (
+          <div className="pub-state">
+            <span className="pub-on">講師に公開中</span>
+            {edited && (
+              <button className="btn primary" disabled={busy} onClick={() => patch({ reply }, '回答を直して公開しました')}>
+                この回答で公開し直す
+              </button>
+            )}
+            <button className="btn" disabled={busy} onClick={() => patch({ is_public: false, reply }, '講師から見えないようにしました')}>
+              公開をやめる
+            </button>
+          </div>
+        ) : (
+          <button className="btn primary pub-btn" disabled={busy} onClick={() => patch({ is_public: true, reply }, '講師に公開しました')}>
+            {reply.trim() ? '回答をつけて講師に公開する' : '講師に公開する'}
           </button>
-          <button className="btn small" disabled={busy} onClick={() => patch({ is_public: !f.is_public, reply }, f.is_public ? '非公開にしました' : '講師に公開しました')}>
-            {f.is_public ? '非公開にする' : '講師に公開'}
-          </button>
-        </div>
+        )}
       </div>
     </article>
   )

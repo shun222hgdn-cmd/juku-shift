@@ -1,11 +1,16 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Api, Role } from './types'
+import type { Api, ChatAuth, ChatMessage, ChatThread, Role } from './types'
 import type { Settings } from '../lib/dates'
 
 function fail(error: { message: string; code?: string } | null): void {
   if (!error) return
   if (error.code === '42501') throw new Error('権限がありません。ログインし直してください。')
   throw new Error(error.message)
+}
+
+function needToken(auth: ChatAuth): string {
+  if (!auth.token) throw new Error('運営から届いた「あなた専用のリンク」を開いてください')
+  return auth.token
 }
 
 export function createSupabaseApi(url: string, key: string): Api {
@@ -168,7 +173,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async listFeedback() {
       const { data, error } = await sb
         .from('feedback')
-        .select('id, category, body, created_on, status, reply, is_public')
+        .select('id, category, body, created_on, status, reply, is_public, done_at')
         .order('created_on', { ascending: false })
       fail(error)
       return data ?? []
@@ -188,6 +193,66 @@ export function createSupabaseApi(url: string, key: string): Api {
     async deleteFeedback(id) {
       const { error } = await sb.from('feedback').delete().eq('id', id)
       fail(error)
+    },
+
+    // ---- チャット（すべて RPC。講師は専用リンクの token で本人確認） ----
+    chatNeedsKey: true,
+
+    async chatWhoami(token) {
+      const { data, error } = await sb.rpc('chat_me', { p_token: token })
+      fail(error)
+      return (data as string | null) ?? null
+    },
+
+    async chatList(auth, markRead) {
+      const { data, error } = await sb.rpc('chat_list', { p_token: needToken(auth), p_mark_read: markRead })
+      fail(error)
+      return (data ?? []) as ChatMessage[]
+    },
+
+    async chatUnread(auth) {
+      if (!auth.token) return 0
+      const { data, error } = await sb.rpc('chat_unread', { p_token: auth.token })
+      fail(error)
+      return (data as number) ?? 0
+    },
+
+    async chatSend(auth, body) {
+      const { error } = await sb.rpc('chat_send', { p_token: needToken(auth), p_body: body })
+      fail(error)
+    },
+
+    async chatUnsend(auth, id) {
+      const { error } = await sb.rpc('chat_unsend', { p_token: needToken(auth), p_id: id })
+      fail(error)
+    },
+
+    async chatThreads() {
+      const { data, error } = await sb.rpc('chat_admin_threads')
+      fail(error)
+      return (data ?? []) as ChatThread[]
+    },
+
+    async chatAdminList(teacherId, markRead) {
+      const { data, error } = await sb.rpc('chat_admin_list', { p_teacher: teacherId, p_mark_read: markRead })
+      fail(error)
+      return (data ?? []) as ChatMessage[]
+    },
+
+    async chatAdminSend(teacherId, body) {
+      const { error } = await sb.rpc('chat_admin_send', { p_teacher: teacherId, p_body: body })
+      fail(error)
+    },
+
+    async chatAdminUnsend(id) {
+      const { error } = await sb.rpc('chat_admin_unsend', { p_id: id })
+      fail(error)
+    },
+
+    async chatKey(teacherId, reset) {
+      const { data, error } = await sb.rpc('chat_admin_key', { p_teacher: teacherId, p_reset: reset })
+      fail(error)
+      return data as string
     },
   }
 }

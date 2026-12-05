@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, deadlineLabel, deadlineOf, isWeekOpen, listInputWeeks, todayJST, weekStartOf, DEFAULT_SETTINGS } from '../src/lib/dates'
 
-const S = DEFAULT_SETTINGS // 締切14日前・31日先まで
+const S = DEFAULT_SETTINGS // 締切14日前・50日先まで
 const at = (iso: string) => new Date(iso)
 
 describe('日付（日本時間）', () => {
@@ -29,10 +29,10 @@ describe('締切', () => {
     expect(isWeekOpen('2026-12-21', S, at('2026-12-06T14:59:00Z'))).toBe(true)
     expect(isWeekOpen('2026-12-21', S, at('2026-12-06T15:00:00Z'))).toBe(false)
   })
-  it('31日より先の週はまだ入力できない', () => {
+  it('50日より先の週はまだ入力できない', () => {
     const now = at('2026-12-05T03:00:00Z') // JST 12/5(土)
-    expect(isWeekOpen('2027-01-04', S, now)).toBe(true) // 30日後
-    expect(isWeekOpen('2027-01-11', S, now)).toBe(false) // 37日後
+    expect(isWeekOpen('2027-01-18', S, now)).toBe(true) // 44日後
+    expect(isWeekOpen('2027-01-25', S, now)).toBe(false) // 51日後
   })
   it('月曜以外は週として扱わない', () => {
     expect(isWeekOpen('2026-12-22', S, at('2026-12-01T00:00:00Z'))).toBe(false)
@@ -48,6 +48,8 @@ describe('提出対象の週一覧', () => {
       ['2026-12-21', true],
       ['2026-12-28', true],
       ['2027-01-04', true],
+      ['2027-01-11', true],
+      ['2027-01-18', true],
     ])
   })
 })

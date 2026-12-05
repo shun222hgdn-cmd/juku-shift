@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { api, type Teacher } from '../api'
+import { APP_URL } from '../lib/appUrl'
 import { ErrorBox, Loading, useDialog, useLoad, useToast } from '../components/ui'
 import { DAY_LABELS, addDays, deadlineLabel, formatMD, isWeekOpen, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
 
@@ -33,7 +34,7 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
     const text =
       `【シフト希望の提出のお願い】\n${weekLabel(weekStart)} の週がまだ未提出の方：\n` +
       missing.map((t) => `・${t.name}さん`).join('\n') +
-      `\n締切は ${deadlineLabel(weekStart, settings)} です。アプリから提出をお願いします。`
+      `\n締切は ${deadlineLabel(weekStart, settings)} です。アプリから提出をお願いします。\n${APP_URL}`
     try {
       await navigator.clipboard.writeText(text)
       toast('LINE用の連絡文をコピーしました')

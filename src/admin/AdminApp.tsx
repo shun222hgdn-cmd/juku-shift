@@ -1,4 +1,6 @@
 import { Fragment, useState } from 'react'
+import { usePolling } from '../components/Chat'
+import { AdminChat } from './AdminChat'
 import { api, SCHOOL_NAME } from '../api'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
 import { addDays, todayJST, weekLabel, weekStartOf, type ISODate } from '../lib/dates'
@@ -9,7 +11,7 @@ import { TeachersAdmin } from './TeachersAdmin'
 import { StudentsAdmin } from './StudentsAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
 
-type Tab = 'board' | 'status' | 'feedback' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'status' | 'chat' | 'feedback' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -20,6 +22,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     const [settings, teachers, students, feedback] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback()])
     return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length }
   }, [])
+  // チャットの未読（講師から届いて、まだ開いていないもの）
+  const [chatUnread, setChatUnread] = useState(0)
+  const refreshChat = () => {
+    api.chatThreads().then((ts) => setChatUnread(ts.reduce((n, t) => n + t.unread, 0))).catch(() => {})
+  }
+  usePolling(refreshChat, 20000, [])
 
   const header = (
     <header className="app-header">
@@ -39,6 +47,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
     { id: 'board', label: 'シフト作成' },
     { id: 'status', label: '提出状況' },
+    { id: 'chat', label: 'チャット', count: chatUnread },
     { id: 'feedback', label: '意見箱', count: unread },
     'sep',
     { id: 'teachers', label: '講師' },
@@ -87,6 +96,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
         <main>
           {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
+          {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}
           {tab === 'teachers' && <TeachersAdmin teachers={teachers} onChanged={base.reload} />}
           {tab === 'students' && <StudentsAdmin students={students} onChanged={base.reload} />}

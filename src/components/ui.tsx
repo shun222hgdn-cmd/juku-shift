@@ -96,7 +96,7 @@ export function Tabs<T extends string>({
 }: {
   value: T
   onChange: (v: T) => void
-  items: { id: T; label: ReactNode; icon?: ReactNode }[]
+  items: { id: T; label: ReactNode; icon?: ReactNode; count?: number }[]
   className?: string
 }) {
   return (
@@ -105,6 +105,7 @@ export function Tabs<T extends string>({
         <button key={it.id} className={value === it.id ? 'on' : ''} onClick={() => onChange(it.id)} aria-current={value === it.id ? 'page' : undefined}>
           {it.icon}
           {it.label}
+          {!!it.count && <span className="count tab-count">{it.count}</span>}
         </button>
       ))}
     </nav>

@@ -1,13 +1,21 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, SCHOOL_NAME, type Teacher } from '../api'
 import { local } from '../lib/storage'
-import { ErrorBox, Loading, Tabs, useLoad } from '../components/ui'
+import { takeChatTokenFromUrl } from '../lib/appUrl'
+import { ErrorBox, Loading, Tabs, useLoad, useToast } from '../components/ui'
+import { usePolling } from '../components/Chat'
+import { TeacherChat } from './TeacherChat'
 import { AvailabilityForm } from './AvailabilityForm'
 import { PublishedSchedule } from './PublishedSchedule'
 import { FeedbackBox } from './FeedbackBox'
 
 const ME_KEY = 'juku-shift-me'
-type Tab = 'submit' | 'schedule' | 'feedback'
+const CHAT_KEY = 'juku-shift-chat-key'
+type Tab = 'submit' | 'schedule' | 'chat' | 'feedback'
+
+// 専用リンク（#k=…）で開かれたら、token をこの端末に覚える
+const urlToken = takeChatTokenFromUrl()
+if (urlToken) local.setItem(CHAT_KEY, urlToken)
 
 const icon = (d: string) => (
   <svg className="tnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -21,8 +29,29 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
     return { settings, teachers }
   }, [])
   const [meId, setMeId] = useState<string | null>(() => local.getItem(ME_KEY))
-  const [tab, setTab] = useState<Tab>('submit')
+  const [tab, setTab] = useState<Tab>(urlToken ? 'chat' : 'submit')
   const [q, setQ] = useState('')
+  const toast = useToast()
+  const token = local.getItem(CHAT_KEY)
+  /** 専用リンクの持ち主（確認できるまで undefined、使えないリンクなら null） */
+  const [linkOwner, setLinkOwner] = useState<string | null | undefined>(token ? undefined : null)
+  const [unread, setUnread] = useState(0)
+
+  useEffect(() => {
+    if (!token || !api.chatNeedsKey) return
+    api
+      .chatWhoami(token)
+      .then((id) => {
+        setLinkOwner(id)
+        if (id && urlToken) {
+          // リンクを開いた人＝その講師。名前も自動で選ぶ
+          local.setItem(ME_KEY, id)
+          setMeId(id)
+        }
+        if (!id && urlToken) toast('このリンクは使えません。運営に新しいリンクをもらってください', true)
+      })
+      .catch(() => setLinkOwner(null))
+  }, [token, toast])
 
   const choose = (id: string | null) => {
     if (id) local.setItem(ME_KEY, id)
@@ -30,6 +59,14 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
     setMeId(id)
     setQ('')
   }
+
+  const chatLinked = !!meId && linkOwner === meId
+  const chatAuth = { teacherId: meId ?? '', token: chatLinked ? token : null }
+  const refreshUnread = useCallback(() => {
+    if (!meId || (api.chatNeedsKey && !chatLinked)) return setUnread(0)
+    api.chatUnread({ teacherId: meId, token: chatLinked ? token : null }).then(setUnread).catch(() => {})
+  }, [meId, chatLinked, token])
+  usePolling(refreshUnread, 30000, [refreshUnread])
 
   const header = (me?: Teacher) => (
     <header className="app-header">
@@ -97,12 +134,14 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
         items={[
           { id: 'submit', label: '希望を出す', icon: icon('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4') },
           { id: 'schedule', label: 'シフト表', icon: icon('M4 5h16v15H4zM4 10h16M9 5v15M8 3v4M16 3v4') },
-          { id: 'feedback', label: '意見箱', icon: icon('M4 5h16v11H9l-5 4V5z') },
+          { id: 'chat', label: 'チャット', count: tab === 'chat' ? 0 : unread, icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5') },
+          { id: 'feedback', label: '意見箱', icon: icon('M4 20h16M6 20V9h12v11M9 9V5h6v4M11 13h2') },
         ]}
       />
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} settings={data.settings} />}
         {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} />}
+        {tab === 'chat' && <TeacherChat me={me} auth={chatAuth} linked={chatLinked} onRead={() => setUnread(0)} />}
         {tab === 'feedback' && <FeedbackBox />}
       </main>
     </div>

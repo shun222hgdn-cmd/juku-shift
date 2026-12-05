@@ -8,7 +8,7 @@ export function SettingsAdmin({ settings, onSaved }: { settings: Settings; onSav
   const [s, setS] = useState<Settings>(settings)
   const [busy, setBusy] = useState(false)
   const example = addDays(weekStartOf(todayJST()), 21)
-  const valid = s.deadline_days >= 0 && s.deadline_days <= 60 && s.max_days_ahead >= 7 && s.max_days_ahead <= 120
+  const valid = s.deadline_days >= 0 && s.deadline_days <= 60
 
   async function save() {
     setBusy(true)
@@ -32,11 +32,6 @@ export function SettingsAdmin({ settings, onSaved }: { settings: Settings; onSav
         締切（対象週の月曜の何日前か）
         <input type="number" min={0} max={60} value={s.deadline_days} onChange={(e) => setS({ ...s, deadline_days: Number(e.target.value) })} />
         <span className="hint">{weekLabel(example)} の週なら、締切は {valid ? deadlineLabel(example, s) : '—'}。締切後は講師がアプリから変更できなくなります（運営は変更可）。</span>
-      </label>
-      <label className="field">
-        何日先の週まで入力できるか
-        <input type="number" min={7} max={120} value={s.max_days_ahead} onChange={(e) => setS({ ...s, max_days_ahead: Number(e.target.value) })} />
-        <span className="hint">31日 ≒ 1か月先まで</span>
       </label>
       <label className="field">
         講師へのお知らせ

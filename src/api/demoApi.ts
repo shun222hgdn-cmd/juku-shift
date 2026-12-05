@@ -1,6 +1,6 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
-import type { Api, Assignment, Availability, Feedback, PublishedWeek, Role, Student, Submission, Teacher } from './types'
+import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Role, Student, Submission, Teacher } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v4'
+const KEY = 'juku-shift-demo-v5'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -29,7 +29,11 @@ interface DB {
   assignments: Assignment[]
   published: PublishedWeek[]
   feedback: Feedback[]
+  chats: (ChatMessage & { teacher_id: string })[]
 }
+
+const MONTH_MS = 31 * 86400000
+const FEEDBACK_KEEP_MS = 14 * 86400000
 
 const NAMES = [
   '佐藤 健', '鈴木 美咲', '高橋 翔', '田中 優花', '伊藤 大輝', '渡辺 彩', '山本 拓海', '中村 葵',
@@ -62,9 +66,10 @@ function seed(): DB {
     assignments: [],
     published: [],
     feedback: [
-      { id: uid(), category: 'シフト', body: 'どういう基準でシフトが決まっているのか分からないので、教えてほしいです。', created_on: addDays(today, -9), status: 'done', reply: '提出された〇をもとに、直近の出勤コマ数が少ない人から優先して入れる方針にしました。アプリで各自の出勤コマ数も見られます。', is_public: true },
-      { id: uid(), category: '環境', body: 'ブースのホワイトボードのペンが切れています。', created_on: addDays(today, -3), status: 'new', reply: '', is_public: false },
+      { id: uid(), category: 'シフト', body: 'どういう基準でシフトが決まっているのか分からないので、教えてほしいです。', created_on: addDays(today, -9), status: 'done', reply: '提出された〇をもとに、直近の出勤コマ数が少ない人から優先して入れる方針にしました。', is_public: true, done_at: new Date(Date.now() - 5 * 86400000).toISOString() },
+      { id: uid(), category: '環境', body: 'ブースのホワイトボードのペンが切れています。', created_on: addDays(today, -3), status: 'new', reply: '', is_public: false, done_at: null },
     ],
+    chats: demoChats(),
   }
   // 過去4週〜再来週まで。よく入る5人（t1〜t5）に偏っている「今の状態」を再現する
   for (let w = -4; w <= 3; w++) {
@@ -112,6 +117,20 @@ function seed(): DB {
     }
   }
   return db
+}
+
+function demoChats(): DB['chats'] {
+  const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString()
+  const m = (teacher_id: string, from_admin: boolean, body: string, min: number, read: boolean): DB['chats'][number] => ({
+    id: uid(), teacher_id, from_admin, body, created_at: ago(min), read_at: read ? ago(min - 1) : null, unsent: false,
+  })
+  return [
+    m('t6', true, '渡辺さん、来週の土曜の午前に入れそうですか？冬期講習の準備で人が足りていません。', 60 * 26, true),
+    m('t6', false, '土曜の午前なら2限まで大丈夫です！', 60 * 25, true),
+    m('t6', true, 'ありがとうございます。1・2限でお願いします。', 60 * 25 - 10, true),
+    m('t9', false, 'すみません、12/10(水)の6限ですが、大学の試験と重なってしまいました。代わってもらえる人はいますか？', 40, false),
+    m('t12', true, '山田さん、今月のシフトの希望がまだ出ていないので、出せるときにお願いします。', 60 * 3, false),
+  ]
 }
 
 function load(): DB {
@@ -273,17 +292,23 @@ export function createDemoApi(): Api {
     },
     async listFeedback() {
       const r = requireRole()
+      purge()
       const list = r === 'admin' ? db.feedback : db.feedback.filter((f) => f.is_public)
       return [...list].sort((a, b) => b.created_on.localeCompare(a.created_on))
     },
     async sendFeedback(category, body) {
       requireRole()
-      db.feedback.push({ id: uid(), category, body: body.trim(), created_on: todayJST(), status: 'new', reply: '', is_public: false })
+      db.feedback.push({ id: uid(), category, body: body.trim(), created_on: todayJST(), status: 'new', reply: '', is_public: false, done_at: null })
       await commit()
     },
     async updateFeedback(id, patch) {
       requireRole('admin')
-      db.feedback = db.feedback.map((f) => (f.id === id ? { ...f, ...patch } : f))
+      db.feedback = db.feedback.map((f) => {
+        if (f.id !== id) return f
+        const next = { ...f, ...patch }
+        next.done_at = next.status === 'done' ? (f.status === 'done' ? f.done_at : new Date().toISOString()) : null
+        return next
+      })
       await commit()
     },
     async deleteFeedback(id) {
@@ -291,6 +316,108 @@ export function createDemoApi(): Api {
       db.feedback = db.feedback.filter((f) => f.id !== id)
       await commit()
     },
+
+    // ---- チャット（デモは専用リンク無しで、選んだ名前のチャットが開ける） ----
+    chatNeedsKey: false,
+    async chatWhoami() {
+      return null
+    },
+    async chatList(auth, markRead) {
+      requireRole()
+      purge()
+      const id = who(auth)
+      if (markRead) markReadFor(id, true)
+      return thread(id)
+    },
+    async chatUnread(auth) {
+      purge()
+      const id = who(auth)
+      return db.chats.filter((c) => c.teacher_id === id && c.from_admin && !c.read_at && !c.unsent).length
+    },
+    async chatSend(auth, body) {
+      requireRole()
+      pushChat(who(auth), false, body)
+      await commit()
+    },
+    async chatUnsend(auth, id) {
+      requireRole()
+      const t = who(auth)
+      db.chats = db.chats.map((c) => (c.id === id && c.teacher_id === t && !c.from_admin ? { ...c, unsent: true, body: '' } : c))
+      await commit()
+    },
+    async chatThreads() {
+      requireRole('admin')
+      purge()
+      return db.teachers
+        .filter((t) => t.active)
+        .map((t) => {
+          const list = db.chats.filter((c) => c.teacher_id === t.id).sort((a, b) => a.created_at.localeCompare(b.created_at))
+          const last = list[list.length - 1]
+          return {
+            teacher_id: t.id,
+            last_body: last?.body ?? null,
+            last_at: last?.created_at ?? null,
+            last_from_admin: last?.from_admin ?? null,
+            last_unsent: last?.unsent ?? null,
+            unread: list.filter((c) => !c.from_admin && !c.read_at && !c.unsent).length,
+          }
+        })
+    },
+    async chatAdminList(teacherId, markRead) {
+      requireRole('admin')
+      purge()
+      if (markRead) markReadFor(teacherId, false)
+      return thread(teacherId)
+    },
+    async chatAdminSend(teacherId, body) {
+      requireRole('admin')
+      pushChat(teacherId, true, body)
+      await commit()
+    },
+    async chatAdminUnsend(id) {
+      requireRole('admin')
+      db.chats = db.chats.map((c) => (c.id === id && c.from_admin ? { ...c, unsent: true, body: '' } : c))
+      await commit()
+    },
+    async chatKey(teacherId) {
+      requireRole('admin')
+      return `demo-${teacherId}`
+    },
+  }
+
+  function who(auth: ChatAuth) {
+    return auth.teacherId
+  }
+  function thread(teacherId: string): ChatMessage[] {
+    return db.chats
+      .filter((c) => c.teacher_id === teacherId)
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map(({ teacher_id: _t, ...c }) => c)
+  }
+  /** fromAdmin=true なら「運営から届いたもの」を既読にする（講師が開いたとき） */
+  function markReadFor(teacherId: string, fromAdmin: boolean) {
+    let changed = false
+    db.chats = db.chats.map((c) => {
+      if (c.teacher_id === teacherId && c.from_admin === fromAdmin && !c.read_at && !c.unsent) {
+        changed = true
+        return { ...c, read_at: new Date().toISOString() }
+      }
+      return c
+    })
+    if (changed) save(db)
+  }
+  function pushChat(teacherId: string, fromAdmin: boolean, body: string) {
+    const b = body.trim()
+    if (b.length < 1 || b.length > 1000) throw new Error('メッセージは1〜1000文字で入力してください')
+    db.chats.push({ id: uid(), teacher_id: teacherId, from_admin: fromAdmin, body: b, created_at: new Date().toISOString(), read_at: null, unsent: false })
+  }
+  /** チャットは送信から1か月、意見箱は対応済みから2週間で消す */
+  function purge() {
+    const now = Date.now()
+    const before = db.chats.length + db.feedback.length
+    db.chats = db.chats.filter((c) => now - Date.parse(c.created_at) < MONTH_MS)
+    db.feedback = db.feedback.filter((f) => !(f.status === 'done' && f.done_at && now - Date.parse(f.done_at) >= FEEDBACK_KEEP_MS))
+    if (db.chats.length + db.feedback.length !== before) save(db)
   }
 }
 

@@ -33,7 +33,7 @@ export interface Settings {
   notice: string
 }
 
-export const DEFAULT_SETTINGS: Settings = { deadline_days: 14, max_days_ahead: 31, notice: '' }
+export const DEFAULT_SETTINGS: Settings = { deadline_days: 14, max_days_ahead: 50, notice: '' }
 
 function toUTC(d: ISODate): Date {
   const [y, m, day] = d.split('-').map(Number)
