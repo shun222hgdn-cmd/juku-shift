@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { formatStudents, nextGrade } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v2'
+const KEY = 'juku-shift-demo-v3'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -49,7 +49,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 
 function seed(): DB {
   const rand = rng(20261205)
-  const teachers: Teacher[] = NAMES.map((name, i) => ({ id: `t${i + 1}`, name, active: true, sort_order: i }))
+  const teachers: Teacher[] = NAMES.map((name, i) => ({ id: `t${i + 1}`, name, active: true, sort_order: i, seat: i < 12 ? String(i + 1) : '' }))
   const today = todayJST()
   const thisWeek = weekStartOf(today)
   const db: DB = {
@@ -173,7 +173,7 @@ export function createDemoApi(): Api {
       requireRole('admin')
       const n = name.trim()
       if (db.teachers.some((t) => t.active && t.name === n)) throw new Error('同じ名前の講師がすでにいます')
-      db.teachers.push({ id: uid(), name: n, active: true, sort_order: db.teachers.length })
+      db.teachers.push({ id: uid(), name: n, active: true, sort_order: db.teachers.length, seat: '' })
       await commit()
     },
     async updateTeacher(id, patch) {

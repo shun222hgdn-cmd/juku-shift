@@ -1,0 +1,142 @@
+import { forwardRef } from 'react'
+import type { Assignment, Teacher } from '../api/types'
+import { SCHOOL_NAME } from '../api'
+import { PERIODS, type ISODate } from '../lib/dates'
+
+/*
+ * 座席表（1日＝A4横1枚）。教室で使っている紙の座席表をできるだけ忠実に再現する。
+ *   左：時限と時刻 ／ 右：講師・座番・生徒1〜4 の表（生徒欄は 名前｜学年｜（空）｜（空））
+ * PDF は html2canvas で画像化するので、寸法は A4横 を 96dpi にした 1123×794px で組む。
+ */
+
+export const PAGE_W = 1123
+export const PAGE_H = 794
+
+const TOP = 85 // 最初の表の上端
+const BOTTOM = 44 // ページ番号の分
+const ROW = 14.5 // 1行の高さ
+const GAP = 14 // 時限と時限のすき間
+const LABEL_ROWS = 4 // 左の「1限／09:30／¦／10:55」が使う行数
+const MAX_STUDENTS = 4
+
+const WEEKDAY = ['日', '月', '火', '水', '木', '金', '土']
+
+/** 「山田太郎(中2)・佐藤花子(高1)」→ [{name, grade}] */
+export function parseStudents(s: string): { name: string; grade: string }[] {
+  if (!s) return []
+  return s
+    .split('・')
+    .map((part) => {
+      const m = part.match(/^(.*)\(([^()]+)\)$/)
+      return m ? { name: m[1], grade: m[2] } : { name: part, grade: '' }
+    })
+    .filter((x) => x.name)
+}
+
+const pad = (t: string) => (t.length === 4 ? `0${t}` : t) // 9:30 → 09:30
+
+export function dateTitle(date: ISODate): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const dow = WEEKDAY[new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()]
+  return `${y}年${m}月${d}日（${dow}）`
+}
+
+/** ファイル名用「1205(土)」 */
+export function dateFileLabel(date: ISODate): string {
+  const [y, m, d] = date.split('-').map(Number)
+  const dow = WEEKDAY[new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()]
+  return `${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}(${dow})`
+}
+
+interface Props {
+  date: ISODate
+  assignments: Assignment[]
+  teachers: Teacher[]
+  page: number
+}
+
+export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChartPage({ date, assignments, teachers, page }, ref) {
+  const order = new Map(teachers.map((t, i) => [t.id, i]))
+  const byId = new Map(teachers.map((t) => [t.id, t]))
+
+  const blocks = PERIODS.map((p) => ({
+    p,
+    rows: assignments
+      .filter((a) => a.slot_date === date && a.period === p.no)
+      .sort((a, b) => (order.get(a.teacher_id) ?? 999) - (order.get(b.teacher_id) ?? 999)),
+  }))
+
+  // 1ページに収まらないときは、行の高さと文字を同じ割合で縮める
+  const natural = blocks.reduce((h, b) => h + Math.max(LABEL_ROWS, b.rows.length + 1) * ROW + GAP, 0)
+  const f = Math.min(1, (PAGE_H - TOP - BOTTOM) / natural)
+  const row = ROW * f
+  const font = Math.max(6.5, 9.5 * f)
+
+  return (
+    <div className="seatpage" ref={ref} style={{ width: PAGE_W, height: PAGE_H, ['--row' as string]: `${row}px`, ['--fs' as string]: `${font}px` }}>
+      <div className="sp-title">
+        {SCHOOL_NAME} 座席表　{dateTitle(date)}
+      </div>
+      <div className="sp-body" style={{ top: TOP }}>
+        {blocks.map(({ p, rows }) => (
+          <div key={p.no} className="sp-block" style={{ height: Math.max(LABEL_ROWS, rows.length + 1) * row, marginBottom: GAP * f }}>
+            <div className="sp-label">
+              <div>{p.no}限</div>
+              <div>{pad(p.start)}</div>
+              <div>¦</div>
+              <div>{pad(p.end)}</div>
+            </div>
+            <table className="sp-table">
+              <colgroup>
+                <col style={{ width: 76 }} />
+                <col style={{ width: 48 }} />
+                <col style={{ width: 161.25 }} />
+                <col style={{ width: 161.25 }} />
+                <col style={{ width: 161.25 }} />
+                <col style={{ width: 161.25 }} />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>講師</th>
+                  <th>座番</th>
+                  <th>生徒1</th>
+                  <th>生徒2</th>
+                  <th>生徒3</th>
+                  <th>生徒4</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((a) => {
+                  const t = byId.get(a.teacher_id)
+                  const sts = parseStudents(a.students).slice(0, MAX_STUDENTS)
+                  return (
+                    <tr key={a.id}>
+                      <td className="sp-teacher">{t?.name ?? ''}</td>
+                      <td className="sp-seat">{t?.seat ?? ''}</td>
+                      {Array.from({ length: MAX_STUDENTS }, (_, i) => {
+                        const s = sts[i]
+                        return (
+                          <td key={i} className="sp-st">
+                            {s && (
+                              <div className="sp-st-in">
+                                <span className="n">{s.name}</span>
+                                <span className="g">{s.grade}</span>
+                                <span className="x" />
+                                <span className="x" />
+                              </div>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+      <div className="sp-page">{page}</div>
+    </div>
+  )
+})

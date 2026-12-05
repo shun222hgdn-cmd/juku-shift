@@ -71,6 +71,7 @@ create table if not exists public.teachers (
   name text not null check (char_length(btrim(name)) between 1 and 40),
   active boolean not null default true,
   sort_order int not null default 0,
+  seat text not null default '' check (char_length(seat) <= 6),  -- 座番（座席表PDF用）
   created_at timestamptz not null default now()
 );
 create unique index if not exists teachers_active_name_uq on public.teachers (name) where active;

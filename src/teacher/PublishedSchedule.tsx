@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type Teacher } from '../api'
 import { ScheduleTable } from '../components/ScheduleTable'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
@@ -8,7 +8,6 @@ import { PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekLa
 export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Teacher[] }) {
   const pubs = useLoad(() => api.listPublished(), [])
   const [sel, setSel] = useState<ISODate | null>(null)
-  const printRef = useRef<HTMLDivElement>(null)
 
   // 既定は「今週」。今週が未公開なら、今週以降で一番近い公開週
   useEffect(() => {
@@ -90,11 +89,10 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
           <section className="card">
             <div className="sec-head">
               <h2>全体のシフト表</h2>
-              <PdfButton target={printRef} filename={`シフト表_${sel}.pdf`} />
+              <PdfButton weekStart={sel} assignments={assignments} teachers={teachers} />
             </div>
             <div className="sched-wrap">
               <ScheduleTable
-                ref={printRef}
                 weekStart={sel}
                 assignments={assignments}
                 teachers={teachers}

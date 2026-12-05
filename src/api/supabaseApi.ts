@@ -58,7 +58,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async listTeachers() {
       const { data, error } = await sb
         .from('teachers')
-        .select('id, name, active, sort_order')
+        .select('id, name, active, sort_order, seat')
         .order('sort_order')
         .order('name')
       fail(error)

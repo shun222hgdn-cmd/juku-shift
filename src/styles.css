@@ -364,3 +364,27 @@ table.list tr.dim td { color: var(--muted); }
 .demo-guide { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; font-size: .86rem; }
 .demo-guide ol { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
 .demo-guide li + li { margin-top: 2px; }
+
+.seat-input { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.seat-input input { width: 3.6em !important; padding: 3px 6px !important; text-align: center; font-size: .9rem; }
+
+/* ---------- 座席表（PDF：A4横 1123×794px） ---------- */
+.seatpage { position: relative; background: #fff; color: #222; font-family: 'MS PGothic', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif; overflow: hidden; }
+.seatpage .sp-title { position: absolute; left: 212px; top: 28px; font-size: 12.5px; letter-spacing: .02em; }
+.seatpage .sp-body { position: absolute; left: 0; right: 0; }
+.seatpage .sp-block { position: relative; }
+.seatpage .sp-label { position: absolute; left: 28px; top: 0; width: 52px; font-size: calc(var(--fs) * .95); color: #444; }
+.seatpage .sp-label div { height: var(--row); line-height: var(--row); }
+.seatpage .sp-table { position: absolute; left: 85px; top: 0; width: 769px; border-collapse: collapse; table-layout: fixed; font-size: var(--fs); }
+.seatpage .sp-table th, .seatpage .sp-table td { border: 1px solid #000; height: var(--row); padding: 0; line-height: calc(var(--row) - 1px); white-space: nowrap; overflow: hidden; }
+.seatpage .sp-table th { background: #c8c8c8; font-weight: 400; text-align: center; color: #333; }
+.seatpage .sp-teacher { background: #e4e4e4; padding: 0 4px !important; text-overflow: clip; }
+.seatpage .sp-seat { text-align: center; }
+.seatpage .sp-st-in { display: flex; height: 100%; }
+.seatpage .sp-st-in span { display: block; overflow: hidden; }
+.seatpage .sp-st-in .n { width: 76px; padding: 0 3px; letter-spacing: -.02em; }
+.seatpage .sp-st-in .g, .seatpage .sp-st-in .x { width: 28.4px; border-left: 1px solid #000; text-align: center; }
+.seatpage .sp-page { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 9px; color: #444; }
+.day-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.day-pick .btn { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 10px 6px; font-variant-numeric: tabular-nums; }
+.day-pick .btn .sub { font-size: .74rem; }

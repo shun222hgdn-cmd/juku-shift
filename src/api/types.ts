@@ -7,6 +7,8 @@ export interface Teacher {
   name: string
   active: boolean
   sort_order: number
+  /** 座番（座席表PDFに載せる。空欄可） */
+  seat: string
 }
 
 /** 生徒。grade は 1〜12（lib/grades.ts） */
@@ -79,7 +81,7 @@ export interface Api {
 
   listTeachers(): Promise<Teacher[]>
   addTeacher(name: string): Promise<void>
-  updateTeacher(id: string, patch: Partial<Pick<Teacher, 'name' | 'active' | 'sort_order'>>): Promise<void>
+  updateTeacher(id: string, patch: Partial<Pick<Teacher, 'name' | 'active' | 'sort_order' | 'seat'>>): Promise<void>
 
   /** 生徒一覧（運営のみ） */
   listStudents(): Promise<Student[]>

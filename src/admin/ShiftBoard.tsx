@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { api, type Student, type Teacher } from '../api'
-import { ScheduleTable } from '../components/ScheduleTable'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
 import { computeStats, isNeglected, rankCandidates } from '../lib/fairness'
@@ -18,7 +17,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const [slot, setSlot] = useState<{ date: ISODate; period: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [showAllIdle, setShowAllIdle] = useState(false)
-  const printRef = useRef<HTMLDivElement>(null)
   const from = addDays(weekStart, -LOOKBACK_DAYS)
   const to = addDays(weekStart, 5)
 
@@ -82,7 +80,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
       <div className="toolbar">
         {weekNav}
         <div className="row">
-          <PdfButton target={printRef} filename={`シフト表_${weekStart}.pdf`} label="PDF" />
+          <PdfButton weekStart={weekStart} assignments={weekAssign} teachers={teachers} />
           <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
             {data.published ? '公開を取り消す' : '講師に公開する'}
           </button>
@@ -184,10 +182,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
         <span className="k-fresh">最近担当が少ない講師</span>
       </div>
 
-      {/* PDF 用（画面外に置いて画像化する） */}
-      <div style={{ position: 'fixed', left: -10000, top: 0, width: 1120 }} aria-hidden>
-        <ScheduleTable ref={printRef} weekStart={weekStart} assignments={weekAssign} teachers={teachers} subtitle={`作成 ${new Date().toLocaleDateString('ja-JP')}`} />
-      </div>
 
       {slot && (
         <SlotModal
