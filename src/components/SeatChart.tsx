@@ -5,7 +5,8 @@ import { PERIODS, type ISODate } from '../lib/dates'
 
 /*
  * 座席表（1日＝A4横1枚）。教室で使っている紙の座席表をできるだけ忠実に再現する。
- *   左：時限と時刻 ／ 右：講師・座番・生徒1〜4 の表（生徒欄は 名前｜学年｜（空）｜（空））
+ *   左：時限と時刻 ／ 右：講師・座番・生徒1〜4 の表（生徒欄は 名前｜学年｜科目｜（空＝手書き用））
+ *   座番はコマごとに運営が決めた座席（1〜12）。科目が未定なら空欄のまま（手で書き込める）。
  * PDF は html2canvas で画像化するので、寸法は A4横 を 96dpi にした 1123×794px で組む。
  */
 
@@ -21,17 +22,22 @@ const MAX_STUDENTS = 4
 
 const WEEKDAY = ['日', '月', '火', '水', '木', '金', '土']
 
-/** 「山田太郎(中2)・佐藤花子(高1)」→ [{name, grade}] */
-export function parseStudents(s: string): { name: string; grade: string }[] {
+/** 「山田太郎(中2/数学)・佐藤花子(高1)」→ [{name, grade, subject}] */
+export function parseStudents(s: string): { name: string; grade: string; subject: string }[] {
   if (!s) return []
   return s
     .split('・')
     .map((part) => {
       const m = part.match(/^(.*)\(([^()]+)\)$/)
-      return m ? { name: m[1], grade: m[2] } : { name: part, grade: '' }
+      if (!m) return { name: part, grade: '', subject: '' }
+      const [grade, ...rest] = m[2].split('/')
+      return { name: m[1], grade, subject: rest.join('/') }
     })
     .filter((x) => x.name)
 }
+
+/** 科目の欄は狭いので、長い科目名は文字を小さくして収める */
+const subjectFont = (subject: string, fs: number) => Math.min(fs, 26 / Math.max(1, [...subject].length))
 
 const pad = (t: string) => (t.length === 4 ? `0${t}` : t) // 9:30 → 09:30
 
@@ -63,7 +69,8 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
     p,
     rows: assignments
       .filter((a) => a.slot_date === date && a.period === p.no)
-      .sort((a, b) => (order.get(a.teacher_id) ?? 999) - (order.get(b.teacher_id) ?? 999)),
+      // 座席の番号順。座席が未定の講師は後ろに、講師の並び順で
+      .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99) || (order.get(a.teacher_id) ?? 999) - (order.get(b.teacher_id) ?? 999)),
   }))
 
   // 1ページに収まらないときは、行の高さと文字を同じ割合で縮める
@@ -112,7 +119,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
                   return (
                     <tr key={a.id}>
                       <td className="sp-teacher">{t?.name ?? ''}</td>
-                      <td className="sp-seat">{t?.seat ?? ''}</td>
+                      <td className="sp-seat">{a.seat ?? ''}</td>
                       {Array.from({ length: MAX_STUDENTS }, (_, i) => {
                         const s = sts[i]
                         return (
@@ -121,7 +128,9 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
                               <div className="sp-st-in">
                                 <span className="n">{s.name}</span>
                                 <span className="g">{s.grade}</span>
-                                <span className="x" />
+                                <span className="x" style={s.subject.length > 2 ? { fontSize: subjectFont(s.subject, font) } : undefined}>
+                                  {s.subject}
+                                </span>
                                 <span className="x" />
                               </div>
                             )}

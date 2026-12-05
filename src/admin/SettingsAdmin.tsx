@@ -31,7 +31,7 @@ export function SettingsAdmin({ settings, onSaved }: { settings: Settings; onSav
       <label className="field">
         締切（対象週の月曜の何日前か）
         <input type="number" min={0} max={60} value={s.deadline_days} onChange={(e) => setS({ ...s, deadline_days: Number(e.target.value) })} />
-        <span className="hint">例：{weekLabel(example)} の週 → 締切 {valid ? deadlineLabel(example, s) : '—'}。締切後は講師がアプリから変更できなくなります（運営は変更可）。</span>
+        <span className="hint">{weekLabel(example)} の週なら、締切は {valid ? deadlineLabel(example, s) : '—'}。締切後は講師がアプリから変更できなくなります（運営は変更可）。</span>
       </label>
       <label className="field">
         何日先の週まで入力できるか

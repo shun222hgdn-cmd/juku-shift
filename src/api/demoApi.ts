@@ -13,9 +13,9 @@ import {
   type Settings,
 } from '../lib/dates'
 import { local, session } from '../lib/storage'
-import { formatStudents, nextGrade } from '../lib/grades'
+import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v3'
+const KEY = 'juku-shift-demo-v4'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -49,7 +49,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 
 function seed(): DB {
   const rand = rng(20261205)
-  const teachers: Teacher[] = NAMES.map((name, i) => ({ id: `t${i + 1}`, name, active: true, sort_order: i, seat: i < 12 ? String(i + 1) : '' }))
+  const teachers: Teacher[] = NAMES.map((name, i) => ({ id: `t${i + 1}`, name, active: true, sort_order: i }))
   const today = todayJST()
   const thisWeek = weekStartOf(today)
   const db: DB = {
@@ -89,6 +89,7 @@ function seed(): DB {
           const fav = avail.filter((id) => ['t1', 't2', 't3', 't4', 't5'].includes(id))
           const pick = (w === 1 ? fav.slice(0, 1) : fav.slice(0, 2)).concat(fav.length === 0 && avail.length && rand() < 0.3 ? [avail[0]] : [])
           const used = new Set<string>()
+          let seatNo = 1 + Math.floor(rand() * 6)
           for (const id of pick) {
             const n = rand() < 0.6 ? 2 : 1
             const picked: Student[] = []
@@ -99,7 +100,11 @@ function seed(): DB {
                 picked.push(st)
               }
             }
-            db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, student_ids: picked.map((x) => x.id), students: formatStudents(picked), note: '', updated_at: new Date().toISOString() })
+            const subjects: Record<string, string> = {}
+            for (const st of picked) if (rand() < 0.8) subjects[st.id] = subjectsFor(st.grade)[Math.floor(rand() * 5)]
+            const seat = seatNo
+            seatNo += 1 + Math.floor(rand() * 3)
+            db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, seat: seat <= 12 ? seat : null, student_ids: picked.map((x) => x.id), subjects, students: formatStudents(picked, subjects), note: '', updated_at: new Date().toISOString() })
           }
         }
       }
@@ -173,7 +178,7 @@ export function createDemoApi(): Api {
       requireRole('admin')
       const n = name.trim()
       if (db.teachers.some((t) => t.active && t.name === n)) throw new Error('同じ名前の講師がすでにいます')
-      db.teachers.push({ id: uid(), name: n, active: true, sort_order: db.teachers.length, seat: '' })
+      db.teachers.push({ id: uid(), name: n, active: true, sort_order: db.teachers.length })
       await commit()
     },
     async updateTeacher(id, patch) {
@@ -237,13 +242,22 @@ export function createDemoApi(): Api {
     async saveSlot(date, period, items) {
       requireRole('admin')
       const byId = new Map(db.students.map((s) => [s.id, s]))
+      const seats = items.map((it) => it.seat).filter((n): n is number => n != null)
+      if (seats.some((n) => !Number.isInteger(n) || n < 1 || n > 12)) throw new Error('座席は1〜12で選んでください')
+      const dup = seats.find((n, i) => seats.indexOf(n) !== i)
+      if (dup != null) throw new Error(`座席${dup}に2人の講師が入っています`)
       const all = items.flatMap((it) => it.student_ids)
       if (new Set(all).size !== all.length) throw new Error('同じ生徒が同じ時限に2人の講師に入っています')
       if (all.some((id) => !byId.has(id))) throw new Error('登録されていない生徒が含まれています')
       db.assignments = db.assignments.filter((a) => !(a.slot_date === date && a.period === period))
       for (const it of items) {
         const list = it.student_ids.map((id) => byId.get(id)!)
-        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, student_ids: it.student_ids, students: formatStudents(list), note: it.note, updated_at: new Date().toISOString() })
+        const subjects: Record<string, string> = {}
+        for (const id of it.student_ids) {
+          const v = it.subjects[id]?.trim().slice(0, SUBJECT_MAX)
+          if (v) subjects[id] = v
+        }
+        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, seat: it.seat, student_ids: it.student_ids, subjects, students: formatStudents(list, subjects), note: it.note, updated_at: new Date().toISOString() })
       }
       await commit()
     },

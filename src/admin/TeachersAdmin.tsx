@@ -64,7 +64,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
           <h2>在籍中の講師</h2>
           <span className="sub">{active.length}人</span>
         </div>
-        <p className="hint">座番は座席表（PDF）に載ります。空欄でも使えます。この順番が、講師の名前選択とシフト表の並び順になります。退職した講師は「退職」で一覧から外れます（過去のシフトは残ります）。</p>
+        <p className="hint">この順番が、講師の名前選択とシフト表の並び順になります。退職した講師は「退職」で一覧から外れます（過去のシフトは残ります）。</p>
         <table className="list">
           <tbody>
             {active.map((t, i) => (
@@ -88,9 +88,6 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                   ) : (
                     <b>{t.name}</b>
                   )}
-                </td>
-                <td style={{ width: 90 }}>
-                  <SeatInput value={t.seat ?? ''} disabled={busy} onSave={(v) => run(() => api.updateTeacher(t.id, { seat: v }), v ? `${t.name} さんの座番を ${v} にしました` : '座番を消しました')} />
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <button className="btn small" disabled={busy || i === 0} onClick={() => move(t, -1)} aria-label="上へ">↑</button>{' '}
@@ -134,28 +131,5 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
         </section>
       )}
     </>
-  )
-}
-
-/** 座番の入力欄。入力欄から離れたとき（または Enter）に保存する */
-function SeatInput({ value, disabled, onSave }: { value: string; disabled: boolean; onSave: (v: string) => void }) {
-  const [v, setV] = useState(value)
-  const commit = () => {
-    const next = v.trim()
-    if (next !== value) onSave(next)
-  }
-  return (
-    <label className="seat-input">
-      <span>座番</span>
-      <input
-        type="text"
-        value={v}
-        maxLength={6}
-        disabled={disabled}
-        onChange={(e) => setV(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-      />
-    </label>
   )
 }

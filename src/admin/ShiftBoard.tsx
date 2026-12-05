@@ -16,7 +16,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const dialog = useDialog()
   const [slot, setSlot] = useState<{ date: ISODate; period: number } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [showAllIdle, setShowAllIdle] = useState(false)
   const from = addDays(weekStart, -LOOKBACK_DAYS)
   const to = addDays(weekStart, 5)
 
@@ -47,13 +46,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const activeCount = teachers.filter((t) => t.active).length
   const open = isWeekOpen(weekStart, settings)
 
-  // その週に〇を出したのに、まだ1コマも割り当てていない講師
-  const weekAssignedIds = new Set(weekAssign.map((a) => a.teacher_id))
-  const unassignedThisWeek = [...new Set(weekAvail.map((a) => a.teacher_id))]
-    .filter((id) => !weekAssignedIds.has(id))
-    .map((id) => stats.get(id))
-    .filter(Boolean)
-
   async function togglePublish() {
     const willPublish = !data!.published
     const ok = willPublish
@@ -71,9 +63,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
       setBusy(false)
     }
   }
-
-  const IDLE_MAX = 8
-  const idle = unassignedThisWeek.map((x) => x!)
 
   return (
     <>
@@ -97,21 +86,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
         </span>
         {open && <span style={{ color: 'var(--red)' }}>講師の提出受付中（締切 {deadlineLabel(weekStart, settings)}）</span>}
       </div>
-
-      {idle.length > 0 && (
-        <div className="notice red">
-          <b>〇を出しているのに、この週まだ担当がない講師（{idle.length}人）</b>
-          {(showAllIdle ? idle : idle.slice(0, IDLE_MAX)).map((s) => `${s.teacher.name}（最近4週 ${s.assigned}コマ）`).join('、')}
-          {idle.length > IDLE_MAX && (
-            <>
-              {' '}
-              <button className="link" onClick={() => setShowAllIdle((v) => !v)}>
-                {showAllIdle ? '閉じる' : `ほか${idle.length - IDLE_MAX}人`}
-              </button>
-            </>
-          )}
-        </div>
-      )}
 
       <div className="board-wrap">
         <table className="board">
@@ -149,7 +123,10 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                         </span>
                         {assigned.map((a) => (
                           <span key={a.id} className="as">
-                            <b>{names.get(a.teacher_id)}</b>
+                            <b>
+                              {a.seat != null && <span className="seatno">{a.seat}</span>}
+                              {names.get(a.teacher_id)}
+                            </b>
                             {a.students && <span className="st">{a.students}</span>}
                           </span>
                         ))}

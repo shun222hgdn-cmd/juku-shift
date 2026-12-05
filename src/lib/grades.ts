@@ -32,12 +32,26 @@ export function compareStudents(a: NamedStudent, b: NamedStudent): number {
 }
 
 /** シフト表に載せる文字列。DB の save_slot と同じ形：「山田(中2)・佐藤(高1)」 */
-export function formatStudents(list: NamedStudent[]): string {
+/** 「山田(中2/数学)・佐藤(高1)」。科目は任意（subjects は 生徒id → 科目） */
+export function formatStudents(list: (NamedStudent & { id?: string })[], subjects: Record<string, string> = {}): string {
   return [...list]
     .sort(compareStudents)
-    .map((s) => `${s.name}(${gradeLabel(s.grade)})`)
+    .map((s) => {
+      const subj = s.id ? subjects[s.id]?.trim() : ''
+      return `${s.name}(${gradeLabel(s.grade)}${subj ? `/${subj}` : ''})`
+    })
     .join('・')
 }
+
+/** 科目の候補。小学生は「算数」、中高は「数学」 */
+export const SUBJECTS_ELEM = ['算数', '国語', '英語', '理科', '社会'] as const
+export const SUBJECTS_SEC = ['英語', '数学', '国語', '理科', '社会'] as const
+export function subjectsFor(grade: number): readonly string[] {
+  return grade <= 6 ? SUBJECTS_ELEM : SUBJECTS_SEC
+}
+
+/** 科目の文字数の上限（座席表の欄に収まる長さ） */
+export const SUBJECT_MAX = 4
 
 /** 進級したときの学年。高3 は卒業（null） */
 export function nextGrade(grade: number): number | null {

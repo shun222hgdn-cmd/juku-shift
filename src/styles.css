@@ -266,6 +266,7 @@ details.rules dd { margin: 0; }
 .slot .as { display: block; padding: 2px 0 2px 6px; border-left: 3px solid var(--ink); }
 .slot .as b { display: block; font-size: .8rem; }
 .slot .as .st { color: var(--ink-2); }
+.seatno { display: inline-block; min-width: 1.5em; margin-right: 4px; padding: 0 3px; border: 1px solid var(--ink); border-radius: 2px; font-size: .72rem; line-height: 1.35; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .slot .cands { display: flex; flex-direction: column; color: var(--muted); margin-top: 1px; }
 .slot .cands > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; position: relative; }
 .slot .cands .fresh { color: var(--ink); }
@@ -295,6 +296,22 @@ details.rules dd { margin: 0; }
 .pills button.on { background: var(--ink); color: #fff; font-weight: 700; }
 .pills .n { margin-left: 5px; font-size: .74rem; opacity: .65; font-variant-numeric: tabular-nums; }
 .picker { display: grid; gap: 8px; }
+.seat-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seat-pick .lbl { font-size: .78rem; color: var(--muted); }
+.seats { display: grid; grid-template-columns: repeat(12, 30px); gap: 3px; }
+.seat { height: 28px; padding: 0; border: 1px solid var(--rule); border-radius: 3px; background: #fff; font: inherit; font-size: .82rem; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--ink); }
+.seat:hover:not(:disabled) { border-color: var(--ink); }
+.seat.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.seat:disabled { color: #c4c4bf; background: repeating-linear-gradient(135deg, #fff 0 4px, #f1f1ec 4px 6px); cursor: not-allowed; }
+.subj-list { display: grid; gap: 4px; border-top: 1px dashed var(--rule-2); padding-top: 6px; }
+.subj-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.subj-row .who { min-width: 8.5em; font-size: .86rem; font-weight: 700; }
+.subj-row .who small { margin-left: 4px; font-weight: 400; color: var(--muted); }
+.subj-btns { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+.subj { height: 26px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; font: inherit; font-size: .8rem; cursor: pointer; color: var(--ink); }
+.subj.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.subj-free { width: 7.5em !important; height: 26px; padding: 2px 6px !important; font-size: .8rem !important; }
+@media (max-width: 520px) { .seats { grid-template-columns: repeat(6, 34px); } }
 .picked { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .picked .lbl { font-size: .78rem; color: var(--muted); margin-right: 2px; }
 .picker-body { border: 1px solid var(--rule); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; background: var(--paper); }
@@ -365,8 +382,6 @@ table.list tr.dim td { color: var(--muted); }
 .demo-guide ol { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
 .demo-guide li + li { margin-top: 2px; }
 
-.seat-input { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; font-size: .78rem; color: var(--muted); }
-.seat-input input { width: 3.6em !important; padding: 3px 6px !important; text-align: center; font-size: .9rem; }
 
 /* ---------- 座席表（PDF：A4横 1123×794px） ---------- */
 .seatpage { position: relative; background: #fff; color: #222; font-family: 'MS PGothic', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif; overflow: hidden; }

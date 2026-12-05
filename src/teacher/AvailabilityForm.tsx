@@ -235,7 +235,6 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
               setNote(e.target.value)
               setDirty(true)
             }}
-            placeholder="例：週3コマまで／12/24は18時までなら可"
           />
         </label>
       </section>

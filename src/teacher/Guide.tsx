@@ -12,7 +12,7 @@ export function SubmitRules({ settings }: { settings: Settings }) {
           <dd>入れる時限を押して〇にし、「提出する」を押します。締切までは何度でも直せます。入れない週も「この週は入れない」で提出してください。</dd>
           <dt>締切</dt>
           <dd>
-            対象週の月曜の{settings.deadline_days}日前です（例：{weekLabel(example)} → {deadlineLabel(example, settings)}）。締切後はアプリから変更できないので、運営に直接連絡してください。
+            対象週の月曜の{settings.deadline_days}日前です（{weekLabel(example)} の週なら {deadlineLabel(example, settings)}）。締切後はアプリから変更できないので、運営に直接連絡してください。
           </dd>
           <dt>入力期間</dt>
           <dd>今日から約{settings.max_days_ahead}日先の週まで出せます。</dd>

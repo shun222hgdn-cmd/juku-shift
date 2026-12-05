@@ -58,7 +58,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async listTeachers() {
       const { data, error } = await sb
         .from('teachers')
-        .select('id, name, active, sort_order, seat')
+        .select('id, name, active, sort_order')
         .order('sort_order')
         .order('name')
       fail(error)
@@ -135,7 +135,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async getAssignments(from, to) {
       const { data, error } = await sb
         .from('assignments')
-        .select('id, slot_date, period, teacher_id, student_ids, students, note, updated_at')
+        .select('id, slot_date, period, teacher_id, seat, student_ids, subjects, students, note, updated_at')
         .gte('slot_date', from)
         .lte('slot_date', to)
       fail(error)

@@ -73,6 +73,7 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
                             <span className="p">{a.period}限</span>
                             <span className="t">{p ? `${p.start}〜${p.end}` : ''}</span>
                             <span>
+                              {a.seat != null && <span className="seatno" title="座席">座席{a.seat}</span>}
                               {a.students || '生徒未定'}
                               {a.note && <span className="muted">（{a.note}）</span>}
                             </span>

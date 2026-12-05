@@ -7,8 +7,6 @@ export interface Teacher {
   name: string
   active: boolean
   sort_order: number
-  /** 座番（座席表PDFに載せる。空欄可） */
-  seat: string
 }
 
 /** 生徒。grade は 1〜12（lib/grades.ts） */
@@ -37,9 +35,13 @@ export interface Assignment {
   slot_date: ISODate
   period: number
   teacher_id: string
+  /** その時限で座る席（1〜12）。未定は null */
+  seat: number | null
   /** 担当する生徒（登録済みの生徒の id） */
   student_ids: string[]
-  /** 表示用「山田(中2)・佐藤(高1)」。保存時の学年で固定される */
+  /** 生徒ごとの科目 { 生徒id: "数学" }（任意） */
+  subjects: Record<string, string>
+  /** 表示用「山田(中2/数学)・佐藤(高1)」。保存時の学年で固定される */
   students: string
   note: string
   updated_at: string
@@ -65,7 +67,9 @@ export interface Feedback {
 
 export interface SlotItem {
   teacher_id: string
+  seat: number | null
   student_ids: string[]
+  subjects: Record<string, string>
   note: string
 }
 
@@ -81,7 +85,7 @@ export interface Api {
 
   listTeachers(): Promise<Teacher[]>
   addTeacher(name: string): Promise<void>
-  updateTeacher(id: string, patch: Partial<Pick<Teacher, 'name' | 'active' | 'sort_order' | 'seat'>>): Promise<void>
+  updateTeacher(id: string, patch: Partial<Pick<Teacher, 'name' | 'active' | 'sort_order'>>): Promise<void>
 
   /** 生徒一覧（運営のみ） */
   listStudents(): Promise<Student[]>
