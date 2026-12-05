@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { api, type Teacher } from '../api'
+import { errorMessage, useDialog, useToast } from '../components/ui'
+
+export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
+  const toast = useToast()
+  const dialog = useDialog()
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+
+  async function run(fn: () => Promise<void>, msg: string) {
+    setBusy(true)
+    try {
+      await fn()
+      toast(msg)
+      onChanged()
+    } catch (e) {
+      toast(errorMessage(e), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const active = teachers.filter((t) => t.active)
+  const inactive = teachers.filter((t) => !t.active)
+
+  function move(t: Teacher, dir: -1 | 1) {
+    const i = active.indexOf(t)
+    const other = active[i + dir]
+    if (!other) return
+    // 並び順を振り直してから入れ替える
+    const order = active.map((x) => x.id)
+    ;[order[i], order[i + dir]] = [order[i + dir], order[i]]
+    run(async () => {
+      await Promise.all(order.map((id, idx) => api.updateTeacher(id, { sort_order: idx })))
+    }, '並び順を変更しました')
+  }
+
+  return (
+    <>
+      <section className="card">
+        <h2>講師の追加</h2>
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!name.trim()) return
+            run(async () => {
+              await api.addTeacher(name)
+              setName('')
+            }, `${name.trim()} さんを追加しました`)
+          }}
+        >
+          <input type="text" className="grow" style={{ width: 'auto' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="氏名" maxLength={40} />
+          <button className="btn primary" disabled={busy || !name.trim()}>追加</button>
+        </form>
+      </section>
+
+      <section className="card">
+        <h2>在籍中（{active.length}人）</h2>
+        <p className="muted small">この順番が講師の名前選択・シフト表の並び順になります。退職した講師は「退職にする」で一覧から外れます（過去のシフト記録は残ります）。</p>
+        <table className="list">
+          <tbody>
+            {active.map((t, i) => (
+              <tr key={t.id}>
+                <td>
+                  {editing?.id === t.id ? (
+                    <form
+                      className="row"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        run(async () => {
+                          await api.updateTeacher(t.id, { name: editing.name.trim() })
+                          setEditing(null)
+                        }, '名前を変更しました')
+                      }}
+                    >
+                      <input type="text" className="grow" style={{ width: 'auto' }} value={editing.name} onChange={(e) => setEditing({ id: t.id, name: e.target.value })} maxLength={40} autoFocus />
+                      <button className="btn small primary" disabled={busy || !editing.name.trim()}>保存</button>
+                      <button type="button" className="btn small" onClick={() => setEditing(null)}>やめる</button>
+                    </form>
+                  ) : (
+                    <b>{t.name}</b>
+                  )}
+                </td>
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <button className="btn small" disabled={busy || i === 0} onClick={() => move(t, -1)} aria-label="上へ">↑</button>{' '}
+                  <button className="btn small" disabled={busy || i === active.length - 1} onClick={() => move(t, 1)} aria-label="下へ">↓</button>{' '}
+                  <button className="btn small" disabled={busy} onClick={() => setEditing({ id: t.id, name: t.name })}>名前変更</button>{' '}
+                  <button
+                    className="btn small danger"
+                    disabled={busy}
+                    onClick={async () => (await dialog.confirm(`${t.name} さんを退職扱いにしますか？
+（過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退職にする', danger: true })) && run(() => api.updateTeacher(t.id, { active: false }), '退職扱いにしました')}
+                  >
+                    退職にする
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      {inactive.length > 0 && (
+        <section className="card">
+          <h2>退職済み（{inactive.length}人）</h2>
+          <table className="list">
+            <tbody>
+              {inactive.map((t) => (
+                <tr key={t.id} className="dim">
+                  <td>{t.name}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button className="btn small" disabled={busy} onClick={() => run(() => api.updateTeacher(t.id, { active: true, sort_order: active.length }), '在籍に戻しました')}>
+                      在籍に戻す
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </>
+  )
+}
