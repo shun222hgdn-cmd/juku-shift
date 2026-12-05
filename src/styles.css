@@ -365,7 +365,7 @@ table.list tr.dim td { color: var(--muted); }
 .demo-guide ol { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
 .demo-guide li + li { margin-top: 2px; }
 
-.seat-input { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+.seat-input { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; font-size: .78rem; color: var(--muted); }
 .seat-input input { width: 3.6em !important; padding: 3px 6px !important; text-align: center; font-size: .9rem; }
 
 /* ---------- 座席表（PDF：A4横 1123×794px） ---------- */
