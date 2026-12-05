@@ -97,6 +97,31 @@ export function createSupabaseApi(url: string, key: string): Api {
       return data ?? []
     },
 
+    async listStudents() {
+      const { data, error } = await sb.from('students').select('id, name, grade, active')
+      fail(error)
+      return [...(data ?? [])].sort((a, b) => a.grade - b.grade || a.name.localeCompare(b.name, 'ja'))
+    },
+
+    async addStudents(names, grade) {
+      const rows = names.map((n) => n.trim()).filter(Boolean).map((name) => ({ name, grade }))
+      if (rows.length === 0) return
+      const { error } = await sb.from('students').insert(rows)
+      fail(error)
+    },
+
+    async updateStudent(id, patch) {
+      const p = patch.name !== undefined ? { ...patch, name: patch.name.trim() } : patch
+      const { error } = await sb.from('students').update(p).eq('id', id)
+      fail(error)
+    },
+
+    async promoteStudents() {
+      const { data, error } = await sb.rpc('promote_students')
+      fail(error)
+      return data as { promoted: number; graduated: number }
+    },
+
     async submitAvailability(teacherId, weekStart, slots, note) {
       const { error } = await sb.rpc('submit_availability', {
         p_teacher_id: teacherId,
@@ -110,7 +135,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async getAssignments(from, to) {
       const { data, error } = await sb
         .from('assignments')
-        .select('id, slot_date, period, teacher_id, students, note, updated_at')
+        .select('id, slot_date, period, teacher_id, student_ids, students, note, updated_at')
         .gte('slot_date', from)
         .lte('slot_date', to)
       fail(error)

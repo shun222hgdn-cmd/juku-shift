@@ -1,6 +1,6 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
-import type { Api, Assignment, Availability, Feedback, PublishedWeek, Role, Submission, Teacher } from './types'
+import type { Api, Assignment, Availability, Feedback, PublishedWeek, Role, Student, Submission, Teacher } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -13,8 +13,9 @@ import {
   type Settings,
 } from '../lib/dates'
 import { local, session } from '../lib/storage'
+import { formatStudents, nextGrade } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v1'
+const KEY = 'juku-shift-demo-v2'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -22,6 +23,7 @@ export const DEMO_ADMIN_PASSWORD = 'admin'
 interface DB {
   settings: Settings
   teachers: Teacher[]
+  students: Student[]
   availability: Availability[]
   submissions: Submission[]
   assignments: Assignment[]
@@ -34,7 +36,7 @@ const NAMES = [
   '小林 蓮', '加藤 結衣', '吉田 陽向', '山田 さくら', '佐々木 湊', '山口 花音', '松本 悠真',
   '井上 美月', '木村 颯', '林 七海', '清水 隼', '森 ひなた',
 ]
-const STUDENTS = ['青木', '石川', '上田', '遠藤', '岡田', '加藤', '北村', '工藤', '小山', '斎藤', '坂本', '杉山', '関', '高田', '竹内', '中島', '西村', '野口', '原', '平野', '福田', '前田', '三浦', '村上', '矢野']
+const STUDENTS = ['青木', '石川', '上田', '遠藤', '岡田', '加藤', '北村', '工藤', '小山', '斎藤', '坂本', '杉山', '関', '高田', '竹内', '中島', '西村', '野口', '原', '平野', '福田', '前田', '三浦', '村上', '矢野', '安藤', '今井', '大野', '片山', '菊地', '久保', '近藤', '酒井', '島田', '須藤', '田村']
 
 function rng(seed: number) {
   return () => {
@@ -53,6 +55,8 @@ function seed(): DB {
   const db: DB = {
     settings: { ...DEFAULT_SETTINGS, notice: '年末年始（12/29〜1/3）は休講です。冬期講習期間は午前の授業が増えるので、入れる方は午前の〇もお願いします。' },
     teachers,
+    // 中学生・高校生を多めに。学年は 1〜12
+    students: STUDENTS.map((name, i) => ({ id: `s${i + 1}`, name, grade: [5, 6, 7, 7, 8, 8, 9, 9, 9, 10, 11, 12][i % 12], active: true })),
     availability: [],
     submissions: [],
     assignments: [],
@@ -84,10 +88,18 @@ function seed(): DB {
           const avail = db.availability.filter((a) => a.slot_date === d && a.period === p.no).map((a) => a.teacher_id)
           const fav = avail.filter((id) => ['t1', 't2', 't3', 't4', 't5'].includes(id))
           const pick = (w === 1 ? fav.slice(0, 1) : fav.slice(0, 2)).concat(fav.length === 0 && avail.length && rand() < 0.3 ? [avail[0]] : [])
+          const used = new Set<string>()
           for (const id of pick) {
-            const s1 = STUDENTS[Math.floor(rand() * STUDENTS.length)]
-            const s2 = rand() < 0.6 ? '・' + STUDENTS[Math.floor(rand() * STUDENTS.length)] : ''
-            db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, students: s1 + s2, note: '', updated_at: new Date().toISOString() })
+            const n = rand() < 0.6 ? 2 : 1
+            const picked: Student[] = []
+            while (picked.length < n) {
+              const st = db.students[Math.floor(rand() * db.students.length)]
+              if (!used.has(st.id)) {
+                used.add(st.id)
+                picked.push(st)
+              }
+            }
+            db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, student_ids: picked.map((x) => x.id), students: formatStudents(picked), note: '', updated_at: new Date().toISOString() })
           }
         }
       }
@@ -169,6 +181,37 @@ export function createDemoApi(): Api {
       db.teachers = db.teachers.map((t) => (t.id === id ? { ...t, ...patch } : t))
       await commit()
     },
+    async listStudents() {
+      requireRole('admin')
+      return [...db.students].sort((a, b) => a.grade - b.grade || a.name.localeCompare(b.name, 'ja'))
+    },
+    async addStudents(names, grade) {
+      requireRole('admin')
+      for (const n of names.map((x) => x.trim()).filter(Boolean)) db.students.push({ id: uid(), name: n, grade, active: true })
+      await commit()
+    },
+    async updateStudent(id, patch) {
+      requireRole('admin')
+      db.students = db.students.map((s) => (s.id === id ? { ...s, ...patch, ...(patch.name !== undefined ? { name: patch.name.trim() } : {}) } : s))
+      await commit()
+    },
+    async promoteStudents() {
+      requireRole('admin')
+      let promoted = 0
+      let graduated = 0
+      db.students = db.students.map((s) => {
+        if (!s.active) return s
+        const g = nextGrade(s.grade)
+        if (g === null) {
+          graduated++
+          return { ...s, active: false }
+        }
+        promoted++
+        return { ...s, grade: g }
+      })
+      await commit()
+      return { promoted, graduated }
+    },
     async getAvailability(from, to) {
       requireRole()
       return db.availability.filter((a) => a.slot_date >= from && a.slot_date <= to)
@@ -193,8 +236,15 @@ export function createDemoApi(): Api {
     },
     async saveSlot(date, period, items) {
       requireRole('admin')
+      const byId = new Map(db.students.map((s) => [s.id, s]))
+      const all = items.flatMap((it) => it.student_ids)
+      if (new Set(all).size !== all.length) throw new Error('同じ生徒が同じ時限に2人の講師に入っています')
+      if (all.some((id) => !byId.has(id))) throw new Error('登録されていない生徒が含まれています')
       db.assignments = db.assignments.filter((a) => !(a.slot_date === date && a.period === period))
-      for (const it of items) db.assignments.push({ id: uid(), slot_date: date, period, ...it, updated_at: new Date().toISOString() })
+      for (const it of items) {
+        const list = it.student_ids.map((id) => byId.get(id)!)
+        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, student_ids: it.student_ids, students: formatStudents(list), note: it.note, updated_at: new Date().toISOString() })
+      }
       await commit()
     },
     async listPublished() {

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { api, type Teacher } from '../api'
+import { api, type Student, type Teacher } from '../api'
 import { ScheduleTable } from '../components/ScheduleTable'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
@@ -12,7 +12,7 @@ const LOOKBACK_DAYS = 21
 /** 1マスに表示する候補の最大人数（おすすめ順の上位だけ見せる） */
 const CELL_MAX = 6
 
-export function ShiftBoard({ weekStart, teachers, settings }: { weekStart: ISODate; teachers: Teacher[]; settings: Settings }) {
+export function ShiftBoard({ weekStart, teachers, students, settings }: { weekStart: ISODate; teachers: Teacher[]; students: Student[]; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<{ date: ISODate; period: number } | null>(null)
@@ -173,6 +173,7 @@ export function ShiftBoard({ weekStart, teachers, settings }: { weekStart: ISODa
           date={slot.date}
           period={slot.period}
           teachers={teachers}
+          students={students}
           stats={stats}
           available={weekAvail.filter((a) => a.slot_date === slot.date && a.period === slot.period).map((a) => a.teacher_id)}
           assignments={weekAssign.filter((a) => a.slot_date === slot.date && a.period === slot.period)}

@@ -7,17 +7,18 @@ import { SubmissionStatus } from './SubmissionStatus'
 import { FairnessView } from './FairnessView'
 import { FeedbackInbox } from './FeedbackInbox'
 import { TeachersAdmin } from './TeachersAdmin'
+import { StudentsAdmin } from './StudentsAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
 
-type Tab = 'board' | 'status' | 'fair' | 'feedback' | 'teachers' | 'settings'
+type Tab = 'board' | 'status' | 'fair' | 'feedback' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
   // 既定は「来週」（＝これから公開する週）
   const [week, setWeek] = useState<ISODate>(() => addDays(weekStartOf(todayJST()), 7))
   const base = useLoad(async () => {
-    const [settings, teachers, feedback] = await Promise.all([api.getSettings(), api.listTeachers(), api.listFeedback()])
-    return { settings, teachers, unread: feedback.filter((f) => f.status === 'new').length }
+    const [settings, teachers, students, feedback] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback()])
+    return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length }
   }, [])
 
   const header = (
@@ -33,7 +34,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
 
   if (base.error) return <>{header}<main><ErrorBox message={base.error} onRetry={base.reload} /></main></>
   if (!base.data) return <>{header}<Loading /></>
-  const { settings, teachers, unread } = base.data
+  const { settings, teachers, students, unread } = base.data
 
   const weekNav = (
     <section className="card">
@@ -58,16 +59,18 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           { id: 'fair', label: '公平性' },
           { id: 'feedback', label: <>意見箱{unread > 0 && <span className="badge danger">{unread}</span>}</> },
           { id: 'teachers', label: '講師' },
+          { id: 'students', label: '生徒' },
           { id: 'settings', label: '設定' },
         ]}
       />
       <main>
         {(tab === 'board' || tab === 'status') && weekNav}
-        {tab === 'board' && <ShiftBoard weekStart={week} teachers={teachers} settings={settings} />}
+        {tab === 'board' && <ShiftBoard weekStart={week} teachers={teachers} students={students} settings={settings} />}
         {tab === 'status' && <SubmissionStatus weekStart={week} teachers={teachers} settings={settings} />}
         {tab === 'fair' && <FairnessView teachers={teachers} />}
         {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}
         {tab === 'teachers' && <TeachersAdmin teachers={teachers} onChanged={base.reload} />}
+        {tab === 'students' && <StudentsAdmin students={students} onChanged={base.reload} />}
         {tab === 'settings' && <SettingsAdmin settings={settings} onSaved={base.reload} />}
       </main>
     </>

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { api, type Assignment, type Teacher } from '../api'
+import { api, type Assignment, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
 import { formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
+import { StudentPicker } from './StudentPicker'
 
 interface Row {
   on: boolean
-  students: string
+  student_ids: string[]
   note: string
 }
 
@@ -14,6 +15,7 @@ export function SlotModal(props: {
   date: ISODate
   period: number
   teachers: Teacher[]
+  students: Student[]
   stats: Map<string, TeacherStat>
   available: string[]
   assignments: Assignment[]
@@ -21,14 +23,14 @@ export function SlotModal(props: {
   onClose: () => void
   onSaved: () => void
 }) {
-  const { date, period, teachers, stats, available, assignments, notes, onClose, onSaved } = props
+  const { date, period, teachers, students, stats, available, assignments, notes, onClose, onSaved } = props
   const toast = useToast()
   const today = todayJST()
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<Record<string, Row>>(() => {
     const init: Record<string, Row> = {}
-    for (const a of assignments) init[a.teacher_id] = { on: true, students: a.students, note: a.note }
+    for (const a of assignments) init[a.teacher_id] = { on: true, student_ids: a.student_ids ?? [], note: a.note }
     return init
   })
 
@@ -44,14 +46,14 @@ export function SlotModal(props: {
   const byId = new Map(teachers.map((t) => [t.id, t]))
 
   const set = (id: string, patch: Partial<Row>) =>
-    setRows((r) => ({ ...r, [id]: { ...(r[id] ?? { on: false, students: '', note: '' }), ...patch } }))
+    setRows((r) => ({ ...r, [id]: { ...(r[id] ?? { on: false, student_ids: [], note: '' }), ...patch } }))
 
   async function save() {
     setBusy(true)
     try {
       const items = Object.entries(rows)
         .filter(([, r]) => r.on)
-        .map(([teacher_id, r]) => ({ teacher_id, students: r.students.trim(), note: r.note.trim() }))
+        .map(([teacher_id, r]) => ({ teacher_id, student_ids: r.student_ids, note: r.note.trim() }))
       await api.saveSlot(date, period, items)
       toast('保存しました')
       onSaved()
@@ -62,6 +64,16 @@ export function SlotModal(props: {
   }
 
   const count = Object.values(rows).filter((r) => r.on).length
+  const studentCount = Object.values(rows).filter((r) => r.on).reduce((n, r) => n + r.student_ids.length, 0)
+  /** その講師以外が担当している生徒（id → 講師名） */
+  const takenFor = (teacherId: string) => {
+    const m = new Map<string, string>()
+    for (const [tid, r] of Object.entries(rows)) {
+      if (tid === teacherId || !r.on) continue
+      for (const sid of r.student_ids) m.set(sid, byId.get(tid)?.name ?? '他の講師')
+    }
+    return m
+  }
 
   return (
     <Modal
@@ -69,7 +81,7 @@ export function SlotModal(props: {
       onClose={onClose}
       footer={
         <>
-          <span className="muted grow">割当 {count}人</span>
+          <span className="muted grow">講師 {count}人・生徒 {studentCount}人</span>
           <button className="btn" onClick={onClose}>キャンセル</button>
           <button className="btn primary" onClick={save} disabled={busy}>{busy ? '保存中…' : '保存'}</button>
         </>
@@ -103,7 +115,7 @@ export function SlotModal(props: {
               {notes.get(id) && <span className="muted small">講師メモ：{notes.get(id)}</span>}
               {r?.on && (
                 <div className="fields">
-                  <input type="text" placeholder="生徒名（例：山田・佐藤）" value={r.students} maxLength={100} onChange={(e) => set(id, { students: e.target.value })} />
+                  <StudentPicker students={students} selected={r.student_ids} taken={takenFor(id)} onChange={(ids) => set(id, { student_ids: ids })} />
                   <input type="text" placeholder="メモ（科目など）" value={r.note} maxLength={200} onChange={(e) => set(id, { note: e.target.value })} />
                 </div>
               )}
