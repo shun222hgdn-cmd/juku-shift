@@ -219,6 +219,11 @@ export function createDemoApi(): Api {
       db.students = db.students.map((s) => (s.id === id ? { ...s, ...patch, ...(patch.name !== undefined ? { name: patch.name.trim() } : {}) } : s))
       await commit()
     },
+    async deleteStudent(id) {
+      requireRole('admin')
+      db.students = db.students.filter((s) => s.id !== id)
+      await commit()
+    },
     async promoteStudents() {
       requireRole('admin')
       let promoted = 0

@@ -120,6 +120,8 @@ export interface Api {
   listStudents(): Promise<Student[]>
   addStudents(names: string[], grade: number): Promise<void>
   updateStudent(id: string, patch: Partial<Pick<Student, 'name' | 'grade' | 'active'>>): Promise<void>
+  /** 生徒を完全に削除（運営のみ）。過去のシフトの表示（名前・学年）は残る */
+  deleteStudent(id: string): Promise<void>
   /** 在籍中の全員の学年を1つ上げる。高3 は卒業（在籍から外す） */
   promoteStudents(): Promise<{ promoted: number; graduated: number }>
 

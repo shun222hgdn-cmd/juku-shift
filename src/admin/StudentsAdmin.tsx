@@ -178,9 +178,21 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                     <td>
                       {s.name}（{gradeLabel(s.grade)}）
                     </td>
-                    <td style={{ textAlign: 'right' }}>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button className="btn small" disabled={busy} onClick={() => run(() => api.updateStudent(s.id, { active: true }), '在籍に戻しました')}>
                         在籍に戻す
+                      </button>{' '}
+                      <button
+                        className="btn small danger"
+                        disabled={busy}
+                        onClick={async () =>
+                          (await dialog.confirm(`${s.name} さん（${gradeLabel(s.grade)}）を削除しますか？
+生徒の一覧から完全に消えて、元に戻せません。
+（これまでのシフト表・座席表に書かれた名前はそのまま残ります）`, { ok: '削除する', danger: true })) &&
+                          run(() => api.deleteStudent(s.id), `${s.name} さんを削除しました`)
+                        }
+                      >
+                        削除
                       </button>
                     </td>
                   </tr>

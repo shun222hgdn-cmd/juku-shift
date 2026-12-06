@@ -121,6 +121,11 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async deleteStudent(id) {
+      const { error } = await sb.from('students').delete().eq('id', id)
+      fail(error)
+    },
+
     async promoteStudents() {
       const { data, error } = await sb.rpc('promote_students')
       fail(error)

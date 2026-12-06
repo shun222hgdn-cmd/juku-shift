@@ -37,7 +37,9 @@ export function SlotModal(props: {
   const [busy, setBusy] = useState(false)
   const [rows, setRows] = useState<Record<string, Row>>(() => {
     const init: Record<string, Row> = {}
-    for (const a of assignments) init[a.teacher_id] = { on: true, seat: a.seat ?? null, student_ids: a.student_ids ?? [], subjects: a.subjects ?? {}, note: a.note }
+    // 削除済みの生徒は外しておく（そのまま保存すると「登録されていない生徒」になるため）
+    const known = new Set(students.map((s) => s.id))
+    for (const a of assignments) init[a.teacher_id] = { on: true, seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, note: a.note }
     return init
   })
 
