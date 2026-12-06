@@ -22,13 +22,14 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const to = addDays(weekStart, 5)
 
   const { data, error, loading, reload } = useLoad(async () => {
-    const [avail, assignments, subs, pubs] = await Promise.all([
+    const [avail, assignments, subs, pubs, recruits] = await Promise.all([
       api.getAvailability(from, to),
       api.getAssignments(from, to),
       api.getSubmissions(weekStart, weekStart),
       api.listPublished(),
+      api.recruitAdminList().catch(() => []),
     ])
-    return { avail, assignments, subs, published: pubs.find((p) => p.week_start === weekStart) ?? null }
+    return { recruits: recruits.filter((r) => r.status === 'open'), avail, assignments, subs, published: pubs.find((p) => p.week_start === weekStart) ?? null }
   }, [weekStart])
 
   const stats = useMemo(
@@ -46,6 +47,10 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const weekAssign = data.assignments.filter((a) => a.slot_date >= weekStart)
   const activeCount = teachers.filter((t) => t.active).length
   const open = isWeekOpen(weekStart, settings)
+  /** 募集中（急募）の授業か */
+  const recruitingOf = (date: string, period: number) => data.recruits.filter((r) => r.slot_date === date && r.period === period).map((r) => r.student_ids ?? [])
+  const isRecruiting = (a: { slot_date: string; period: number; student_ids: string[] }) =>
+    recruitingOf(a.slot_date, a.period).some((ids) => ids.some((id) => (a.student_ids ?? []).includes(id)))
   const notes = new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))
 
   async function applyFixed() {
@@ -123,6 +128,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
           stats={stats}
           notes={notes}
           onOpen={setSlot}
+          isRecruiting={isRecruiting}
         />
       ) : (
       <>
@@ -156,7 +162,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                           <span key={a.id} className="as">
                             <b>
                               {a.seat != null && <span className="seatno">{a.seat}</span>}
-                              {a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">講師未定</span>}
+                              {a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
                             </b>
                             {a.students && <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span>}
                           </span>
@@ -186,6 +192,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
           assignments={weekAssign.filter((a) => a.slot_date === slot.date && a.period === slot.period)}
           notes={notes}
           start={slot.start}
+          recruiting={recruitingOf(slot.date, slot.period)}
           focus={slot.focus}
           onClose={() => setSlot(null)}
           onSaved={() => {

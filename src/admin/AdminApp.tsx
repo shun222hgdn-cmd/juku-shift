@@ -10,8 +10,9 @@ import { FeedbackInbox } from './FeedbackInbox'
 import { TeachersAdmin } from './TeachersAdmin'
 import { StudentsAdmin } from './StudentsAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
+import { RecruitAdmin } from './RecruitAdmin'
 
-type Tab = 'board' | 'status' | 'chat' | 'feedback' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -28,6 +29,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     api.chatThreads().then((ts) => setChatUnread(ts.reduce((n, t) => n + t.unread, 0))).catch(() => {})
   }
   usePolling(refreshChat, 20000, [])
+  // 急募：手を挙げた人がいて、まだ決めていない募集の数
+  const [recruitWaiting, setRecruitWaiting] = useState(0)
+  const refreshRecruit = () => {
+    api.recruitAdminList().then((rs) => setRecruitWaiting(rs.filter((r) => r.status === 'open' && (r.applicants ?? []).length > 0).length)).catch(() => {})
+  }
+  usePolling(refreshRecruit, 20000, [])
 
   const header = (
     <header className="app-header">
@@ -46,6 +53,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
 
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
     { id: 'board', label: 'シフト作成' },
+    { id: 'recruit', label: '急募', count: recruitWaiting },
     { id: 'status', label: '提出状況' },
     { id: 'chat', label: 'チャット', count: chatUnread },
     { id: 'feedback', label: '意見箱', count: unread },
@@ -95,6 +103,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
         </nav>
         <main>
           {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} />}
+          {tab === 'recruit' && <RecruitAdmin teachers={teachers} onChanged={refreshRecruit} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}

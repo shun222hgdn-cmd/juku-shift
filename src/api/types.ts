@@ -97,6 +97,29 @@ export interface ChatThread {
   unread: number
 }
 
+/** 締切後の急な代理講師の募集 */
+export interface Recruit {
+  id: string
+  slot_date: ISODate
+  period: number
+  /** 表示用「上田(中1/数)」 */
+  students: string
+  seat: number | null
+  note: string
+  status: 'open' | 'filled' | 'cancelled'
+  created_at: string
+  /** 運営：募集している授業の生徒 */
+  student_ids?: string[]
+  /** 運営：決まった講師 */
+  chosen_teacher?: string | null
+  /** 運営：手を挙げた講師 */
+  applicants?: { teacher_id: string; at: string }[]
+  /** 講師：自分が「入れます」を押しているか */
+  applied?: boolean
+  /** 講師：自分に決まったか */
+  chosen_me?: boolean
+}
+
 /** 講師の本人確認。パスワードを入れたときにもらう「この端末用の token」 */
 export interface TeacherAuth {
   teacherId: string
@@ -179,6 +202,17 @@ export interface Api {
   resetTeacherPassword(teacherId: string): Promise<void>
   /** 運営：パスワードを決めている講師の id */
   teachersWithPassword(): Promise<string[]>
+
+  // ---- 急募（代理講師の募集） ----
+  /** 運営：その授業の講師を外して募集を出す */
+  recruitCreate(date: ISODate, period: number, studentIds: string[], note: string): Promise<void>
+  recruitAdminList(): Promise<Recruit[]>
+  /** 運営：手を挙げた講師から1人選ぶ（授業に入り、募集は閉じる） */
+  recruitChoose(id: string, teacherId: string): Promise<void>
+  recruitCancel(id: string): Promise<void>
+  /** 講師：募集中のもの＋自分が手を挙げて閉じたもの */
+  recruitList(auth: TeacherAuth): Promise<Recruit[]>
+  recruitApply(auth: TeacherAuth, id: string, ok: boolean): Promise<void>
 
   // ---- チャット ----
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>

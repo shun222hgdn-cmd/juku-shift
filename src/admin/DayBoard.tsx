@@ -27,6 +27,7 @@ export function DayBoard({
   stats,
   notes,
   onOpen,
+  isRecruiting,
 }: {
   days: ISODate[]
   day: ISODate
@@ -39,6 +40,7 @@ export function DayBoard({
   stats: Map<string, TeacherStat>
   notes: Map<string, string>
   onOpen: (o: OpenSlot) => void
+  isRecruiting: (a: Assignment) => boolean
 }) {
   const today = todayJST()
   const names = new Map(teachers.map((t) => [t.id, t.name]))
@@ -117,7 +119,7 @@ export function DayBoard({
                         <td key={n}>
                           {a ? (
                             <button className="dcell" onClick={() => onOpen({ date: day, period: p.no, focus: { seat: n } })} aria-label={`${p.no}限 座席${n}`}>
-                              <Lesson a={a} names={names} />
+                              <Lesson a={a} names={names} recruiting={isRecruiting(a)} />
                             </button>
                           ) : (
                             <button className="dcell free" onClick={() => onOpen({ date: day, period: p.no, start: { seat: n } })} aria-label={`${p.no}限 座席${n} に授業を入れる`}>
@@ -129,7 +131,7 @@ export function DayBoard({
                     })}
                     <td className="noseat">
                       <button className={`dcell${unseated.length ? '' : ' free'}`} onClick={() => onOpen({ date: day, period: p.no })} aria-label={`${p.no}限 席未定`}>
-                        {unseated.length ? unseated.map((a) => <Lesson key={a.id} a={a} names={names} />) : '＋'}
+                        {unseated.length ? unseated.map((a) => <Lesson key={a.id} a={a} names={names} recruiting={isRecruiting(a)} />) : '＋'}
                       </button>
                     </td>
                   </tr>
@@ -205,10 +207,10 @@ export function DayBoard({
   )
 }
 
-function Lesson({ a, names }: { a: Assignment; names: Map<string, string> }) {
+function Lesson({ a, names, recruiting }: { a: Assignment; names: Map<string, string>; recruiting: boolean }) {
   return (
     <span className="dl">
-      <b>{a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">講師未定</span>}</b>
+      <b>{a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">{recruiting ? '募集中' : '講師未定'}</span>}</b>
       {a.students
         ? a.students.split('・').map((s, i) => (
             <span key={i} className="st">

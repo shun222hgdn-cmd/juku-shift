@@ -7,11 +7,12 @@ import { TeacherChat } from './TeacherChat'
 import { PasswordGate } from './PasswordGate'
 import { AvailabilityForm } from './AvailabilityForm'
 import { PublishedSchedule } from './PublishedSchedule'
+import { TeacherRecruits } from './TeacherRecruits'
 import { FeedbackBox } from './FeedbackBox'
 
 const ME_KEY = 'juku-shift-me'
 const SESSION_KEY = 'juku-shift-session'
-type Tab = 'submit' | 'schedule' | 'chat' | 'feedback'
+type Tab = 'submit' | 'schedule' | 'recruit' | 'chat' | 'feedback'
 
 interface Session {
   teacherId: string
@@ -43,6 +44,8 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
   const [q, setQ] = useState('')
   const toast = useToast()
   const [unread, setUnread] = useState(0)
+  /** まだ答えていない急募の数 */
+  const [openRecruits, setOpenRecruits] = useState(0)
 
   const saveSession = (s: Session | null) => {
     if (s) local.setItem(SESSION_KEY, JSON.stringify(s))
@@ -67,7 +70,10 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
 
   // ときどき「この端末の token がまだ使えるか（運営にリセットされていないか）」と未読数を確かめる
   const check = useCallback(() => {
-    if (!loggedIn || !session) return setUnread(0)
+    if (!loggedIn || !session) {
+      setOpenRecruits(0)
+      return setUnread(0)
+    }
     api
       .teacherCheck(session.token)
       .then((id) => {
@@ -76,7 +82,9 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
           toast('パスワードがリセットされました。新しいパスワードを決めてください')
           return
         }
-        return api.chatUnread({ teacherId: session.teacherId, token: session.token }).then(setUnread)
+        const a = { teacherId: session.teacherId, token: session.token }
+        api.recruitList(a).then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied).length)).catch(() => {})
+        return api.chatUnread(a).then(setUnread)
       })
       .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,6 +175,7 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
         items={[
           { id: 'submit', label: '希望を出す', icon: icon('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4') },
           { id: 'schedule', label: 'シフト表', icon: icon('M4 5h16v15H4zM4 10h16M9 5v15M8 3v4M16 3v4') },
+          { id: 'recruit', label: '急募', count: openRecruits, icon: icon('M12 4v9M12 17v.5M4.5 20h15L12 4z') },
           { id: 'chat', label: 'チャット', count: tab === 'chat' ? 0 : unread, icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5') },
           { id: 'feedback', label: '意見箱', icon: icon('M4 20h16M6 20V9h12v11M9 9V5h6v4M11 13h2') },
         ]}
@@ -174,6 +183,7 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
         {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} />}
+        {tab === 'recruit' && <TeacherRecruits auth={auth} onChange={check} />}
         {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
         {tab === 'feedback' && <FeedbackBox />}
       </main>

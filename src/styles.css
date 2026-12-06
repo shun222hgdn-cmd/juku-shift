@@ -618,3 +618,22 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .ds-period li.me { background: var(--ink); color: #fff; }
 .ds-period li.me .seat { border-color: #fff; }
 .ds-period li.me .st { color: #ddd; }
+
+/* ---------- 急募 ---------- */
+.rc-list { display: grid; gap: 10px; }
+.rc { border: 1px solid var(--rule); border-left: 3px solid var(--red); border-radius: var(--r); padding: 12px; display: grid; gap: 8px; background: var(--paper); }
+.rc.done { border-left-color: var(--rule); }
+.rc.applied { border-left-color: var(--green); }
+.rc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.rc-st { font-size: .9rem; color: var(--ink-2); }
+.rc-note { font-size: .86rem; background: var(--shade); padding: 6px 8px; border-radius: 3px; margin: 0; }
+.rc-apps { display: grid; gap: 6px; border-top: 1px dashed var(--rule); padding-top: 8px; }
+.rc-app { display: flex; align-items: center; gap: 10px; }
+.rc-app .grow, .rc-foot .grow { flex: 1; }
+.rc-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rc-ok { color: var(--green); font-size: .86rem; font-weight: 700; }
+.rc-won { color: var(--green); font-weight: 700; margin: 0; }
+.rc-tag { font-size: .78rem; color: var(--red); font-weight: 700; border: 1px solid var(--red); border-radius: 3px; padding: 1px 6px; }
+.rc-new { display: grid; gap: 6px; border: 1px solid var(--red); border-radius: var(--r); padding: 8px 10px; background: #fff8f6; }
+.rc-new b { font-size: .84rem; color: var(--red); }
+.rc-new input { padding: 6px 8px; }

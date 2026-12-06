@@ -34,12 +34,14 @@ export function SlotModal(props: {
   notes: Map<string, string>
   /** 開いたときに新しい授業を1つ足しておく（1日画面で空いた席や〇を押したとき） */
   start?: { seat?: number; teacher_id?: string }
+  /** この時限で募集中（急募）の授業の生徒 */
+  recruiting?: string[][]
   /** 開いたときに目立たせる授業（1日画面で入っている授業を押したとき） */
   focus?: { seat?: number; teacher_id?: string }
   onClose: () => void
   onSaved: () => void
 }) {
-  const { date, period, teachers, students, stats, available, assignments, notes, start, focus, onClose, onSaved } = props
+  const { date, period, teachers, students, stats, available, assignments, notes, start, focus, recruiting = [], onClose, onSaved } = props
   const toast = useToast()
   const today = todayJST()
   const [busy, setBusy] = useState(false)
@@ -159,6 +161,17 @@ export function SlotModal(props: {
             onChange={(p) => update(l.key, p)}
             onToggleStudent={(sid) => toggleStudent(l.key, sid)}
             onRemove={() => remove(l.key)}
+            recruitOpen={l.student_ids.length > 0 && recruiting.some((ids) => ids.some((id) => l.student_ids.includes(id)))}
+            canRecruit={l.student_ids.length > 0 && assignments.some((a) => l.student_ids.every((id) => (a.student_ids ?? []).includes(id)))}
+            onRecruit={async (note) => {
+              try {
+                await api.recruitCreate(date, period, l.student_ids, note)
+                toast('募集を出しました。「急募」から連絡文をコピーできます')
+                onSaved()
+              } catch (e) {
+                toast(errorMessage(e), true)
+              }
+            }}
           />
         ))}
         <button type="button" className="add-lesson" onClick={() => setLessons((ls) => (ls.some(isBlank) ? ls : [...ls, newLesson()]))}>
@@ -200,8 +213,11 @@ function LessonRow(props: {
   onChange: (p: Partial<Lesson>) => void
   onToggleStudent: (sid: string) => void
   onRemove: () => void
+  recruitOpen: boolean
+  canRecruit: boolean
+  onRecruit: (note: string) => Promise<void>
 }) {
-  const { onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -223,6 +239,8 @@ function LessonRow(props: {
     .filter((x): x is Student => !!x)
     .sort(compareStudents)
   const toggle = onToggleStudent
+  const [recruiting, setRecruiting] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
 
   return (
     <div ref={ref} className={`lesson${target ? ' target' : ''}`}>
@@ -241,9 +259,37 @@ function LessonRow(props: {
           ))}
         </select>
         <span className="grow" />
+        {recruitOpen ? (
+          <span className="rc-tag">募集中</span>
+        ) : (
+          canRecruit && recruiting === null && (
+            <button type="button" className="btn small" onClick={() => setRecruiting('')}>代理を募集</button>
+          )
+        )}
         <button type="button" className="x" onClick={onRemove} aria-label="この授業を消す" title="この授業を消す">×</button>
       </div>
       {teacherNote && <span className="tnote">{teacherNote}</span>}
+      {recruiting !== null && (
+        <div className="rc-new">
+          <b>代理の講師を募集</b>
+          <input type="text" value={recruiting} maxLength={200} placeholder="一言（任意）" onChange={(e) => setRecruiting(e.target.value)} autoFocus />
+          <div className="row">
+            <button
+              type="button"
+              className="btn small primary"
+              disabled={sending}
+              onClick={async () => {
+                setSending(true)
+                await onRecruit(recruiting)
+                setSending(false)
+              }}
+            >
+              {sending ? '送信中…' : '講師を外して募集する'}
+            </button>
+            <button type="button" className="btn small" onClick={() => setRecruiting(null)}>やめる</button>
+          </div>
+        </div>
+      )}
 
       <div className="stu-list">
         {picked.map((st) => (

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Api, ChatAuth, ChatMessage, ChatThread, Role } from './types'
+import type { Api, ChatAuth, ChatMessage, ChatThread, Recruit, Role } from './types'
 import type { Settings } from '../lib/dates'
 
 function fail(error: { message: string; code?: string } | null): void {
@@ -277,6 +277,34 @@ export function createSupabaseApi(url: string, key: string): Api {
       const { data, error } = await sb.rpc('chat_list', { p_token: needToken(auth), p_mark_read: markRead })
       fail(error)
       return (data ?? []) as ChatMessage[]
+    },
+
+    async recruitCreate(date, period, studentIds, note) {
+      const { error } = await sb.rpc('recruit_create', { p_date: date, p_period: period, p_student_ids: studentIds, p_note: note })
+      fail(error)
+    },
+    async recruitAdminList() {
+      const { data, error } = await sb.rpc('recruit_admin_list')
+      fail(error)
+      return (data ?? []) as Recruit[]
+    },
+    async recruitChoose(id, teacherId) {
+      const { error } = await sb.rpc('recruit_choose', { p_id: id, p_teacher: teacherId })
+      fail(error)
+    },
+    async recruitCancel(id) {
+      const { error } = await sb.rpc('recruit_cancel', { p_id: id })
+      fail(error)
+    },
+    async recruitList(auth) {
+      if (!auth.token) return []
+      const { data, error } = await sb.rpc('recruit_list', { p_token: auth.token })
+      fail(error)
+      return (data ?? []) as Recruit[]
+    },
+    async recruitApply(auth, id, ok) {
+      const { error } = await sb.rpc('recruit_apply', { p_token: needToken(auth), p_id: id, p_ok: ok })
+      fail(error)
     },
 
     async chatUnread(auth) {
