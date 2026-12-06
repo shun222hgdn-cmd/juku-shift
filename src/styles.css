@@ -589,3 +589,32 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .subj-free-wrap .subj-free { width: 5.2em !important; height: 26px; padding: 2px 6px !important; font-size: .82rem !important; border-radius: var(--r) 0 0 var(--r); }
 .subj-back { height: 26px; border: 1px solid var(--rule); border-left: 0; background: var(--shade); border-radius: 0 var(--r) var(--r) 0; cursor: pointer; padding: 0 6px; font-size: .8rem; color: var(--ink-2); }
 .fixed-row .subj-free-wrap .subj-free, .fixed-row .subj-back { height: 34px; }
+
+/* ---------- 講師：公開シフトを1日ずつスライド ---------- */
+.day-week-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; }
+.day-week-head b { font-size: 1.1rem; }
+.day-slider { overflow: hidden; }
+.ds-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--ink); }
+.ds-tabs button { border: 0; border-left: 1px solid var(--rule-2); background: none; padding: 8px 2px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ds-tabs button:first-child { border-left: 0; }
+.ds-tabs button .dt { font-size: .74rem; color: var(--muted); }
+.ds-tabs button .me { font-size: .66rem; height: 1.1em; color: var(--green); font-weight: 700; }
+.ds-tabs button.today b { color: var(--red); }
+.ds-tabs button.on { background: var(--ink); color: #fff; }
+.ds-tabs button.on b, .ds-tabs button.on .dt, .ds-tabs button.on .me { color: #fff; }
+.ds-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.ds-track::-webkit-scrollbar { display: none; }
+.ds-page { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 14px 16px 18px; min-height: 260px; }
+.ds-date { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin-bottom: 10px; }
+.ds-none { color: var(--muted); padding: 30px 0; text-align: center; }
+.ds-period { display: grid; grid-template-columns: 74px minmax(0, 1fr); border-top: 1px solid var(--rule-2); padding: 8px 0; }
+.ds-ph b { display: block; font-size: .92rem; }
+.ds-ph span { white-space: nowrap; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ds-period ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ds-period li { display: grid; grid-template-columns: 26px auto minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: .86rem; padding: 3px 6px; border-radius: 3px; }
+.ds-period li .seat { text-align: center; font-size: .74rem; border: 1px solid var(--rule); border-radius: 2px; font-variant-numeric: tabular-nums; }
+.ds-period li .who { font-weight: 700; white-space: nowrap; }
+.ds-period li .st { color: var(--ink-2); font-size: .8rem; }
+.ds-period li.me { background: var(--ink); color: #fff; }
+.ds-period li.me .seat { border-color: #fff; }
+.ds-period li.me .st { color: #ddd; }
