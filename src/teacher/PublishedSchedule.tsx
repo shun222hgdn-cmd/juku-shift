@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Teacher } from '../api'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
-import { PdfButton } from '../components/PdfButton'
 import { DAY_LABELS, PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekStartOf, type ISODate } from '../lib/dates'
 
 export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Teacher[] }) {
@@ -48,7 +47,6 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
             <span>
               あなたの担当 <b>{mine.length}</b>コマ
             </span>
-            <PdfButton weekStart={sel} assignments={assignments} teachers={teachers} />
           </div>
           <DaySlider key={sel} weekStart={sel} assignments={assignments} teachers={teachers} meId={me.id} />
         </>
