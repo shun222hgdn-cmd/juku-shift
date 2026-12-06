@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type Teacher, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useScrollToActive, useToast } from '../components/ui'
 import {
@@ -23,7 +23,7 @@ import { SubmitRules } from './Guide'
 export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: TeacherAuth; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
-  const weeks = useMemo(() => listInputWeeks(settings), [settings])
+  const weeks = listInputWeeks(settings)
   const from = weeks.length ? addDays(weeks[0].weekStart, -7) : ''
   const to = weeks.length ? addDays(weeks[weeks.length - 1].weekStart, 5) : ''
 
@@ -38,6 +38,12 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   const [note, setNote] = useState('')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
+  // 開いたまま締切を過ぎたら、その場で入力できなくする
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 20000)
+    return () => clearInterval(id)
+  }, [])
 
   // 最初に開く週：受付中でまだ出していない週 → 受付中の週 → 先頭
   useEffect(() => {
@@ -55,6 +61,16 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
     setNote(data.subs.find((s) => s.week_start === sel)?.note ?? '')
     setDirty(false)
   }, [data, sel])
+
+  // 締切を過ぎた週の出していない変更は捨てて、提出済みの内容に戻す
+  const openNow = !!sel && isWeekOpen(sel, settings)
+  useEffect(() => {
+    if (sel && !openNow && dirty) {
+      toast('締切を過ぎたため、提出していない変更は取り消されました', true)
+      reload()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openNow])
 
   // スマホで選択中の週が横スクロールの外に隠れないように
   const weeksRef = useScrollToActive<HTMLElement>(sel)
