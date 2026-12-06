@@ -106,7 +106,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       {me && (
         <button
           className="hbtn me"
-          onClick={async () => (await dialog.confirm(`${me.name} さん、この端末からログアウトしますか？\n次に開くときはパスワードが必要です。`, { ok: 'ログアウト' })) && choose(null)}
+          onClick={async () => (await dialog.confirm(`${me.name}、この端末からログアウトしますか？\n次に開くときはパスワードが必要です。`, { ok: 'ログアウト' })) && choose(null)}
           title="名前を選び直す（この端末からログアウト）"
         >
           <Avatar name={me.name} />

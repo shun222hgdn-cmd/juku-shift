@@ -50,7 +50,7 @@ export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: stri
     <div className="pw">
       <div className="pw-who">
         <Avatar name={me.name} big />
-        <h1>{me.name} さん</h1>
+        <h1>{me.name}</h1>
         <p>{creating ? 'はじめに、自分だけのパスワードを決めてください' : 'パスワードを入れてください'}</p>
       </div>
       <form className="pw-form" onSubmit={submit}>
