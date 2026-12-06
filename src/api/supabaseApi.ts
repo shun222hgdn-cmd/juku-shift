@@ -76,6 +76,17 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async deleteTeacher(id) {
+      const { error } = await sb.from('teachers').delete().eq('id', id)
+      fail(error)
+    },
+
+    async countTeacherAssignments(id) {
+      const { count, error } = await sb.from('assignments').select('id', { count: 'exact', head: true }).eq('teacher_id', id)
+      fail(error)
+      return count ?? 0
+    },
+
     async updateTeacher(id, patch) {
       const { error } = await sb.from('teachers').update(patch).eq('id', id)
       if (error?.code === '23505') throw new Error('同じ名前の講師がすでにいます')

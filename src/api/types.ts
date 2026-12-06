@@ -116,6 +116,10 @@ export interface Api {
 
   listTeachers(): Promise<Teacher[]>
   addTeacher(name: string): Promise<void>
+  /** 退職した講師を削除（提出・チャット・過去の担当もいっしょに消える） */
+  deleteTeacher(id: string): Promise<void>
+  /** その講師の担当（過去も含む）のコマ数 */
+  countTeacherAssignments(id: string): Promise<number>
   updateTeacher(id: string, patch: Partial<Pick<Teacher, 'name' | 'active' | 'sort_order'>>): Promise<void>
 
   /** 生徒一覧（運営のみ） */

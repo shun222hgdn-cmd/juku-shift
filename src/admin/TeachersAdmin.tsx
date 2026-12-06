@@ -11,6 +11,25 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
   const pw = useLoad(() => api.teachersWithPassword(), [])
   const hasPw = new Set(pw.data ?? [])
 
+  async function remove(t: Teacher) {
+    let n = 0
+    try {
+      n = await api.countTeacherAssignments(t.id)
+    } catch (e) {
+      return toast(errorMessage(e), true)
+    }
+    const ok = await dialog.confirm(
+      `${t.name} さんを削除しますか？元に戻せません。
+
+いっしょに消えるもの：
+・これまでの希望の提出
+・チャットのやりとり
+・過去のシフトの担当（${n}コマ）…過去のシフト表・座席表からも消えます`,
+      { ok: '削除する', danger: true },
+    )
+    if (ok) run(() => api.deleteTeacher(t.id), `${t.name} さんを削除しました`)
+  }
+
   async function resetPassword(t: Teacher) {
     const ok = await dialog.confirm(
       `${t.name} さんのパスワードをリセットしますか？
@@ -143,9 +162,12 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
               {inactive.map((t) => (
                 <tr key={t.id} className="dim">
                   <td>{t.name}</td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button className="btn small" disabled={busy} onClick={() => run(() => api.updateTeacher(t.id, { active: true, sort_order: active.length }), '在籍に戻しました')}>
                       在籍に戻す
+                    </button>{' '}
+                    <button className="btn small danger" disabled={busy} onClick={() => remove(t)}>
+                      削除
                     </button>
                   </td>
                 </tr>

@@ -208,6 +208,22 @@ export function createDemoApi(): Api {
       db.teachers.push({ id: uid(), name: n, active: true, sort_order: db.teachers.length })
       await commit()
     },
+    async deleteTeacher(id) {
+      requireRole('admin')
+      if (db.teachers.find((t) => t.id === id)?.active) throw new Error('在籍中の講師は削除できません。先に「退職」にしてください')
+      db.teachers = db.teachers.filter((t) => t.id !== id)
+      db.availability = db.availability.filter((a) => a.teacher_id !== id)
+      db.submissions = db.submissions.filter((s) => s.teacher_id !== id)
+      db.assignments = db.assignments.filter((a) => a.teacher_id !== id)
+      db.chats = db.chats.filter((c) => c.teacher_id !== id)
+      delete db.passwords[id]
+      for (const [k, v] of Object.entries(db.sessions)) if (v === id) delete db.sessions[k]
+      await commit()
+    },
+    async countTeacherAssignments(id) {
+      requireRole('admin')
+      return db.assignments.filter((a) => a.teacher_id === id).length
+    },
     async updateTeacher(id, patch) {
       requireRole('admin')
       db.teachers = db.teachers.map((t) => (t.id === id ? { ...t, ...patch } : t))
