@@ -1,21 +1,30 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { api, SCHOOL_NAME, type Teacher } from '../api'
 import { local } from '../lib/storage'
-import { takeChatTokenFromUrl } from '../lib/appUrl'
 import { ErrorBox, Loading, Tabs, useLoad, useToast } from '../components/ui'
 import { usePolling } from '../components/Chat'
 import { TeacherChat } from './TeacherChat'
+import { PasswordGate } from './PasswordGate'
 import { AvailabilityForm } from './AvailabilityForm'
 import { PublishedSchedule } from './PublishedSchedule'
 import { FeedbackBox } from './FeedbackBox'
 
 const ME_KEY = 'juku-shift-me'
-const CHAT_KEY = 'juku-shift-chat-key'
+const SESSION_KEY = 'juku-shift-session'
 type Tab = 'submit' | 'schedule' | 'chat' | 'feedback'
 
-// 専用リンク（#k=…）で開かれたら、token をこの端末に覚える
-const urlToken = takeChatTokenFromUrl()
-if (urlToken) local.setItem(CHAT_KEY, urlToken)
+interface Session {
+  teacherId: string
+  token: string
+}
+function loadSession(): Session | null {
+  try {
+    const s = JSON.parse(local.getItem(SESSION_KEY) ?? 'null') as Session | null
+    return s?.teacherId && s?.token ? s : null
+  } catch {
+    return null
+  }
+}
 
 const icon = (d: string) => (
   <svg className="tnav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -29,44 +38,50 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
     return { settings, teachers }
   }, [])
   const [meId, setMeId] = useState<string | null>(() => local.getItem(ME_KEY))
-  const [tab, setTab] = useState<Tab>(urlToken ? 'chat' : 'submit')
+  const [session, setSession] = useState<Session | null>(loadSession)
+  const [tab, setTab] = useState<Tab>('submit')
   const [q, setQ] = useState('')
   const toast = useToast()
-  const token = local.getItem(CHAT_KEY)
-  /** 専用リンクの持ち主（確認できるまで undefined、使えないリンクなら null） */
-  const [linkOwner, setLinkOwner] = useState<string | null | undefined>(token ? undefined : null)
   const [unread, setUnread] = useState(0)
 
-  useEffect(() => {
-    if (!token || !api.chatNeedsKey) return
-    api
-      .chatWhoami(token)
-      .then((id) => {
-        setLinkOwner(id)
-        if (id && urlToken) {
-          // リンクを開いた人＝その講師。名前も自動で選ぶ
-          local.setItem(ME_KEY, id)
-          setMeId(id)
-        }
-        if (!id && urlToken) toast('このリンクは使えません。運営に新しいリンクをもらってください', true)
-      })
-      .catch(() => setLinkOwner(null))
-  }, [token, toast])
+  const saveSession = (s: Session | null) => {
+    if (s) local.setItem(SESSION_KEY, JSON.stringify(s))
+    else local.removeItem(SESSION_KEY)
+    setSession(s)
+  }
 
   const choose = (id: string | null) => {
     if (id) local.setItem(ME_KEY, id)
-    else local.removeItem(ME_KEY)
+    else {
+      local.removeItem(ME_KEY)
+      // 名前を選び直す＝この端末からログアウト
+      if (session) api.teacherLogout(session.token).catch(() => {})
+      saveSession(null)
+    }
     setMeId(id)
     setQ('')
   }
 
-  const chatLinked = !!meId && linkOwner === meId
-  const chatAuth = { teacherId: meId ?? '', token: chatLinked ? token : null }
-  const refreshUnread = useCallback(() => {
-    if (!meId || (api.chatNeedsKey && !chatLinked)) return setUnread(0)
-    api.chatUnread({ teacherId: meId, token: chatLinked ? token : null }).then(setUnread).catch(() => {})
-  }, [meId, chatLinked, token])
-  usePolling(refreshUnread, 30000, [refreshUnread])
+  const loggedIn = !!meId && session?.teacherId === meId
+  const auth = { teacherId: meId ?? '', token: loggedIn ? session!.token : null }
+
+  // ときどき「この端末の token がまだ使えるか（運営にリセットされていないか）」と未読数を確かめる
+  const check = useCallback(() => {
+    if (!loggedIn || !session) return setUnread(0)
+    api
+      .teacherCheck(session.token)
+      .then((id) => {
+        if (id !== session.teacherId) {
+          saveSession(null)
+          toast('パスワードがリセットされました。新しいパスワードを決めてください')
+          return
+        }
+        return api.chatUnread({ teacherId: session.teacherId, token: session.token }).then(setUnread)
+      })
+      .catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loggedIn, session?.token])
+  usePolling(check, 30000, [check])
 
   const header = (me?: Teacher) => (
     <header className="app-header">
@@ -76,7 +91,7 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
       </div>
       <div className="spacer" />
       {me && (
-        <button className="hbtn me" onClick={() => choose(null)} title="名前を選び直す">
+        <button className="hbtn me" onClick={() => choose(null)} title="名前を選び直す（この端末からログアウト）">
           {me.name}
         </button>
       )}
@@ -121,6 +136,24 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
     )
   }
 
+  if (!loggedIn) {
+    return (
+      <>
+        {header()}
+        <main className="narrow">
+          <PasswordGate
+            me={me}
+            onBack={() => choose(null)}
+            onDone={(token) => {
+              saveSession({ teacherId: me.id, token })
+              setTab('submit')
+            }}
+          />
+        </main>
+      </>
+    )
+  }
+
   return (
     <div className="has-tnav">
       {header(me)}
@@ -139,9 +172,9 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
         ]}
       />
       <main className="narrow">
-        {tab === 'submit' && <AvailabilityForm me={me} settings={data.settings} />}
+        {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
         {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} />}
-        {tab === 'chat' && <TeacherChat me={me} auth={chatAuth} linked={chatLinked} onRead={() => setUnread(0)} />}
+        {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
         {tab === 'feedback' && <FeedbackBox />}
       </main>
     </div>

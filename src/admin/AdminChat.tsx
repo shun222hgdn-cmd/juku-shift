@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { api, type ChatMessage, type ChatThread, type Teacher } from '../api'
 import { ChatView, shortWhen, usePolling } from '../components/Chat'
-import { ErrorBox, Loading, errorMessage, useDialog, useToast } from '../components/ui'
-import { chatLink } from '../lib/appUrl'
+import { ErrorBox, Loading, errorMessage } from '../components/ui'
 
 /** 運営⇔講師のチャット（運営側）。左に講師の一覧、右にトーク */
 export function AdminChat({ teachers, onRead }: { teachers: Teacher[]; onRead: () => void }) {
@@ -72,8 +71,6 @@ export function AdminChat({ teachers, onRead }: { teachers: Teacher[]; onRead: (
 }
 
 function Conversation({ teacher, onRead, onBack }: { teacher: Teacher; onRead: () => void; onBack: () => void }) {
-  const toast = useToast()
-  const dialog = useDialog()
   const [list, setList] = useState<ChatMessage[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -91,19 +88,6 @@ function Conversation({ teacher, onRead, onBack }: { teacher: Teacher; onRead: (
   }
   usePolling(load, 4000, [teacher.id])
 
-  async function copyLink(reset: boolean) {
-    if (reset && !(await dialog.confirm(`${teacher.name}さんの専用リンクを作り直しますか？\n今までのリンクは使えなくなります（スマホを替えた・リンクを他人に送ってしまった、などのとき用）。`, { ok: '作り直す', danger: true }))) return
-    let url = ''
-    try {
-      url = chatLink(await api.chatKey(teacher.id, reset))
-      await navigator.clipboard.writeText(url)
-      toast(`${teacher.name}さんの専用リンクをコピーしました。本人にだけ送ってください`)
-    } catch (e) {
-      if (!url) return toast(errorMessage(e), true)
-      dialog.show(`${teacher.name}さんの専用リンク`, <textarea readOnly value={url} rows={3} onFocus={(e) => e.currentTarget.select()} />)
-    }
-  }
-
   if (error && !list) return <ErrorBox message={error} onRetry={load} />
   if (!list) return <Loading />
 
@@ -116,21 +100,9 @@ function Conversation({ teacher, onRead, onBack }: { teacher: Teacher; onRead: (
         <div className="chat-head">
           <button className="link chat-back" onClick={onBack}>◀ 一覧</button>
           <b>{teacher.name}</b>
-          {api.chatNeedsKey && (
-            <span className="row" style={{ marginLeft: 'auto', gap: 10 }}>
-              <button className="btn small" onClick={() => copyLink(false)} title="講師はこのリンクを開くとチャットを使えるようになります">
-                専用リンクをコピー
-              </button>
-              <button className="link small" onClick={() => copyLink(true)}>作り直す</button>
-            </span>
-          )}
         </div>
       }
-      emptyText={
-        api.chatNeedsKey
-          ? `まだやりとりはありません。${teacher.name}さんが初めて使うときは、右上の「専用リンクをコピー」で取ったリンクを、本人にLINEなどで送ってください。`
-          : 'まだやりとりはありません。'
-      }
+      emptyText="まだやりとりはありません。"
       onSend={async (body) => {
         await api.chatAdminSend(teacher.id, body)
         await load()

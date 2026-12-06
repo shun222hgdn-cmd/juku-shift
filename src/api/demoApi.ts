@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v5'
+const KEY = 'juku-shift-demo-v6'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -30,6 +30,9 @@ interface DB {
   published: PublishedWeek[]
   feedback: Feedback[]
   chats: (ChatMessage & { teacher_id: string })[]
+  /** デモなので平文。本番はサーバーでハッシュ化している */
+  passwords: Record<string, string>
+  sessions: Record<string, string>
 }
 
 const MONTH_MS = 31 * 86400000
@@ -70,6 +73,8 @@ function seed(): DB {
       { id: uid(), category: '環境', body: 'ブースのホワイトボードのペンが切れています。', created_on: addDays(today, -3), status: 'new', reply: '', is_public: false, done_at: null },
     ],
     chats: demoChats(),
+    passwords: {},
+    sessions: {},
   }
   // 過去4週〜再来週まで。よく入る5人（t1〜t5）に偏っている「今の状態」を再現する
   for (let w = -4; w <= 3; w++) {
@@ -137,7 +142,10 @@ function load(): DB {
   const raw = local.getItem(KEY)
   if (raw) {
     try {
-      return JSON.parse(raw) as DB
+      const db = JSON.parse(raw) as DB
+      db.passwords ??= {}
+      db.sessions ??= {}
+      return db
     } catch {
       /* 壊れていたら作り直す */
     }
@@ -249,8 +257,9 @@ export function createDemoApi(): Api {
       requireRole()
       return db.submissions.filter((s) => s.week_start >= from && s.week_start <= to)
     },
-    async submitAvailability(teacherId, weekStart, slots, note) {
+    async submitAvailability(auth, weekStart, slots, note) {
       const r = requireRole()
+      const teacherId = r === 'admin' ? auth.teacherId : who(auth)
       if (r !== 'admin' && !isWeekOpen(weekStart, db.settings)) throw new Error('この週は締切を過ぎているため変更できません')
       const end = addDays(weekStart, 5)
       db.availability = db.availability.filter((a) => !(a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end))
@@ -322,11 +331,46 @@ export function createDemoApi(): Api {
       await commit()
     },
 
-    // ---- チャット（デモは専用リンク無しで、選んだ名前のチャットが開ける） ----
-    chatNeedsKey: false,
-    async chatWhoami() {
-      return null
+    // ---- 講師のパスワード ----
+    async teacherHasPassword(teacherId) {
+      return teacherId in db.passwords
     },
+    async teacherSetPassword(teacherId, password) {
+      if (password.length < 4 || password.length > 32) throw new Error('パスワードは4〜32文字にしてください')
+      if (teacherId in db.passwords) throw new Error('パスワードはもう決まっています。忘れた場合は運営にリセットを頼んでください')
+      db.passwords[teacherId] = password
+      const t = newSession(teacherId)
+      await commit()
+      return t
+    },
+    async teacherLogin(teacherId, password) {
+      await wait()
+      if (!(teacherId in db.passwords)) throw new Error('まだパスワードが決まっていません')
+      if (db.passwords[teacherId] !== password) throw new Error('パスワードが違います')
+      const t = newSession(teacherId)
+      await commit()
+      return t
+    },
+    async teacherCheck(token) {
+      const id = db.sessions[token]
+      return id && db.teachers.some((t) => t.id === id && t.active) ? id : null
+    },
+    async teacherLogout(token) {
+      delete db.sessions[token]
+      save(db)
+    },
+    async resetTeacherPassword(teacherId) {
+      requireRole('admin')
+      delete db.passwords[teacherId]
+      for (const [k, v] of Object.entries(db.sessions)) if (v === teacherId) delete db.sessions[k]
+      await commit()
+    },
+    async teachersWithPassword() {
+      requireRole('admin')
+      return Object.keys(db.passwords)
+    },
+
+    // ---- チャット ----
     async chatList(auth, markRead) {
       requireRole()
       purge()
@@ -384,14 +428,17 @@ export function createDemoApi(): Api {
       db.chats = db.chats.map((c) => (c.id === id && c.from_admin ? { ...c, unsent: true, body: '' } : c))
       await commit()
     },
-    async chatKey(teacherId) {
-      requireRole('admin')
-      return `demo-${teacherId}`
-    },
   }
 
+  /** token が本人のものか確かめて、講師の id を返す */
   function who(auth: ChatAuth) {
+    if (!auth.token || db.sessions[auth.token] !== auth.teacherId) throw new Error('もう一度パスワードを入れてください')
     return auth.teacherId
+  }
+  function newSession(teacherId: string) {
+    const t = Array.from({ length: 4 }, () => uid()).join('').padEnd(40, '0')
+    db.sessions[t] = teacherId
+    return t
   }
   function thread(teacherId: string): ChatMessage[] {
     return db.chats

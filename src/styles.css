@@ -478,3 +478,9 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
   .chat-admin .chat-back { display: inline; }
   .chat-list { border-right: 0; }
 }
+
+/* 講師一覧：パスワードの状態 */
+.pw-state { margin-left: 10px; font-size: .74rem; color: var(--green); white-space: nowrap; }
+.pw-state.none { color: var(--muted); }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
+.check input { width: auto; margin: 0; }

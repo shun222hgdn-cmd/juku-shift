@@ -88,11 +88,13 @@ export interface ChatThread {
   unread: number
 }
 
-/** 講師側のチャットの本人確認。本番は専用リンクの token、デモは teacherId だけで動く */
-export interface ChatAuth {
+/** 講師の本人確認。パスワードを入れたときにもらう「この端末用の token」 */
+export interface TeacherAuth {
   teacherId: string
   token: string | null
 }
+/** @deprecated TeacherAuth と同じ */
+export type ChatAuth = TeacherAuth
 
 export interface SlotItem {
   teacher_id: string
@@ -128,7 +130,7 @@ export interface Api {
   getAvailability(from: ISODate, to: ISODate): Promise<Availability[]>
   getSubmissions(from: ISODate, to: ISODate): Promise<Submission[]>
   submitAvailability(
-    teacherId: string,
+    auth: TeacherAuth,
     weekStart: ISODate,
     slots: { date: ISODate; period: number }[],
     note: string,
@@ -145,11 +147,21 @@ export interface Api {
   updateFeedback(id: string, patch: Partial<Pick<Feedback, 'status' | 'reply' | 'is_public'>>): Promise<void>
   deleteFeedback(id: string): Promise<void>
 
+  // ---- 講師のパスワード（ID なし。名前を選んでパスワードだけ） ----
+  teacherHasPassword(teacherId: string): Promise<boolean>
+  /** 初めてのパスワードを決める。この端末用の token を返す */
+  teacherSetPassword(teacherId: string, password: string): Promise<string>
+  /** パスワードを確かめる。この端末用の token を返す */
+  teacherLogin(teacherId: string, password: string): Promise<string>
+  /** token がまだ使えるか（使えれば講師の id） */
+  teacherCheck(token: string): Promise<string | null>
+  teacherLogout(token: string): Promise<void>
+  /** 運営：パスワードをリセット（その講師の全端末がログアウト） */
+  resetTeacherPassword(teacherId: string): Promise<void>
+  /** 運営：パスワードを決めている講師の id */
+  teachersWithPassword(): Promise<string[]>
+
   // ---- チャット ----
-  /** true なら講師は「専用リンク」を開かないとチャットを使えない（本番） */
-  readonly chatNeedsKey: boolean
-  /** 専用リンクの token が誰のものか（使えなければ null） */
-  chatWhoami(token: string): Promise<string | null>
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
   chatUnread(auth: ChatAuth): Promise<number>
   chatSend(auth: ChatAuth, body: string): Promise<void>
@@ -159,6 +171,4 @@ export interface Api {
   chatAdminList(teacherId: string, markRead: boolean): Promise<ChatMessage[]>
   chatAdminSend(teacherId: string, body: string): Promise<void>
   chatAdminUnsend(id: string): Promise<void>
-  /** 運営：講師の専用リンク用 token（reset で作り直す） */
-  chatKey(teacherId: string, reset: boolean): Promise<string>
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, type Teacher } from '../api'
-import { errorMessage, useDialog, useToast } from '../components/ui'
+import { errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 
 export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
   const toast = useToast()
@@ -8,6 +8,21 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const pw = useLoad(() => api.teachersWithPassword(), [])
+  const hasPw = new Set(pw.data ?? [])
+
+  async function resetPassword(t: Teacher) {
+    const ok = await dialog.confirm(
+      `${t.name} さんのパスワードをリセットしますか？
+今ログインしている端末もすべてログアウトされます。
+次に ${t.name} さんがアプリを開くと、新しいパスワードを自分で決められます。
+（リセットしたら、なるべく早く本人に開いてもらってください）`,
+      { ok: 'リセットする', danger: true },
+    )
+    if (!ok) return
+    await run(() => api.resetTeacherPassword(t.id), `${t.name} さんのパスワードをリセットしました`)
+    pw.reload()
+  }
 
   async function run(fn: () => Promise<void>, msg: string) {
     setBusy(true)
@@ -65,6 +80,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
           <span className="sub">{active.length}人</span>
         </div>
         <p className="hint">この順番が、講師の名前選択とシフト表の並び順になります。退職した講師は「退職」で一覧から外れます（過去のシフトは残ります）。</p>
+        <p className="hint">パスワードは講師が初めて開いたときに自分で決めます。忘れたと言われたら「パスワードをリセット」を押してください。</p>
         <table className="list">
           <tbody>
             {active.map((t, i) => (
@@ -86,10 +102,18 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                       <button type="button" className="btn small" onClick={() => setEditing(null)}>やめる</button>
                     </form>
                   ) : (
-                    <b>{t.name}</b>
+                    <>
+                      <b>{t.name}</b>
+                      {pw.data && <span className={`pw-state${hasPw.has(t.id) ? '' : ' none'}`}>{hasPw.has(t.id) ? 'パスワード設定済み' : 'パスワード未設定'}</span>}
+                    </>
                   )}
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  {hasPw.has(t.id) && (
+                    <>
+                      <button className="btn small" disabled={busy} onClick={() => resetPassword(t)}>パスワードをリセット</button>{' '}
+                    </>
+                  )}
                   <button className="btn small" disabled={busy || i === 0} onClick={() => move(t, -1)} aria-label="上へ">↑</button>{' '}
                   <button className="btn small" disabled={busy || i === active.length - 1} onClick={() => move(t, 1)} aria-label="下へ">↓</button>{' '}
                   <button className="btn small" disabled={busy} onClick={() => setEditing({ id: t.id, name: t.name })}>名前変更</button>{' '}

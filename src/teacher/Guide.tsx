@@ -8,6 +8,8 @@ export function SubmitRules({ settings }: { settings: Settings }) {
       <summary>提出のきまり・シフトの決まり方</summary>
       <div className="rules-body">
         <dl>
+          <dt>パスワード</dt>
+          <dd>初めて開いたときに自分で決めたものです。忘れたら運営に「リセットしてください」と伝えると、新しく決め直せます。右上の名前を押すと、この端末からログアウトします。</dd>
           <dt>出し方</dt>
           <dd>入れる時限を押して〇にし、「提出する」を押します。締切までは何度でも直せます。入れない週も「この週は入れない」で提出してください。</dd>
           <dt>締切</dt>

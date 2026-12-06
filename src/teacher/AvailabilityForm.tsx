@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, type Teacher } from '../api'
+import { api, type Teacher, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import {
   DAY_LABELS,
@@ -19,7 +19,7 @@ import {
 } from '../lib/dates'
 import { SubmitRules } from './Guide'
 
-export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Settings }) {
+export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: TeacherAuth; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
   const weeks = useMemo(() => listInputWeeks(settings), [settings])
@@ -123,7 +123,7 @@ export function AvailabilityForm({ me, settings }: { me: Teacher; settings: Sett
         const [date, period] = k.split('#')
         return { date, period: Number(period) }
       })
-      await api.submitAvailability(me.id, sel, slots, note.trim())
+      await api.submitAvailability(auth, sel, slots, note.trim())
       toast(slots.length ? `提出しました（${slots.length}コマ）` : '「この週は入れない」で提出しました')
       reload()
     } catch (e) {

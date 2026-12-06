@@ -9,7 +9,7 @@ function fail(error: { message: string; code?: string } | null): void {
 }
 
 function needToken(auth: ChatAuth): string {
-  if (!auth.token) throw new Error('運営から届いた「あなた専用のリンク」を開いてください')
+  if (!auth.token) throw new Error('もう一度パスワードを入れてください')
   return auth.token
 }
 
@@ -132,9 +132,10 @@ export function createSupabaseApi(url: string, key: string): Api {
       return data as { promoted: number; graduated: number }
     },
 
-    async submitAvailability(teacherId, weekStart, slots, note) {
+    async submitAvailability(auth, weekStart, slots, note) {
       const { error } = await sb.rpc('submit_availability', {
-        p_teacher_id: teacherId,
+        p_token: auth.token,
+        p_teacher_id: auth.teacherId,
         p_week_start: weekStart,
         p_slots: slots,
         p_note: note,
@@ -200,14 +201,49 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
-    // ---- チャット（すべて RPC。講師は専用リンクの token で本人確認） ----
-    chatNeedsKey: true,
+    // ---- 講師のパスワード ----
+    async teacherHasPassword(teacherId) {
+      const { data, error } = await sb.rpc('teacher_has_password', { p_teacher: teacherId })
+      fail(error)
+      return !!data
+    },
 
-    async chatWhoami(token) {
-      const { data, error } = await sb.rpc('chat_me', { p_token: token })
+    async teacherSetPassword(teacherId, password) {
+      const { data, error } = await sb.rpc('teacher_set_password', { p_teacher: teacherId, p_password: password })
+      fail(error)
+      return data as string
+    },
+
+    async teacherLogin(teacherId, password) {
+      const { data, error } = await sb.rpc('teacher_login', { p_teacher: teacherId, p_password: password })
+      fail(error)
+      const r = data as { token?: string; error?: string }
+      if (!r?.token) throw new Error(r?.error ?? 'パスワードが違います')
+      return r.token
+    },
+
+    async teacherCheck(token) {
+      const { data, error } = await sb.rpc('teacher_check', { p_token: token })
       fail(error)
       return (data as string | null) ?? null
     },
+
+    async teacherLogout(token) {
+      await sb.rpc('teacher_logout', { p_token: token })
+    },
+
+    async resetTeacherPassword(teacherId) {
+      const { error } = await sb.rpc('admin_reset_teacher_password', { p_teacher: teacherId })
+      fail(error)
+    },
+
+    async teachersWithPassword() {
+      const { data, error } = await sb.rpc('admin_teachers_with_password')
+      fail(error)
+      return ((data ?? []) as (string | { admin_teachers_with_password: string })[]).map((x) => (typeof x === 'string' ? x : x.admin_teachers_with_password))
+    },
+
+    // ---- チャット（すべて RPC。講師はパスワードでもらった token で本人確認） ----
 
     async chatList(auth, markRead) {
       const { data, error } = await sb.rpc('chat_list', { p_token: needToken(auth), p_mark_read: markRead })
@@ -254,10 +290,5 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
-    async chatKey(teacherId, reset) {
-      const { data, error } = await sb.rpc('chat_admin_key', { p_teacher: teacherId, p_reset: reset })
-      fail(error)
-      return data as string
-    },
   }
 }
