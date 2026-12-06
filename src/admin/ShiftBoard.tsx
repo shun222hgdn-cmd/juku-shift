@@ -6,6 +6,7 @@ import { computeStats } from '../lib/fairness'
 import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
+import { teacherName } from '../lib/teacherName'
 
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
@@ -162,7 +163,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                           <span key={a.id} className="as">
                             <b>
                               {a.seat != null && <span className="seatno">{a.seat}</span>}
-                              {a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
+                              {teacherName(a, names) ?? <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
                             </b>
                             {a.students && <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span>}
                           </span>

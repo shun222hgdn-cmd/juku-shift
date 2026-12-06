@@ -637,3 +637,12 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .rc-new { display: grid; gap: 6px; border: 1px solid var(--red); border-radius: var(--r); padding: 8px 10px; background: #fff8f6; }
 .rc-new b { font-size: .84rem; color: var(--red); }
 .rc-new input { padding: 6px 8px; }
+
+/* 手入力（講師・生徒） */
+.t-free-wrap { display: inline-flex; align-items: center; }
+.t-free-wrap .t-free { width: 8em; height: 34px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--r) 0 0 var(--r); font-size: .9rem; }
+.t-free-wrap .subj-back { height: 34px; }
+.stu.guest { border-style: dashed; }
+.stu.guest input { height: 26px; padding: 2px 6px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; }
+.stu.guest .g-name { width: 6.5em; }
+.stu.guest .g-subj { width: 3.6em; }

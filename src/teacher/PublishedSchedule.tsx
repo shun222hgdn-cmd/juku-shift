@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Teacher } from '../api'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
 import { DAY_LABELS, PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekStartOf, type ISODate } from '../lib/dates'
+import { teacherName } from '../lib/teacherName'
 
 export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Teacher[] }) {
   const pubs = useLoad(() => api.listPublished(), [])
@@ -125,7 +126,7 @@ function DaySlider({ weekStart, assignments, teachers, meId }: { weekStart: ISOD
                         {rows.map((a) => (
                           <li key={a.id} className={a.teacher_id === meId ? 'me' : ''}>
                             <span className="seat">{a.seat ?? '—'}</span>
-                            <span className="who">{a.teacher_id ? (names.get(a.teacher_id) ?? '（削除済み）') : '講師未定'}</span>
+                            <span className="who">{teacherName(a, names) ?? '講師未定'}</span>
                             <span className="st">
                               {a.students || '—'}
                               {a.note && <span className="muted">（{a.note}）</span>}

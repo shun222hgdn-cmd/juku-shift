@@ -1,6 +1,7 @@
 import type { Assignment, Availability, Teacher } from '../api'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
 import { DAY_LABELS, PERIODS, formatMD, todayJST, type ISODate } from '../lib/dates'
+import { teacherName } from '../lib/teacherName'
 
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -50,7 +51,7 @@ export function DayBoard({
 
   const teacherCount = new Set(dayAssign.map((a) => a.teacher_id).filter(Boolean)).size
   const studentCount = dayAssign.reduce((n, a) => n + (a.student_ids?.length ?? 0), 0)
-  const tbd = dayAssign.filter((a) => !a.teacher_id).length
+  const tbd = dayAssign.filter((a) => !teacherName(a, names)).length
 
   // 講師ごとの1日：その日に〇を出した人＋入っている人。最近の担当が少ない順
   const ids = [...new Set([...dayAvail.map((a) => a.teacher_id), ...dayAssign.map((a) => a.teacher_id).filter((x): x is string => !!x)])]
@@ -210,7 +211,7 @@ export function DayBoard({
 function Lesson({ a, names, recruiting }: { a: Assignment; names: Map<string, string>; recruiting: boolean }) {
   return (
     <span className="dl">
-      <b>{a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">{recruiting ? '募集中' : '講師未定'}</span>}</b>
+      <b>{teacherName(a, names) ?? <span className="tbd">{recruiting ? '募集中' : '講師未定'}</span>}</b>
       {a.students
         ? a.students.split('・').map((s, i) => (
             <span key={i} className="st">

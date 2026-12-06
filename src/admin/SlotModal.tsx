@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Assignment, type Student, type Teacher } from '../api'
+import { api, type Assignment, type Guest, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
 import { formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
@@ -13,15 +13,19 @@ const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
 interface Lesson {
   key: string
   teacher_id: string | null
+  /** 登録していない講師（手入力） */
+  teacher_name: string
   seat: number | null
   student_ids: string[]
   subjects: Record<string, string>
+  /** 登録していない生徒（手入力） */
+  guests: Guest[]
   note: string
 }
 
 let seq = 0
-const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, seat: null, student_ids: [], subjects: {}, note: '', ...patch })
-const isBlank = (l: Lesson) => !l.teacher_id && l.seat == null && l.student_ids.length === 0 && !l.note.trim()
+const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '', ...patch })
+const isBlank = (l: Lesson) => !l.teacher_id && !l.teacher_name.trim() && l.seat == null && l.student_ids.length === 0 && l.guests.length === 0 && !l.note.trim()
 
 export function SlotModal(props: {
   date: ISODate
@@ -51,7 +55,7 @@ export function SlotModal(props: {
     const list = [...assignments]
       .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
       .map((a) =>
-        newLesson({ teacher_id: a.teacher_id, seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, note: a.note }),
+        newLesson({ teacher_id: a.teacher_id, teacher_name: a.teacher_id ? '' : (a.teacher_name ?? ''), seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, guests: a.guests ?? [], note: a.note }),
       )
     let target: string | null = null
     if (start || list.length === 0) {
@@ -93,19 +97,29 @@ export function SlotModal(props: {
   /** 〇の講師を押したとき：講師がまだ決まっていない授業があればそこへ、なければ新しい授業に */
   const putTeacher = (id: string) =>
     setLessons((ls) => {
-      const i = ls.findIndex((l) => !l.teacher_id)
+      const i = ls.findIndex((l) => !l.teacher_id && !l.teacher_name.trim())
       return i >= 0 ? ls.map((l, j) => (j === i ? { ...l, teacher_id: id } : l)) : [...ls, newLesson({ teacher_id: id })]
     })
 
-  const label = (l: Lesson) => (l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.seat != null ? `席${l.seat}` : '別の授業')
+  const label = (l: Lesson) => (l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.teacher_name.trim() ? l.teacher_name.trim() : l.seat != null ? `席${l.seat}` : '別の授業')
 
   async function save() {
     setBusy(true)
     try {
+      // 手入力の名前が登録講師と同じなら、その講師として保存する
+      const byName = new Map(teachers.map((t) => [t.name.replace(/\s/g, ''), t.id]))
       const items = lessons
-        .filter((l) => l.teacher_id || l.student_ids.length > 0)
+        .map((l) => {
+          const typed = l.teacher_id ? '' : l.teacher_name.trim()
+          const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
+          return hit && !usedTeachers.has(hit) ? { ...l, teacher_id: hit, teacher_name: '' } : { ...l, teacher_name: typed }
+        })
+        .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), subject: g.subject.trim() })).filter((g) => g.name) }))
+        .filter((l) => l.teacher_id || l.teacher_name || l.student_ids.length > 0 || l.guests.length > 0)
         .map((l) => ({
           teacher_id: l.teacher_id,
+          teacher_name: l.teacher_name,
+          guests: l.guests,
           seat: l.seat,
           student_ids: l.student_ids,
           subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
@@ -218,6 +232,7 @@ function LessonRow(props: {
   onRecruit: (note: string) => Promise<void>
 }) {
   const { recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -245,10 +260,48 @@ function LessonRow(props: {
   return (
     <div ref={ref} className={`lesson${target ? ' target' : ''}`}>
       <div className="lesson-top">
-        <select value={l.teacher_id ?? ''} onChange={(e) => onChange({ teacher_id: e.target.value || null })} className={`sel-teacher${l.teacher_id ? '' : ' tbd'}`} aria-label="講師">
-          <option value="">講師未定</option>
-          {primary.map(option)}
-        </select>
+        {typing ? (
+          <span className="t-free-wrap">
+            <input
+              type="text"
+              className="t-free"
+              value={l.teacher_name}
+              maxLength={20}
+              placeholder="講師名"
+              autoFocus={!l.teacher_name}
+              onChange={(e) => onChange({ teacher_name: e.target.value })}
+              aria-label="講師名"
+            />
+            <button
+              type="button"
+              className="subj-back"
+              onClick={() => {
+                setTyping(false)
+                onChange({ teacher_name: '' })
+              }}
+              aria-label="候補から選ぶ"
+              title="候補から選ぶ"
+            >
+              ▾
+            </button>
+          </span>
+        ) : (
+          <select
+            value={l.teacher_id ?? ''}
+            onChange={(e) => {
+              if (e.target.value === '__free') {
+                setTyping(true)
+                onChange({ teacher_id: null, teacher_name: '' })
+              } else onChange({ teacher_id: e.target.value || null, teacher_name: '' })
+            }}
+            className={`sel-teacher${l.teacher_id ? '' : ' tbd'}`}
+            aria-label="講師"
+          >
+            <option value="">講師未定</option>
+            {primary.map(option)}
+            <option value="__free">手入力…</option>
+          </select>
+        )}
         <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`sel-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
           <option value="">席 —</option>
           {SEATS.map((n) => (
@@ -300,9 +353,24 @@ function LessonRow(props: {
             <button type="button" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>×</button>
           </span>
         ))}
+        {l.guests.map((g, i) => {
+          const set = (p: Partial<Guest>) => onChange({ guests: l.guests.map((x, j) => (j === i ? { ...x, ...p } : x)) })
+          return (
+            <span key={i} className="stu guest">
+              <input type="text" className="g-name" value={g.name} maxLength={20} placeholder="名前" autoFocus={!g.name} onChange={(e) => set({ name: e.target.value })} aria-label="生徒の名前" />
+              <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
+              <button type="button" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">×</button>
+            </span>
+          )
+        })}
         <button type="button" className={`stu-add${picking ? ' on' : ''}`} onClick={() => setPicking((v) => !v)}>
           {picking ? '閉じる' : '＋ 生徒'}
         </button>
+        {l.guests.length < 8 && (
+          <button type="button" className="stu-add" onClick={() => onChange({ guests: [...l.guests, { name: '', subject: '' }] })}>
+            ＋ 手入力
+          </button>
+        )}
       </div>
       {picking && <StudentPicker students={students} selected={l.student_ids} taken={studentsTaken} onToggle={toggle} />}
 

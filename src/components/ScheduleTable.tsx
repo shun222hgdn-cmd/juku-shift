@@ -2,6 +2,7 @@ import { forwardRef } from 'react'
 import type { Assignment, Teacher } from '../api/types'
 import { DAY_LABELS, PERIODS, formatMD, weekDates, weekLabel, type ISODate } from '../lib/dates'
 import { SCHOOL_NAME } from '../api'
+import { teacherName } from '../lib/teacherName'
 
 interface Props {
   weekStart: ISODate
@@ -49,7 +50,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(function Schedule
                 <td key={d}>
                   {cell(d, p.no).map((a) => (
                     <span key={a.id} className={`entry${a.teacher_id === highlightTeacherId ? ' me' : ''}`}>
-                      <b>{a.teacher_id ? (names.get(a.teacher_id) ?? '（削除済み）') : '講師未定'}</b>
+                      <b>{teacherName(a, names) ?? '講師未定'}</b>
                       {a.students && <span className="st">：{a.students}</span>}
                       {a.note && <span className="st">（{a.note}）</span>}
                     </span>

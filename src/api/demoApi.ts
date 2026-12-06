@@ -348,7 +348,10 @@ export function createDemoApi(): Api {
       if (dup != null) throw new Error(`座席${dup}が2つの授業で使われています`)
       const tids = items.map((it) => it.teacher_id).filter((x): x is string => !!x)
       if (new Set(tids).size !== tids.length) throw new Error('同じ講師が同じ時限に2回入っています')
-      items = items.filter((it) => it.teacher_id || it.student_ids.length > 0)
+      const tname = (it: (typeof items)[number]) => (it.teacher_id ? '' : (it.teacher_name ?? '').trim().slice(0, 20))
+      const clean = (v: string, n: number) => v.replace(/[・()（）/]/g, '').trim().slice(0, n)
+      const guestsOf = (it: (typeof items)[number]) => (it.guests ?? []).slice(0, 8).map((g) => ({ name: clean(g.name, 20), subject: clean(g.subject, SUBJECT_MAX) })).filter((g) => g.name)
+      items = items.filter((it) => it.teacher_id || tname(it) || it.student_ids.length > 0 || guestsOf(it).length > 0)
       const all = items.flatMap((it) => it.student_ids)
       if (new Set(all).size !== all.length) throw new Error('同じ生徒が同じ時限の2つの授業に入っています')
       if (all.some((id) => !byId.has(id))) throw new Error('登録されていない生徒が含まれています')
@@ -360,7 +363,7 @@ export function createDemoApi(): Api {
           const v = it.subjects[id]?.trim().slice(0, SUBJECT_MAX)
           if (v) subjects[id] = v
         }
-        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, seat: it.seat, student_ids: it.student_ids, subjects, students: formatStudents(list, subjects), note: it.note, updated_at: new Date().toISOString() })
+        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.subject ? `${g.name}(—/${g.subject})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString() })
       }
       await commit()
     },
@@ -456,6 +459,7 @@ export function createDemoApi(): Api {
       if (!a) throw new Error('先に授業を保存してください')
       if (db.recruits.some((r) => r.status === 'open' && r.slot_date === date && r.period === period && r.student_ids.some((id) => a.student_ids.includes(id)))) throw new Error('この授業はすでに募集中です')
       a.teacher_id = null
+      a.teacher_name = ''
       db.recruits.push({ id: uid(), slot_date: date, period, student_ids: a.student_ids, subjects: a.subjects, students: a.students, seat: a.seat, note: note.trim().slice(0, 200), status: 'open', chosen_teacher: null, created_at: new Date().toISOString(), applicants: [] })
       await commit()
     },
@@ -472,8 +476,10 @@ export function createDemoApi(): Api {
       if (!r || r.status !== 'open') throw new Error('この募集はもう閉じています')
       if (db.assignments.some((a) => a.slot_date === r.slot_date && a.period === r.period && a.teacher_id === teacherId)) throw new Error('この講師は同じ時限に別の授業が入っています')
       const a = db.assignments.find((x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)))
-      if (a) a.teacher_id = teacherId
-      else db.assignments.push({ id: uid(), slot_date: r.slot_date, period: r.period, teacher_id: teacherId, seat: null, student_ids: r.student_ids, subjects: r.subjects, students: r.students, note: '', updated_at: new Date().toISOString() })
+      if (a) {
+        a.teacher_id = teacherId
+        a.teacher_name = ''
+      } else db.assignments.push({ id: uid(), slot_date: r.slot_date, period: r.period, teacher_id: teacherId, seat: null, student_ids: r.student_ids, subjects: r.subjects, students: r.students, note: '', updated_at: new Date().toISOString() })
       r.status = 'filled'
       r.chosen_teacher = teacherId
       await commit()

@@ -44,6 +44,10 @@ export interface Assignment {
   period: number
   /** 担当講師。null＝講師未定（生徒や座席だけ先に決めてある） */
   teacher_id: string | null
+  /** 登録していない講師の名前（手入力）。teacher_id が null のときだけ */
+  teacher_name?: string
+  /** 登録していない生徒（手入力） */
+  guests?: Guest[]
   /** その時限で座る席（1〜12）。未定は null */
   seat: number | null
   /** 担当する生徒（登録済みの生徒の id） */
@@ -128,8 +132,16 @@ export interface TeacherAuth {
 /** @deprecated TeacherAuth と同じ */
 export type ChatAuth = TeacherAuth
 
+/** 登録していない生徒（手入力）。名前と科目だけ */
+export interface Guest {
+  name: string
+  subject: string
+}
+
 export interface SlotItem {
   teacher_id: string | null
+  teacher_name?: string
+  guests?: Guest[]
   seat: number | null
   student_ids: string[]
   subjects: Record<string, string>

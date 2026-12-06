@@ -3,6 +3,7 @@ import type { Assignment, Teacher } from '../api/types'
 import { SCHOOL_NAME } from '../api'
 import { PERIODS, type ISODate } from '../lib/dates'
 
+
 /*
  * 座席表（1日＝A4横1枚）。教室で使っている紙の座席表をできるだけ忠実に再現する。
  *   左：時限と時刻 ／ 右：講師・座番・生徒1〜4 の表（生徒欄は 名前｜学年｜科目｜（空＝手書き用））
@@ -118,7 +119,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
                   const sts = parseStudents(a.students).slice(0, MAX_STUDENTS)
                   return (
                     <tr key={a.id}>
-                      <td className="sp-teacher">{t?.name ?? ''}</td>
+                      <td className="sp-teacher">{t?.name ?? a.teacher_name ?? ''}</td>
                       <td className="sp-seat">{a.seat ?? ''}</td>
                       {Array.from({ length: MAX_STUDENTS }, (_, i) => {
                         const s = sts[i]
