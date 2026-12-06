@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v10'
+const KEY = 'juku-shift-demo-v11'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -68,12 +68,18 @@ function seed(): DB {
     students: STUDENTS.map((name, i) => ({ id: `s${i + 1}`, name, grade: [5, 6, 7, 7, 8, 8, 9, 9, 9, 10, 11, 12][i % 12], active: true })),
     // 固定授業の例（毎週 何曜 何限 に 何の科目）
     fixed: [
+      { student_id: 's1', dow: 2, period: 5, subject: '算' },
+      { student_id: 's2', dow: 4, period: 5, subject: '国' },
       { student_id: 's3', dow: 1, period: 6, subject: '数' },
       { student_id: 's3', dow: 4, period: 6, subject: '英' },
       { student_id: 's5', dow: 2, period: 7, subject: '数' },
+      { student_id: 's7', dow: 3, period: 6, subject: '理' },
       { student_id: 's8', dow: 3, period: 7, subject: '英' },
       { student_id: 's9', dow: 5, period: 8, subject: '数' },
+      { student_id: 's10', dow: 1, period: 8, subject: '物' },
       { student_id: 's11', dow: 6, period: 3, subject: '英' },
+      { student_id: 's12', dow: 6, period: 4, subject: '日本史' },
+      { student_id: 's12', dow: 3, period: 8, subject: '数' },
     ],
     availability: [],
     submissions: [],
@@ -81,7 +87,9 @@ function seed(): DB {
     published: [],
     feedback: [
       { id: uid(), category: 'シフト', body: 'どういう基準でシフトが決まっているのか分からないので、教えてほしいです。', created_on: addDays(today, -9), status: 'done', reply: '提出された〇をもとに、直近の出勤コマ数が少ない人から優先して入れる方針にしました。', is_public: true, done_at: new Date(Date.now() - 5 * 86400000).toISOString() },
+      { id: uid(), category: '業務', body: '授業報告の書き方を、講師のあいだでそろえたいです。見本があると助かります。', created_on: addDays(today, -6), status: 'done', reply: '見本を職員室の棚に置きました。来週のミーティングでも説明します。', is_public: true, done_at: new Date(Date.now() - 2 * 86400000).toISOString() },
       { id: uid(), category: '環境', body: 'ブースのホワイトボードのペンが切れています。', created_on: addDays(today, -3), status: 'new', reply: '', is_public: false, done_at: null },
+      { id: uid(), category: 'シフト', body: '試験期間（1月中旬）は週2コマまでにしたいです。', created_on: addDays(today, -1), status: 'new', reply: '', is_public: false, done_at: null },
     ],
     chats: demoChats(),
     recruits: [],
@@ -136,7 +144,68 @@ function seed(): DB {
       if (w <= 0) db.published.push({ week_start: ws, published_at: new Date().toISOString() })
     }
   }
+  addShowcase(db, thisWeek)
   return db
+}
+
+/** 新しい機能が分かるように、手入力の講師・生徒と急募の例を入れておく */
+function addShowcase(db: DB, thisWeek: string) {
+  const next = addDays(thisWeek, 7)
+  const now = Date.now()
+  const iso = (ms: number) => new Date(now - ms).toISOString()
+  const used = (d: string, p: number) => db.assignments.filter((a) => a.slot_date === d && a.period === p)
+  const freeSeat = (d: string, p: number) => {
+    const taken = new Set(used(d, p).map((a) => a.seat))
+    for (let n = 1; n <= 12; n++) if (!taken.has(n)) return n
+    return null
+  }
+
+  // 来週の火曜6限：登録していない講師（手入力）と体験の生徒（手入力）
+  const tue = addDays(next, 1)
+  db.assignments.push({
+    id: uid(), slot_date: tue, period: 6, teacher_id: null, teacher_name: '応援 本部講師', seat: freeSeat(tue, 6),
+    student_ids: [], subjects: {}, guests: [{ name: '体験 春香', grade: 8, subject: '数' }], students: '体験 春香(中2/数)', note: '体験授業', updated_at: new Date().toISOString(),
+  })
+  // 来週の木曜5限：登録講師が見る、体験の生徒（学年なし）
+  const thu = addDays(next, 3)
+  db.assignments.push({
+    id: uid(), slot_date: thu, period: 5, teacher_id: 't14', seat: freeSeat(thu, 5),
+    student_ids: [], subjects: {}, guests: [{ name: '見学 太一', grade: null, subject: '英' }], students: '見学 太一(—/英)', note: '', updated_at: new Date().toISOString(),
+  })
+
+  // 来週の水曜7限：講師が急に入れなくなった授業 → 募集中（2人が手を挙げている）
+  const wed = addDays(next, 2)
+  const target = used(wed, 7).find((a) => a.teacher_id && a.student_ids.length > 0)
+  if (target) {
+    target.teacher_id = null
+    db.recruits.push({
+      id: uid(), slot_date: wed, period: 7, student_ids: target.student_ids, subjects: target.subjects, students: target.students, seat: target.seat,
+      note: '担当の講師が体調不良のため', status: 'open', chosen_teacher: null, created_at: iso(3 * 3600000),
+      applicants: db.teachers
+        .filter((t) => t.active && !used(wed, 7).some((a) => a.teacher_id === t.id))
+        .slice(2, 4)
+        .map((t, i) => ({ teacher_id: t.id, at: iso((i ? 40 : 120) * 60000) })),
+    })
+  }
+  // 来週の金曜8限：まだだれも手を挙げていない募集
+  const fri = addDays(next, 4)
+  const target2 = used(fri, 8).find((a) => a.teacher_id && a.student_ids.length > 0)
+  if (target2) {
+    target2.teacher_id = null
+    db.recruits.push({
+      id: uid(), slot_date: fri, period: 8, student_ids: target2.student_ids, subjects: target2.subjects, students: target2.students, seat: target2.seat,
+      note: '', status: 'open', chosen_teacher: null, created_at: iso(30 * 60000), applicants: [],
+    })
+  }
+  // 先週：決まった募集（終わった募集の例）
+  const last = addDays(thisWeek, -7 + 1)
+  const done = used(last, 6).find((a) => a.teacher_id && a.student_ids.length > 0)
+  if (done) {
+    db.recruits.push({
+      id: uid(), slot_date: last, period: 6, student_ids: done.student_ids, subjects: done.subjects, students: done.students, seat: done.seat,
+      note: '急な欠勤のため', status: 'filled', chosen_teacher: done.teacher_id, created_at: iso(8 * 86400000), applicants: [{ teacher_id: done.teacher_id!, at: iso(8 * 86400000 - 3600000) }],
+    })
+  }
 }
 
 function demoChats(): DB['chats'] {
@@ -145,11 +214,12 @@ function demoChats(): DB['chats'] {
     id: uid(), teacher_id, from_admin, body, created_at: ago(min), read_at: read ? ago(min - 1) : null, unsent: false,
   })
   return [
-    m('t6', true, '渡辺さん、来週の土曜の午前に入れそうですか？冬期講習の準備で人が足りていません。', 60 * 26, true),
+    m('t1', true, '来週から冬期講習の時間割になります。午前に入れる日があれば〇をお願いします。', 60 * 5, false),
+    m('t6', true, '来週の土曜の午前に入れそうですか？冬期講習の準備で人が足りていません。', 60 * 26, true),
     m('t6', false, '土曜の午前なら2限まで大丈夫です！', 60 * 25, true),
     m('t6', true, 'ありがとうございます。1・2限でお願いします。', 60 * 25 - 10, true),
     m('t9', false, 'すみません、12/10(水)の6限ですが、大学の試験と重なってしまいました。代わってもらえる人はいますか？', 40, false),
-    m('t12', true, '山田さん、今月のシフトの希望がまだ出ていないので、出せるときにお願いします。', 60 * 3, false),
+    m('t12', true, '今月のシフトの希望がまだ出ていないので、出せるときにお願いします。', 60 * 3, false),
   ]
 }
 
