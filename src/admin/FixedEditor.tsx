@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, type Student, type StudentFixed } from '../api'
 import { Modal, errorMessage, useToast } from '../components/ui'
 import { DAY_LABELS, PERIODS } from '../lib/dates'
-import { SUBJECT_MAX, gradeLabel, subjectsFor } from '../lib/grades'
+import { gradeLabel } from '../lib/grades'
+import { SubjectSelect } from '../components/grade'
 
 type Row = { key: number; dow: number; period: number; subject: string }
 let seq = 0
@@ -22,7 +23,6 @@ export function FixedEditor({ student, fixed, onClose, onSaved }: { student: Stu
     const list = sortFixed(fixed).map((f) => ({ key: ++seq, dow: f.dow, period: f.period, subject: f.subject }))
     return list.length ? list : [{ key: ++seq, dow: 1, period: 6, subject: '' }]
   })
-  const presets = subjectsFor(student.grade)
   const keyOf = (r: Row) => `${r.dow}:${r.period}`
   const dups = new Set(rows.map(keyOf).filter((k, i, a) => a.indexOf(k) !== i))
 
@@ -55,7 +55,6 @@ export function FixedEditor({ student, fixed, onClose, onSaved }: { student: Stu
         </>
       }
     >
-      <datalist id="fixed-subj">{presets.map((s) => <option key={s} value={s} />)}</datalist>
       <div className="fixed-rows">
         {rows.map((r) => (
           <div key={r.key} className={`fixed-row${dups.has(keyOf(r)) ? ' dup' : ''}`}>
@@ -69,7 +68,7 @@ export function FixedEditor({ student, fixed, onClose, onSaved }: { student: Stu
                 <option key={p.no} value={p.no}>{p.no}限</option>
               ))}
             </select>
-            <input type="text" list="fixed-subj" value={r.subject} maxLength={SUBJECT_MAX} placeholder="科目" onChange={(e) => set(r.key, { subject: e.target.value })} aria-label="科目" />
+            <SubjectSelect grade={student.grade} value={r.subject} onChange={(v) => set(r.key, { subject: v })} />
             <button type="button" className="x" onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))} aria-label="消す">×</button>
           </div>
         ))}

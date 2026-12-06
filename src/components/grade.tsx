@@ -1,4 +1,4 @@
-import { LEVELS, gradeLabel, type LevelId } from '../lib/grades'
+import { LEVELS, gradeLabel, subjectsFor, type LevelId } from '../lib/grades'
 
 /** 学年のセレクト（小学生／中学生／高校生でグループ分け） */
 export function GradeSelect({ value, onChange, disabled, id }: { value: number; onChange: (g: number) => void; disabled?: boolean; id?: string }) {
@@ -39,5 +39,21 @@ export function LevelPills<T extends LevelId | 'all'>({
         </button>
       ))}
     </div>
+  )
+}
+
+/** 科目のプルダウン。学年（小／中／高）に合わせた候補を出す。候補にない保存済みの値もそのまま残す */
+export function SubjectSelect({ grade, value, onChange, label }: { grade: number; value: string; onChange: (v: string) => void; label?: string }) {
+  const list = subjectsFor(grade)
+  return (
+    <select className={`subj-sel${value ? '' : ' empty'}`} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label ?? '科目'}>
+      <option value="">科目</option>
+      {value && !list.includes(value) && <option value={value}>{value}</option>}
+      {list.map((s) => (
+        <option key={s} value={s}>
+          {s}
+        </option>
+      ))}
+    </select>
   )
 }

@@ -3,7 +3,8 @@ import { api, type Assignment, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
 import { formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
-import { SUBJECTS_ELEM, SUBJECTS_SEC, SUBJECT_MAX, compareStudents, gradeLabel, subjectsFor } from '../lib/grades'
+import { compareStudents, gradeLabel } from '../lib/grades'
+import { SubjectSelect } from '../components/grade'
 import { StudentPicker } from './StudentPicker'
 
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
@@ -140,8 +141,6 @@ export function SlotModal(props: {
         </>
       }
     >
-      <datalist id="subj-e">{SUBJECTS_ELEM.map((s) => <option key={s} value={s} />)}</datalist>
-      <datalist id="subj-s">{SUBJECTS_SEC.map((s) => <option key={s} value={s} />)}</datalist>
 
       <div className="lessons">
         {lessons.map((l) => (
@@ -251,15 +250,7 @@ function LessonRow(props: {
           <span key={st.id} className="stu">
             <b>{st.name}</b>
             <small>{gradeLabel(st.grade)}</small>
-            <input
-              type="text"
-              list={subjectsFor(st.grade) === SUBJECTS_ELEM ? 'subj-e' : 'subj-s'}
-              value={l.subjects[st.id] ?? ''}
-              maxLength={SUBJECT_MAX}
-              placeholder="科目"
-              onChange={(e) => onChange({ subjects: { ...l.subjects, [st.id]: e.target.value } })}
-              aria-label={`${st.name} の科目`}
-            />
+            <SubjectSelect grade={st.grade} value={l.subjects[st.id] ?? ''} onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })} label={`${st.name} の科目`} />
             <button type="button" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>×</button>
           </span>
         ))}

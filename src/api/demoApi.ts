@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v7'
+const KEY = 'juku-shift-demo-v8'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -67,12 +67,12 @@ function seed(): DB {
     students: STUDENTS.map((name, i) => ({ id: `s${i + 1}`, name, grade: [5, 6, 7, 7, 8, 8, 9, 9, 9, 10, 11, 12][i % 12], active: true })),
     // 固定授業の例（毎週 何曜 何限 に 何の科目）
     fixed: [
-      { student_id: 's3', dow: 1, period: 6, subject: '数学' },
-      { student_id: 's3', dow: 4, period: 6, subject: '英語' },
-      { student_id: 's5', dow: 2, period: 7, subject: '数学' },
-      { student_id: 's8', dow: 3, period: 7, subject: '英語' },
-      { student_id: 's9', dow: 5, period: 8, subject: '数学' },
-      { student_id: 's11', dow: 6, period: 3, subject: '英語' },
+      { student_id: 's3', dow: 1, period: 6, subject: '数' },
+      { student_id: 's3', dow: 4, period: 6, subject: '英' },
+      { student_id: 's5', dow: 2, period: 7, subject: '数' },
+      { student_id: 's8', dow: 3, period: 7, subject: '英' },
+      { student_id: 's9', dow: 5, period: 8, subject: '数' },
+      { student_id: 's11', dow: 6, period: 3, subject: '英' },
     ],
     availability: [],
     submissions: [],
@@ -121,7 +121,7 @@ function seed(): DB {
               }
             }
             const subjects: Record<string, string> = {}
-            for (const st of picked) if (rand() < 0.8) subjects[st.id] = subjectsFor(st.grade)[Math.floor(rand() * 5)]
+            for (const st of picked) if (rand() < 0.8) subjects[st.id] = (() => { const l = subjectsFor(st.grade); return l[Math.floor(rand() * l.length)] })()
             const seat = seatNo
             seatNo += 1 + Math.floor(rand() * 3)
             db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, seat: seat <= 12 ? seat : null, student_ids: picked.map((x) => x.id), subjects, students: formatStudents(picked, subjects), note: '', updated_at: new Date().toISOString() })

@@ -582,3 +582,6 @@ td.fixed-cell { width: 100%; }
 .fixed-row.dup select { border-color: var(--red); }
 .st-chip.other { border-style: dashed; color: var(--ink-2); }
 td.st-name { white-space: nowrap; min-width: 7em; }
+.subj-sel { width: auto !important; padding: 3px 22px 3px 6px !important; font-size: .82rem !important; height: 26px; }
+.subj-sel.empty { color: var(--muted); }
+.fixed-row .subj-sel { height: auto; padding: 6px 24px 6px 8px !important; font-size: .9rem !important; }

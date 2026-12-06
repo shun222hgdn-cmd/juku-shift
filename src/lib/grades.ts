@@ -43,11 +43,12 @@ export function formatStudents(list: (NamedStudent & { id?: string })[], subject
     .join('・')
 }
 
-/** 科目の候補。小学生は「算数」、中高は「数学」 */
-export const SUBJECTS_ELEM = ['算数', '国語', '英語', '理科', '社会'] as const
-export const SUBJECTS_SEC = ['英語', '数学', '国語', '理科', '社会'] as const
+/** 科目の候補（この順でプルダウンに並ぶ） */
+export const SUBJECTS_ELEM = ['算', '理', '国', '社'] as const
+export const SUBJECTS_JH = ['英', '数', '理', '国', '社'] as const
+export const SUBJECTS_HS = ['英', '数', '物', '化', '国', '日本史', '世界史'] as const
 export function subjectsFor(grade: number): readonly string[] {
-  return grade <= 6 ? SUBJECTS_ELEM : SUBJECTS_SEC
+  return grade <= 6 ? SUBJECTS_ELEM : grade <= 9 ? SUBJECTS_JH : SUBJECTS_HS
 }
 
 /** 科目の文字数の上限（座席表の欄に収まる長さ） */
