@@ -13,7 +13,7 @@ import {
   type Settings,
 } from '../lib/dates'
 import { local, session } from '../lib/storage'
-import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
+import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
 const KEY = 'juku-shift-demo-v10'
 const ROLE_KEY = 'juku-shift-demo-role'
@@ -350,7 +350,7 @@ export function createDemoApi(): Api {
       if (new Set(tids).size !== tids.length) throw new Error('同じ講師が同じ時限に2回入っています')
       const tname = (it: (typeof items)[number]) => (it.teacher_id ? '' : (it.teacher_name ?? '').trim().slice(0, 20))
       const clean = (v: string, n: number) => v.replace(/[・()（）/]/g, '').trim().slice(0, n)
-      const guestsOf = (it: (typeof items)[number]) => (it.guests ?? []).slice(0, 8).map((g) => ({ name: clean(g.name, 20), subject: clean(g.subject, SUBJECT_MAX) })).filter((g) => g.name)
+      const guestsOf = (it: (typeof items)[number]) => (it.guests ?? []).slice(0, 8).map((g) => ({ name: clean(g.name, 20), grade: g.grade && g.grade >= 1 && g.grade <= 12 ? g.grade : null, subject: clean(g.subject, SUBJECT_MAX) })).filter((g) => g.name)
       items = items.filter((it) => it.teacher_id || tname(it) || it.student_ids.length > 0 || guestsOf(it).length > 0)
       const all = items.flatMap((it) => it.student_ids)
       if (new Set(all).size !== all.length) throw new Error('同じ生徒が同じ時限の2つの授業に入っています')
@@ -363,7 +363,7 @@ export function createDemoApi(): Api {
           const v = it.subjects[id]?.trim().slice(0, SUBJECT_MAX)
           if (v) subjects[id] = v
         }
-        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.subject ? `${g.name}(—/${g.subject})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString() })
+        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString() })
       }
       await commit()
     },

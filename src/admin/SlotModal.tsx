@@ -8,6 +8,7 @@ import { SubjectSelect } from '../components/grade'
 import { StudentPicker } from './StudentPicker'
 
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
+const GRADES = Array.from({ length: 12 }, (_, i) => i + 1)
 
 /** 1つの授業。講師・席・生徒はどれからでも、どれか1つだけでも入れられる */
 interface Lesson {
@@ -114,7 +115,7 @@ export function SlotModal(props: {
           const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
           return hit && !usedTeachers.has(hit) ? { ...l, teacher_id: hit, teacher_name: '' } : { ...l, teacher_name: typed }
         })
-        .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), subject: g.subject.trim() })).filter((g) => g.name) }))
+        .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })).filter((g) => g.name) }))
         .filter((l) => l.teacher_id || l.teacher_name || l.student_ids.length > 0 || l.guests.length > 0)
         .map((l) => ({
           teacher_id: l.teacher_id,
@@ -358,7 +359,19 @@ function LessonRow(props: {
           return (
             <span key={i} className="stu guest">
               <input type="text" className="g-name" value={g.name} maxLength={20} placeholder="名前" autoFocus={!g.name} onChange={(e) => set({ name: e.target.value })} aria-label="生徒の名前" />
-              <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
+              <select className={`g-grade${g.grade ? '' : ' empty'}`} value={g.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })} aria-label="学年">
+                <option value="">学年</option>
+                {GRADES.map((n) => (
+                  <option key={n} value={n}>
+                    {gradeLabel(n)}
+                  </option>
+                ))}
+              </select>
+              {g.grade ? (
+                <SubjectSelect key={g.grade} grade={g.grade} value={g.subject} onChange={(v) => set({ subject: v })} label="科目" />
+              ) : (
+                <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
+              )}
               <button type="button" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">×</button>
             </span>
           )
@@ -367,7 +380,7 @@ function LessonRow(props: {
           {picking ? '閉じる' : '＋ 生徒'}
         </button>
         {l.guests.length < 8 && (
-          <button type="button" className="stu-add" onClick={() => onChange({ guests: [...l.guests, { name: '', subject: '' }] })}>
+          <button type="button" className="stu-add" onClick={() => onChange({ guests: [...l.guests, { name: '', grade: null, subject: '' }] })}>
             ＋ 手入力
           </button>
         )}

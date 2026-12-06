@@ -64,14 +64,15 @@ ul, ol { margin: 0; padding: 0; }
 /* 講師：スマホでは画面下のタブ */
 .tnav-icon { width: 20px; height: 20px; display: none; }
 @media (max-width: 719px) {
+  :root { --tnav-pad: max(22px, calc(env(safe-area-inset-bottom) + 12px)); }
   .tabs.tnav {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40;
-    border-top: 1px solid var(--rule); border-bottom: 0; padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 1px solid var(--rule); border-bottom: 0; padding: 0 0 var(--tnav-pad);
   }
-  .tabs.tnav button { flex: 1; flex-direction: column; gap: 2px; padding: 8px 0 7px; font-size: .72rem; border-bottom: 0; border-top: 2px solid transparent; }
+  .tabs.tnav button { flex: 1; flex-direction: column; gap: 3px; padding: 10px 0 8px; font-size: .72rem; border-bottom: 0; border-top: 2px solid transparent; }
   .tabs.tnav button.on { border-top-color: var(--ink); }
   .tnav-icon { display: block; }
-  .has-tnav { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .has-tnav { padding-bottom: calc(72px + var(--tnav-pad)); }
 }
 
 /* ---------- レイアウト ---------- */
@@ -183,7 +184,7 @@ label.field > span.hint { font-weight: 400; }
 .actionbar .state b { font-size: 1.1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .actionbar .dirty { color: var(--red); font-weight: 700; }
 @media (max-width: 719px) {
-  .has-tnav .actionbar { bottom: calc(57px + env(safe-area-inset-bottom)); border-radius: 0; margin: 0 -12px; border-left: 0; border-right: 0; }
+  .has-tnav .actionbar { bottom: calc(60px + var(--tnav-pad)); border-radius: 0; margin: 0 -12px; border-left: 0; border-right: 0; }
 }
 
 details.rules { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); }
@@ -365,7 +366,7 @@ table.list tr.dim td { color: var(--muted); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: var(--r); z-index: 60; font-size: .9rem; max-width: calc(100% - 32px); }
 .toast.err { background: var(--red); }
 @media (max-width: 719px) {
-  .has-tnav ~ .toast, body:has(.has-tnav) .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .has-tnav ~ .toast, body:has(.has-tnav) .toast { bottom: calc(70px + var(--tnav-pad, 0px)); }
 }
 
 @media (max-width: 520px) {
@@ -424,8 +425,8 @@ table.list tr.dim td { color: var(--muted); }
 .chat { display: flex; flex-direction: column; height: calc(100dvh - 200px); min-height: 380px; }
 @media (max-width: 719px) {
   .chat-card { margin: -12px -12px -28px; border-radius: 0; border-left: 0; border-right: 0; }
-  .chat { height: calc(100dvh - 52px - 64px - env(safe-area-inset-bottom)); min-height: 300px; }
-  body:has(.demo-bar) .chat { height: calc(100dvh - 52px - 64px - 28px - env(safe-area-inset-bottom)); }
+  .chat { height: calc(100dvh - 52px - 58px - var(--tnav-pad, 0px)); min-height: 300px; }
+  body:has(.demo-bar) .chat { height: calc(100dvh - 52px - 58px - 28px - var(--tnav-pad, 0px)); }
 }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--ink); background: var(--paper); flex-wrap: wrap; }
 .chat-head .sub { font-size: .76rem; color: var(--muted); }
@@ -646,3 +647,5 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .stu.guest input { height: 26px; padding: 2px 6px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; }
 .stu.guest .g-name { width: 6.5em; }
 .stu.guest .g-subj { width: 3.6em; }
+.stu.guest .g-grade { height: 26px; padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; background: var(--paper); }
+.stu.guest .g-grade.empty { color: var(--muted); }

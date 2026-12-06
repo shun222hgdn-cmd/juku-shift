@@ -135,6 +135,8 @@ export type ChatAuth = TeacherAuth
 /** 登録していない生徒（手入力）。名前と科目だけ */
 export interface Guest {
   name: string
+  /** 1〜12。未選択は null */
+  grade?: number | null
   subject: string
 }
 
