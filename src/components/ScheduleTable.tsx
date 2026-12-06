@@ -22,7 +22,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(function Schedule
   const cell = (date: string, period: number) =>
     assignments
       .filter((a) => a.slot_date === date && a.period === period)
-      .sort((a, b) => (order.get(a.teacher_id) ?? 0) - (order.get(b.teacher_id) ?? 0))
+      .sort((a, b) => (order.get(a.teacher_id ?? '') ?? 999) - (order.get(b.teacher_id ?? '') ?? 999))
 
   return (
     <div className="print-area" ref={ref}>
@@ -49,7 +49,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(function Schedule
                 <td key={d}>
                   {cell(d, p.no).map((a) => (
                     <span key={a.id} className={`entry${a.teacher_id === highlightTeacherId ? ' me' : ''}`}>
-                      <b>{names.get(a.teacher_id) ?? '（削除済み）'}</b>
+                      <b>{a.teacher_id ? (names.get(a.teacher_id) ?? '（削除済み）') : '講師未定'}</b>
                       {a.students && <span className="st">：{a.students}</span>}
                       {a.note && <span className="st">（{a.note}）</span>}
                     </span>

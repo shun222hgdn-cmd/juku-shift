@@ -5,18 +5,20 @@ import { LEVELS, compareStudents, gradeLabel, levelOf, type LevelId } from '../l
 
 /**
  * 登録済みの生徒から選ぶ。小学生／中学生／高校生で切り替え、学年ごとに並べる。
- * taken: 同じ時限で別の講師に入っている生徒（id → 講師名）。選べないようにする。
+ * taken: 同じ時限で別の授業に入っている生徒（id → どの授業か）。選べないようにする。
  */
 export function StudentPicker({
   students,
   selected,
   taken,
   onChange,
+  startOpen,
 }: {
   students: Student[]
   selected: string[]
   taken: Map<string, string>
   onChange: (ids: string[]) => void
+  startOpen?: boolean
 }) {
   const byId = new Map(students.map((s) => [s.id, s]))
   const picked = selected.map((id) => byId.get(id)).filter((s): s is Student => !!s).sort(compareStudents)
@@ -26,7 +28,7 @@ export function StudentPicker({
   for (const l of LEVELS) counts[l.id] = pool.filter((s) => levelOf(s.grade).id === l.id).length
   const firstLevel = picked[0] ? levelOf(picked[0].grade).id : (LEVELS.find((l) => (counts[l.id] ?? 0) > 0)?.id ?? 'jh')
 
-  const [open, setOpen] = useState(selected.length === 0)
+  const [open, setOpen] = useState(startOpen ?? false)
   const [level, setLevel] = useState<LevelId>(firstLevel)
   const [q, setQ] = useState('')
 
@@ -77,7 +79,7 @@ export function StudentPicker({
                           type="button"
                           className={`st-chip${on ? ' on' : ''}`}
                           disabled={!!other && !on}
-                          title={other ? `${other} さんが担当中` : undefined}
+                          title={other ? `${other} に入っています` : undefined}
                           onClick={() => toggle(s.id)}
                         >
                           {s.name}

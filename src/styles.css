@@ -484,3 +484,24 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .pw-state.none { color: var(--muted); }
 .check { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
 .check input { width: auto; margin: 0; }
+
+/* ---------- コマ編集：授業（講師・座席・生徒のどこからでも） ---------- */
+.add-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ink); margin-bottom: 12px; }
+.add-row .lbl { font-size: .82rem; font-weight: 700; }
+.add-row .hint { flex-basis: 100%; }
+.lessons { display: grid; gap: 10px; }
+.lesson { border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; background: var(--paper); }
+.lesson.empty { border-left-color: var(--rule); background: #fbfbf8; }
+.lesson-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lesson-head > b { font-size: .86rem; }
+.teacher-pick { display: flex; align-items: center; gap: 8px; }
+.teacher-pick .lbl { font-size: .78rem; color: var(--muted); }
+.teacher-pick select { width: auto; max-width: 100%; font-weight: 700; padding: 5px 8px; }
+.teacher-pick select.tbd { font-weight: 400; color: var(--red); }
+.lesson .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.lesson .tnote { font-size: .8rem; color: var(--ink-2); }
+.seat-pick.hl .seats { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.cand-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 22px 0 8px; }
+.cand-row .top { cursor: default; }
+.cand-row .grow { flex: 1; }
+.slot .tbd, .sched .tbd { color: var(--red); font-weight: 400; }

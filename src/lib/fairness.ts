@@ -25,6 +25,7 @@ export function computeStats(
     if (s) s.available++
   }
   for (const a of assignments) {
+    if (!a.teacher_id) continue
     const s = map.get(a.teacher_id)
     if (!s) continue
     s.assigned++

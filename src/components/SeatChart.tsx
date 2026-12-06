@@ -70,7 +70,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
     rows: assignments
       .filter((a) => a.slot_date === date && a.period === p.no)
       // 座席の番号順。座席が未定の講師は後ろに、講師の並び順で
-      .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99) || (order.get(a.teacher_id) ?? 999) - (order.get(b.teacher_id) ?? 999)),
+      .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99) || (order.get(a.teacher_id ?? '') ?? 999) - (order.get(b.teacher_id ?? '') ?? 999)),
   }))
 
   // 1ページに収まらないときは、行の高さと文字を同じ割合で縮める
@@ -114,7 +114,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
               </thead>
               <tbody>
                 {rows.map((a) => {
-                  const t = byId.get(a.teacher_id)
+                  const t = a.teacher_id ? byId.get(a.teacher_id) : undefined
                   const sts = parseStudents(a.students).slice(0, MAX_STUDENTS)
                   return (
                     <tr key={a.id}>

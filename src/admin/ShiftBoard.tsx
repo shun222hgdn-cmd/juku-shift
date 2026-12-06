@@ -107,7 +107,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                 </th>
                 {days.map((d) => {
                   const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
-                  const assignedIds = new Set(assigned.map((a) => a.teacher_id))
+                  const assignedIds = new Set(assigned.map((a) => a.teacher_id).filter(Boolean))
                   const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
                   const cands = rankCandidates(
                     weekAvail.filter((a) => a.slot_date === d && a.period === p.no && !assignedIds.has(a.teacher_id)).map((a) => a.teacher_id),
@@ -119,13 +119,13 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                       <button className={`slot${total === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })} aria-label={`${formatMD(d)} ${p.no}限`}>
                         <span className="cnt">
                           <span>〇{availCount}</span>
-                          {assigned.length > 0 && <span className="a">{assigned.length}人</span>}
+                          {assigned.length > 0 && <span className="a">{assigned.length}組</span>}
                         </span>
                         {assigned.map((a) => (
                           <span key={a.id} className="as">
                             <b>
                               {a.seat != null && <span className="seatno">{a.seat}</span>}
-                              {names.get(a.teacher_id)}
+                              {a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">講師未定</span>}
                             </b>
                             {a.students && <span className="st">{a.students}</span>}
                           </span>

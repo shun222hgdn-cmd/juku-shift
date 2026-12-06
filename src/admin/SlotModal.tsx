@@ -8,15 +8,18 @@ import { StudentPicker } from './StudentPicker'
 
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
 
-interface Row {
-  on: boolean
+/** 1つの授業（ブース）。講師・座席・生徒のどれから決めてもよく、講師は未定のままでもよい */
+interface Lesson {
+  key: string
+  teacher_id: string | null
   seat: number | null
   student_ids: string[]
   subjects: Record<string, string>
   note: string
 }
 
-const EMPTY: Row = { on: false, seat: null, student_ids: [], subjects: {}, note: '' }
+let seq = 0
+const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, seat: null, student_ids: [], subjects: {}, note: '', ...patch })
 
 export function SlotModal(props: {
   date: ISODate
@@ -35,39 +38,51 @@ export function SlotModal(props: {
   const today = todayJST()
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [rows, setRows] = useState<Record<string, Row>>(() => {
-    const init: Record<string, Row> = {}
+  const [lessons, setLessons] = useState<Lesson[]>(() => {
     // 削除済みの生徒は外しておく（そのまま保存すると「登録されていない生徒」になるため）
     const known = new Set(students.map((s) => s.id))
-    for (const a of assignments) init[a.teacher_id] = { on: true, seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, note: a.note }
-    return init
+    return [...assignments]
+      .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
+      .map((a) =>
+        newLesson({ teacher_id: a.teacher_id, seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, note: a.note }),
+      )
   })
+  /** 追加したばかりの授業（その部分を開いておく） */
+  const [fresh, setFresh] = useState<{ key: string; focus: 'students' | 'seat' | 'teacher' } | null>(null)
 
   const availSet = new Set(available)
-  const assignedIds = assignments.map((a) => a.teacher_id)
+  const assignedIds = assignments.map((a) => a.teacher_id).filter((x): x is string => !!x)
   // 〇を出した人（＋すでに割当済みの人）を公平性の順に並べる
   const primary = rankCandidates([...new Set([...available, ...assignedIds])], stats)
   const others = rankCandidates(
     teachers.filter((t) => t.active && !primary.includes(t.id)).map((t) => t.id),
     stats,
   )
-  const list = showAll ? [...primary, ...others] : primary
   const byId = new Map(teachers.map((t) => [t.id, t]))
+  const studentById = new Map(students.map((x) => [x.id, x]))
+  const usedTeachers = new Set(lessons.map((l) => l.teacher_id).filter((x): x is string => !!x))
 
-  const set = (id: string, patch: Partial<Row>) =>
-    setRows((r) => ({ ...r, [id]: { ...(r[id] ?? EMPTY), ...patch } }))
+  const update = (key: string, patch: Partial<Lesson>) => setLessons((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
+  const remove = (key: string) => setLessons((ls) => ls.filter((l) => l.key !== key))
+  const add = (patch: Partial<Lesson>, focus: 'students' | 'seat' | 'teacher') => {
+    const l = newLesson(patch)
+    setLessons((ls) => [...ls, l])
+    setFresh({ key: l.key, focus })
+  }
+
+  const label = (l: Lesson) => (l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.seat != null ? `座席${l.seat}` : '別の授業')
 
   async function save() {
     setBusy(true)
     try {
-      const items = Object.entries(rows)
-        .filter(([, r]) => r.on)
-        .map(([teacher_id, r]) => ({
-          teacher_id,
-          seat: r.seat,
-          student_ids: r.student_ids,
-          subjects: Object.fromEntries(r.student_ids.map((sid) => [sid, (r.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
-          note: r.note.trim(),
+      const items = lessons
+        .filter((l) => l.teacher_id || l.student_ids.length > 0)
+        .map((l) => ({
+          teacher_id: l.teacher_id,
+          seat: l.seat,
+          student_ids: l.student_ids,
+          subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
+          note: l.note.trim(),
         }))
       await api.saveSlot(date, period, items)
       toast('保存しました')
@@ -78,25 +93,29 @@ export function SlotModal(props: {
     }
   }
 
-  const count = Object.values(rows).filter((r) => r.on).length
-  const studentCount = Object.values(rows).filter((r) => r.on).reduce((n, r) => n + r.student_ids.length, 0)
-  /** その講師以外が担当している生徒（id → 講師名） */
-  const takenFor = (teacherId: string) => {
-    const m = new Map<string, string>()
-    for (const [tid, r] of Object.entries(rows)) {
-      if (tid === teacherId || !r.on) continue
-      for (const sid of r.student_ids) m.set(sid, byId.get(tid)?.name ?? '他の講師')
-    }
-    return m
-  }
+  const valid = lessons.filter((l) => l.teacher_id || l.student_ids.length > 0)
+  const teacherCount = valid.filter((l) => l.teacher_id).length
+  const studentCount = valid.reduce((n, l) => n + l.student_ids.length, 0)
+  const pending = lessons.length - valid.length
 
-  /** その講師以外が使っている座席（座席 → 講師名） */
-  const seatsTakenFor = (teacherId: string) => {
-    const m = new Map<number, string>()
-    for (const [tid, r] of Object.entries(rows)) if (tid !== teacherId && r.on && r.seat != null) m.set(r.seat, byId.get(tid)?.name ?? '他の講師')
+  /** ほかの授業に入っている生徒（id → どの授業か） */
+  const takenFor = (key: string) => {
+    const m = new Map<string, string>()
+    for (const l of lessons) if (l.key !== key) for (const sid of l.student_ids) m.set(sid, label(l))
     return m
   }
-  const studentById = new Map(students.map((x) => [x.id, x]))
+  /** ほかの授業が使っている座席 */
+  const seatsTakenFor = (key: string) => {
+    const m = new Map<number, string>()
+    for (const l of lessons) if (l.key !== key && l.seat != null) m.set(l.seat, label(l))
+    return m
+  }
+  const freeSeats = SEATS.filter((n) => !lessons.some((l) => l.seat === n))
+
+  const statLine = (id: string) => {
+    const s = stats.get(id)
+    return `最近4週 ${s ? `${s.assigned}コマ` : '—'}`
+  }
 
   return (
     <Modal
@@ -104,24 +123,61 @@ export function SlotModal(props: {
       onClose={onClose}
       footer={
         <>
-          <span className="muted grow">講師 {count}人／生徒 {studentCount}人</span>
+          <span className="muted grow">
+            授業 {valid.length}組（講師 {teacherCount}人／生徒 {studentCount}人）{pending > 0 && <span className="small">・空の授業{pending}組は保存されません</span>}
+          </span>
           <button className="btn" onClick={onClose}>キャンセル</button>
           <button className="btn primary" onClick={save} disabled={busy}>{busy ? '保存中…' : '保存'}</button>
         </>
       }
     >
-      <p className="hint" style={{ marginBottom: 8 }}>上にいるほど、最近の担当が少ない講師です。</p>
-      {primary.length === 0 && <p className="empty">この時限に〇を出した講師はいません。</p>}
+      <div className="add-row">
+        <span className="lbl">追加：</span>
+        <button type="button" className="btn small" onClick={() => add({}, 'students')}>＋ 生徒から</button>
+        <button type="button" className="btn small" disabled={freeSeats.length === 0} onClick={() => add({}, 'seat')}>＋ 座席から</button>
+        <button type="button" className="btn small" onClick={() => add({}, 'teacher')}>＋ 講師から</button>
+        <span className="hint">講師・座席・生徒はどの順番で決めてもOK。講師は「未定」のままでも保存できます。</span>
+      </div>
+
+      {lessons.length === 0 && <p className="empty">まだ授業がありません。上のボタンか、下の講師候補から追加してください。</p>}
+      <div className="lessons">
+        {lessons.map((l, i) => (
+          <LessonCard
+            key={l.key}
+            index={i + 1}
+            lesson={l}
+            open={fresh?.key === l.key ? fresh.focus : null}
+            teachers={teachers}
+            primary={primary}
+            others={others}
+            usedTeachers={usedTeachers}
+            availSet={availSet}
+            statLine={statLine}
+            students={students}
+            studentById={studentById}
+            seatsTaken={seatsTakenFor(l.key)}
+            studentsTaken={takenFor(l.key)}
+            teacherNote={l.teacher_id ? notes.get(l.teacher_id) : undefined}
+            onChange={(p) => update(l.key, p)}
+            onRemove={() => remove(l.key)}
+          />
+        ))}
+      </div>
+
+      <div className="cand-head">
+        <h3>講師候補</h3>
+        <span className="hint">上にいるほど、最近の担当が少ない講師です。押すと授業に追加します。</span>
+      </div>
+      {primary.length === 0 && <p className="muted small">この時限に〇を出した講師はいません。</p>}
       <div className="cand-list">
-        {list.map((id) => {
+        {(showAll ? [...primary, ...others] : primary).map((id) => {
           const t = byId.get(id)
           const s = stats.get(id)
-          const r = rows[id]
           if (!t) return null
+          const used = usedTeachers.has(id)
           return (
-            <div key={id} className={`cand-row${r?.on ? ' on' : ''}`}>
-              <label className="top">
-                <input type="checkbox" checked={!!r?.on} onChange={(e) => set(id, { on: e.target.checked })} />
+            <div key={id} className={`cand-row${used ? ' on' : ''}`}>
+              <div className="top">
                 <span className="name">{t.name}</span>
                 <span className="meta">
                   最近4週 {s ? `${s.assigned}コマ担当 / 〇${s.available}` : '—'}・最終 {s?.lastAssigned ? formatMD(s.lastAssigned) : 'なし'}
@@ -129,31 +185,16 @@ export function SlotModal(props: {
                 {!availSet.has(id) && <span className="flag">この時限は〇なし</span>}
                 {s && isNeglected(s, today) && <span className="flag">しばらく担当なし</span>}
                 {s && s.assigned === 0 && !isNeglected(s, today) && <span className="flag">最近4週 担当0</span>}
-              </label>
+                <span className="grow" />
+                {used ? (
+                  <span className="badge ok">授業に入っています</span>
+                ) : (
+                  <button type="button" className="btn small" onClick={() => add({ teacher_id: id }, 'students')}>
+                    ＋ 追加
+                  </button>
+                )}
+              </div>
               {notes.get(id) && <span className="tnote">講師より：{notes.get(id)}</span>}
-              {r?.on && (
-                <div className="fields">
-                  <SeatPicker value={r.seat} taken={seatsTakenFor(id)} onChange={(seat) => set(id, { seat })} />
-                  <StudentPicker students={students} selected={r.student_ids} taken={takenFor(id)} onChange={(ids) => set(id, { student_ids: ids })} />
-                  {r.student_ids.length > 0 && (
-                    <div className="subj-list">
-                      {r.student_ids
-                        .map((sid) => studentById.get(sid))
-                        .filter((x): x is Student => !!x)
-                        .sort(compareStudents)
-                        .map((st) => (
-                          <SubjectRow
-                            key={st.id}
-                            student={st}
-                            value={r.subjects[st.id] ?? ''}
-                            onChange={(v) => set(id, { subjects: { ...r.subjects, [st.id]: v } })}
-                          />
-                        ))}
-                    </div>
-                  )}
-                  <input type="text" placeholder="メモ（任意）" value={r.note} maxLength={200} onChange={(e) => set(id, { note: e.target.value })} />
-                </div>
-              )}
             </div>
           )
         })}
@@ -167,10 +208,84 @@ export function SlotModal(props: {
   )
 }
 
-/** 座席 1〜12。ほかの講師が使っている席は選べない。もう一度押すと外す */
-function SeatPicker({ value, taken, onChange }: { value: number | null; taken: Map<number, string>; onChange: (v: number | null) => void }) {
+/** 授業1組ぶん。座席・講師・生徒・科目・メモ */
+function LessonCard(props: {
+  index: number
+  lesson: Lesson
+  open: 'students' | 'seat' | 'teacher' | null
+  teachers: Teacher[]
+  primary: string[]
+  others: string[]
+  usedTeachers: Set<string>
+  availSet: Set<string>
+  statLine: (id: string) => string
+  students: Student[]
+  studentById: Map<string, Student>
+  seatsTaken: Map<number, string>
+  studentsTaken: Map<string, string>
+  teacherNote?: string
+  onChange: (p: Partial<Lesson>) => void
+  onRemove: () => void
+}) {
+  const { index, lesson: l, open, teachers, primary, others, usedTeachers, availSet, statLine, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const byId = new Map(teachers.map((t) => [t.id, t]))
+  const option = (id: string) => {
+    const t = byId.get(id)
+    if (!t) return null
+    const taken = usedTeachers.has(id) && id !== l.teacher_id
+    return (
+      <option key={id} value={id} disabled={taken}>
+        {t.name}（{statLine(id)}{availSet.has(id) ? '' : '・〇なし'}）{taken ? '…別の授業' : ''}
+      </option>
+    )
+  }
+  const empty = !l.teacher_id && l.student_ids.length === 0
+
   return (
-    <div className="seat-pick">
+    <div className={`lesson${empty ? ' empty' : ''}`}>
+      <div className="lesson-head">
+        <b>授業{index}</b>
+        <label className="teacher-pick">
+          <span className="lbl">講師</span>
+          <select
+            value={l.teacher_id ?? ''}
+            autoFocus={open === 'teacher'}
+            onChange={(e) => onChange({ teacher_id: e.target.value || null })}
+            className={l.teacher_id ? '' : 'tbd'}
+          >
+            <option value="">講師未定</option>
+            {primary.length > 0 && <optgroup label="〇を出した講師（最近の担当が少ない順）">{primary.map(option)}</optgroup>}
+            {others.length > 0 && <optgroup label="〇を出していない講師">{others.map(option)}</optgroup>}
+          </select>
+        </label>
+        <span className="grow" />
+        <button type="button" className="link small" onClick={onRemove}>この授業を消す</button>
+      </div>
+      {teacherNote && <span className="tnote">講師より：{teacherNote}</span>}
+      <div className="fields">
+        <SeatPicker value={l.seat} taken={seatsTaken} onChange={(seat) => onChange({ seat })} highlight={open === 'seat'} />
+        <StudentPicker students={students} selected={l.student_ids} taken={studentsTaken} onChange={(ids) => onChange({ student_ids: ids })} startOpen={open === 'students' || (open === null && l.student_ids.length === 0 && !!l.teacher_id)} />
+        {l.student_ids.length > 0 && (
+          <div className="subj-list">
+            {l.student_ids
+              .map((sid) => studentById.get(sid))
+              .filter((x): x is Student => !!x)
+              .sort(compareStudents)
+              .map((st) => (
+                <SubjectRow key={st.id} student={st} value={l.subjects[st.id] ?? ''} onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })} />
+              ))}
+          </div>
+        )}
+        <input type="text" placeholder="メモ（任意）" value={l.note} maxLength={200} onChange={(e) => onChange({ note: e.target.value })} />
+      </div>
+    </div>
+  )
+}
+
+/** 座席 1〜12。ほかの授業が使っている席は選べない。もう一度押すと外す */
+function SeatPicker({ value, taken, onChange, highlight }: { value: number | null; taken: Map<number, string>; onChange: (v: number | null) => void; highlight?: boolean }) {
+  return (
+    <div className={`seat-pick${highlight && value == null ? ' hl' : ''}`}>
       <span className="lbl">座席</span>
       <div className="seats">
         {SEATS.map((n) => {
@@ -181,7 +296,7 @@ function SeatPicker({ value, taken, onChange }: { value: number | null; taken: M
               type="button"
               className={`seat${value === n ? ' on' : ''}`}
               disabled={!!by}
-              title={by ? `${by} さんが使用中` : undefined}
+              title={by ? `${by} が使用中` : undefined}
               onClick={() => onChange(value === n ? null : n)}
             >
               {n}

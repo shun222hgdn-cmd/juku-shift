@@ -34,7 +34,8 @@ export interface Assignment {
   id: string
   slot_date: ISODate
   period: number
-  teacher_id: string
+  /** 担当講師。null＝講師未定（生徒や座席だけ先に決めてある） */
+  teacher_id: string | null
   /** その時限で座る席（1〜12）。未定は null */
   seat: number | null
   /** 担当する生徒（登録済みの生徒の id） */
@@ -97,7 +98,7 @@ export interface TeacherAuth {
 export type ChatAuth = TeacherAuth
 
 export interface SlotItem {
-  teacher_id: string
+  teacher_id: string | null
   seat: number | null
   student_ids: string[]
   subjects: Record<string, string>
