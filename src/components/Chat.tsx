@@ -144,14 +144,15 @@ export function ChatView({
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            // Enter で送信、Shift+Enter で改行。日本語の変換を確定する Enter では送らない
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
               e.preventDefault()
               send()
             }
           }}
           rows={Math.min(5, Math.max(1, text.split('\n').length))}
           maxLength={1000}
-          placeholder="メッセージを入力"
+          placeholder="メッセージを入力（Enterで送信）"
           aria-label="メッセージ"
         />
         <button className="btn primary" onClick={send} disabled={busy || !text.trim()}>
