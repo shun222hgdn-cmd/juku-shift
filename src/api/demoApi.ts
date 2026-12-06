@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v8'
+const KEY = 'juku-shift-demo-v10'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -96,7 +96,7 @@ function seed(): DB {
       for (const d of weekDates(ws)) {
         for (const p of PERIODS) {
           const evening = p.no >= 5
-          if (rand() < (evening ? 0.45 : 0.18)) db.availability.push({ teacher_id: t.id, slot_date: d, period: p.no })
+          if (rand() < (evening ? 0.6 : 0.25)) db.availability.push({ teacher_id: t.id, slot_date: d, period: p.no })
         }
       }
     }
@@ -107,9 +107,12 @@ function seed(): DB {
           if (p.no < 5 && dayOfWeek(d) !== 6) continue
           const avail = db.availability.filter((a) => a.slot_date === d && a.period === p.no).map((a) => a.teacher_id)
           const fav = avail.filter((id) => ['t1', 't2', 't3', 't4', 't5'].includes(id))
-          const pick = (w === 1 ? fav.slice(0, 1) : fav.slice(0, 2)).concat(fav.length === 0 && avail.length && rand() < 0.3 ? [avail[0]] : [])
+          const rest = avail.filter((id) => !fav.includes(id))
+          // 夕方は 6〜9 組、土曜の昼は 4〜6 組。よく入る5人から先に埋める（偏り）
+          const want = p.no >= 5 ? 6 + Math.floor(rand() * 4) : 4 + Math.floor(rand() * 3)
+          const pick = [...fav, ...rest].slice(0, w === 1 ? Math.ceil(want * 0.7) : want)
           const used = new Set<string>()
-          let seatNo = 1 + Math.floor(rand() * 6)
+          let seatNo = 1
           for (const id of pick) {
             const n = rand() < 0.6 ? 2 : 1
             const picked: Student[] = []
@@ -123,7 +126,7 @@ function seed(): DB {
             const subjects: Record<string, string> = {}
             for (const st of picked) if (rand() < 0.8) subjects[st.id] = (() => { const l = subjectsFor(st.grade); return l[Math.floor(rand() * l.length)] })()
             const seat = seatNo
-            seatNo += 1 + Math.floor(rand() * 3)
+            seatNo += pick.length <= 6 && rand() < 0.4 ? 2 : 1
             db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, seat: seat <= 12 ? seat : null, student_ids: picked.map((x) => x.id), subjects, students: formatStudents(picked, subjects), note: '', updated_at: new Date().toISOString() })
           }
         }
