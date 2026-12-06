@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { SCHOOL_NAME } from '../api'
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 function todayText() {
@@ -35,8 +34,7 @@ export function GateBrand() {
   return (
     <div className="gate-brand">
       <span className="gate-date">{todayText()}</span>
-      <h1>{SCHOOL_NAME}</h1>
-      <span className="gate-app">シフト</span>
+      <h1>シフト</h1>
     </div>
   )
 }

@@ -30,7 +30,6 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_SCHOOL_NAME: ${{ vars.VITE_SCHOOL_NAME }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -1,7 +1,6 @@
 import { forwardRef } from 'react'
 import type { Assignment, Teacher } from '../api/types'
 import { DAY_LABELS, PERIODS, formatMD, weekDates, weekLabel, type ISODate } from '../lib/dates'
-import { SCHOOL_NAME } from '../api'
 import { teacherName } from '../lib/teacherName'
 
 interface Props {
@@ -28,7 +27,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(function Schedule
   return (
     <div className="print-area" ref={ref}>
       <div className="sched-title">
-        <h3>{SCHOOL_NAME}　シフト表　{weekLabel(weekStart)}</h3>
+        <h3>シフト表　{weekLabel(weekStart)}</h3>
         <span className="muted small">{subtitle}</span>
       </div>
       <table className="sched">

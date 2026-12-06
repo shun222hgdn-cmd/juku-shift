@@ -1,6 +1,5 @@
 import { forwardRef } from 'react'
 import type { Assignment, Teacher } from '../api/types'
-import { SCHOOL_NAME } from '../api'
 import { PERIODS, type ISODate } from '../lib/dates'
 
 
@@ -83,7 +82,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
   return (
     <div className="seatpage" ref={ref} style={{ width: PAGE_W, height: PAGE_H, ['--row' as string]: `${row}px`, ['--fs' as string]: `${font}px` }}>
       <div className="sp-title">
-        {SCHOOL_NAME} 座席表　{dateTitle(date)}
+        座席表　{dateTitle(date)}
       </div>
       <div className="sp-body" style={{ top: TOP }}>
         {blocks.map(({ p, rows }) => (

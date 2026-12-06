@@ -85,7 +85,7 @@ npm run dev
 1. GitHub にリポジトリを作って push（リポジトリ名を変える場合も自動で追従します）。
 2. リポジトリの **Settings → Pages → Source** を「GitHub Actions」に。
 3. **Settings → Secrets and variables → Actions → Variables** に以下を登録：
-   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`（publishable key）, `VITE_SCHOOL_NAME`
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`（publishable key）
    （publishable / anon key は公開前提のキーです。secret / service_role キーは絶対に入れない）
 4. main に push すると、テスト → ビルド → 公開 が自動で走ります。
 

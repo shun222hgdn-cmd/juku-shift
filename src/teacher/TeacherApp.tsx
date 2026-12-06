@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { api, SCHOOL_NAME, type Teacher } from '../api'
+import { api, type Teacher } from '../api'
 import { local } from '../lib/storage'
 import { ErrorBox, Loading, Tabs, useDialog, useLoad, useToast } from '../components/ui'
 import { usePolling } from '../components/Chat'
@@ -100,8 +100,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   const header = (me?: Teacher) => (
     <header className="app-header">
       <div className="brand">
-        <b>{SCHOOL_NAME}</b>
-        <span>シフト</span>
+        <b>シフト</b>
       </div>
       <div className="spacer" />
       {me && (

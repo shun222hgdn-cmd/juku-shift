@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { usePolling } from '../components/Chat'
 import { AdminChat } from './AdminChat'
-import { api, SCHOOL_NAME } from '../api'
+import { api } from '../api'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
 import { addDays, todayJST, weekLabel, weekStartOf, type ISODate } from '../lib/dates'
 import { ShiftBoard } from './ShiftBoard'
@@ -39,7 +39,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const header = (
     <header className="app-header">
       <div className="brand">
-        <b>{SCHOOL_NAME}</b>
+        <b>シフト</b>
         <span>運営</span>
       </div>
       <div className="spacer" />

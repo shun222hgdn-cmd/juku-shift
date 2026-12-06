@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, SCHOOL_NAME } from '../api'
+import { api } from '../api'
 import { DEMO_ADMIN_PASSWORD } from '../api/demoApi'
 import { errorMessage } from './ui'
 import { Gate } from './Gate'
@@ -32,7 +32,6 @@ export function Login({ onLogin, onCancel }: { onLogin: () => void; onCancel: ()
     <Gate back={onCancel} step="運営">
       <div className="gate-head">
         <h1>運営ログイン</h1>
-        <span>{SCHOOL_NAME}</span>
       </div>
       <form className="login-form" onSubmit={submit}>
         <label className="g-field">
