@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v11'
+const KEY = 'juku-shift-demo-v12'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -141,7 +141,7 @@ function seed(): DB {
           }
         }
       }
-      if (w <= 0) db.published.push({ week_start: ws, published_at: new Date().toISOString() })
+      if (w <= 1) db.published.push({ week_start: ws, published_at: new Date().toISOString() })
     }
   }
   addShowcase(db, thisWeek)
@@ -173,16 +173,18 @@ function addShowcase(db: DB, thisWeek: string) {
     student_ids: [], subjects: {}, guests: [{ name: '見学 太一', grade: null, subject: '英' }], students: '見学 太一(—/英)', note: '', updated_at: new Date().toISOString(),
   })
 
-  // 来週の水曜7限：講師が急に入れなくなった授業 → 募集中（2人が手を挙げている）
+  // 来週の水曜7限：担当の講師が自分で出した募集（2人が手を挙げている）
   const wed = addDays(next, 2)
   const target = used(wed, 7).find((a) => a.teacher_id && a.student_ids.length > 0)
   if (target) {
+    const by = target.teacher_id
     target.teacher_id = null
     db.recruits.push({
       id: uid(), slot_date: wed, period: 7, student_ids: target.student_ids, subjects: target.subjects, students: target.students, seat: target.seat,
-      note: '担当の講師が体調不良のため', status: 'open', chosen_teacher: null, created_at: iso(3 * 3600000),
+      requested_by: by,
+      note: '大学の試験と重なってしまいました', status: 'open', chosen_teacher: null, created_at: iso(3 * 3600000),
       applicants: db.teachers
-        .filter((t) => t.active && !used(wed, 7).some((a) => a.teacher_id === t.id))
+        .filter((t) => t.active && t.id !== by && !used(wed, 7).some((a) => a.teacher_id === t.id))
         .slice(2, 4)
         .map((t, i) => ({ teacher_id: t.id, at: iso((i ? 40 : 120) * 60000) })),
     })
@@ -564,16 +566,45 @@ export function createDemoApi(): Api {
       const me = who(auth)
       const today = todayJST()
       return db.recruits
-        .filter((r) => (r.status === 'open' && r.slot_date >= today) || (r.status !== 'open' && r.applicants.some((a) => a.teacher_id === me)))
-        .map((r) => ({ id: r.id, slot_date: r.slot_date, period: r.period, students: r.students, seat: r.seat, note: r.note, status: r.status, created_at: r.created_at, applied: r.applicants.some((a) => a.teacher_id === me), chosen_me: r.chosen_teacher === me }))
+        .filter((r) => (r.status === 'open' && r.slot_date >= today) || (r.status !== 'open' && (r.requested_by === me || r.applicants.some((a) => a.teacher_id === me))))
+        .map((r) => ({ id: r.id, slot_date: r.slot_date, period: r.period, students: r.students, seat: r.seat, note: r.note, status: r.status, created_at: r.created_at, applied: r.applicants.some((a) => a.teacher_id === me), chosen_me: r.chosen_teacher === me, mine: r.requested_by === me }))
         .sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
     },
     async recruitApply(auth, id, ok) {
       const me = who(auth)
       const r = db.recruits.find((x) => x.id === id)
       if (!r || r.status !== 'open') throw new Error('この募集はもう締め切られました')
+      if (r.requested_by === me) throw new Error('自分が出した募集です')
       r.applicants = r.applicants.filter((a) => a.teacher_id !== me)
       if (ok) r.applicants.push({ teacher_id: me, at: new Date().toISOString() })
+      await commit()
+    },
+    async recruitRequest(auth, assignmentId, note) {
+      const me = who(auth)
+      const a = db.assignments.find((x) => x.id === assignmentId)
+      if (!a || a.teacher_id !== me) throw new Error('あなたの授業ではありません')
+      if (a.slot_date < todayJST()) throw new Error('終わった授業です')
+      if (!db.published.some((p) => p.week_start === weekStartOf(a.slot_date))) throw new Error('まだ公開されていない週です')
+      if (a.student_ids.length === 0) throw new Error('生徒が入っていない授業は運営に連絡してください')
+      if (db.recruits.some((r) => r.status === 'open' && r.slot_date === a.slot_date && r.period === a.period && r.student_ids.some((id) => a.student_ids.includes(id)))) throw new Error('この授業はすでに募集中です')
+      a.teacher_id = null
+      a.teacher_name = ''
+      db.recruits.push({ id: uid(), slot_date: a.slot_date, period: a.period, student_ids: a.student_ids, subjects: a.subjects, students: a.students, seat: a.seat, note: note.trim().slice(0, 200), status: 'open', chosen_teacher: null, created_at: new Date().toISOString(), applicants: [], requested_by: me })
+      await commit()
+    },
+    async recruitWithdraw(auth, id) {
+      const me = who(auth)
+      const r = db.recruits.find((x) => x.id === id)
+      if (!r || r.requested_by !== me) throw new Error('あなたが出した募集ではありません')
+      if (r.status !== 'open') throw new Error('この募集はもう閉じています')
+      if (!db.assignments.some((a) => a.slot_date === r.slot_date && a.period === r.period && a.teacher_id === me)) {
+        const a = db.assignments.find((x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)))
+        if (a) {
+          a.teacher_id = me
+          a.teacher_name = ''
+        }
+      }
+      r.status = 'cancelled'
       await commit()
     },
     async chatUnread(auth) {

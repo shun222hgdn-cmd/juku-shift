@@ -306,6 +306,14 @@ export function createSupabaseApi(url: string, key: string): Api {
       const { error } = await sb.rpc('recruit_apply', { p_token: needToken(auth), p_id: id, p_ok: ok })
       fail(error)
     },
+    async recruitRequest(auth, assignmentId, note) {
+      const { error } = await sb.rpc('recruit_request', { p_token: needToken(auth), p_assignment: assignmentId, p_note: note })
+      fail(error)
+    },
+    async recruitWithdraw(auth, id) {
+      const { error } = await sb.rpc('recruit_withdraw', { p_token: needToken(auth), p_id: id })
+      fail(error)
+    },
 
     async chatUnread(auth) {
       if (!auth.token) return 0

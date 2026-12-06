@@ -93,6 +93,7 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
                 {r.seat != null && <span className="seatno">{r.seat}</span>}
                 <span className="rc-st">{r.students}</span>
               </div>
+              {r.requested_by && <p className="rc-by">{names.get(r.requested_by) ?? '（削除済み）'}が出した募集</p>}
               {r.note && <p className="rc-note">{r.note}</p>}
               <div className="rc-apps">
                 {(r.applicants ?? []).length === 0 ? (

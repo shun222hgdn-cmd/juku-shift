@@ -89,7 +89,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           return
         }
         const a = { teacherId: session.teacherId, token: session.token }
-        api.recruitList(a).then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied).length)).catch(() => {})
+        api.recruitList(a).then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied && !r.mine).length)).catch(() => {})
         return api.chatUnread(a).then(setUnread)
       })
       .catch(() => {})
@@ -203,7 +203,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       />
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
-        {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} />}
+        {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} auth={auth} onChange={check} />}
         {tab === 'recruit' && <TeacherRecruits auth={auth} onChange={check} />}
         {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
         {tab === 'feedback' && <FeedbackBox />}

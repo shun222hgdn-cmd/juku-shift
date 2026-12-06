@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Assignment, type Teacher } from '../api'
-import { ErrorBox, Loading, useLoad, useScrollToActive } from '../components/ui'
+import { api, type Assignment, type Recruit, type Teacher, type TeacherAuth } from '../api'
+import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useScrollToActive, useToast } from '../components/ui'
+import { recruitWhen } from '../admin/RecruitAdmin'
 import { DAY_LABELS, PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekStartOf, type ISODate } from '../lib/dates'
 import { teacherName } from '../lib/teacherName'
 
-export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Teacher[] }) {
+export function PublishedSchedule({ me, teachers, auth, onChange }: { me: Teacher; teachers: Teacher[]; auth: TeacherAuth; onChange: () => void }) {
   const pubs = useLoad(() => api.listPublished(), [])
+  const toast = useToast()
+  const dialog = useDialog()
+  const [busy, setBusy] = useState(false)
   const [sel, setSel] = useState<ISODate | null>(null)
 
   // 既定は「今週」。今週が未公開なら、今週以降で一番近い公開週
@@ -22,6 +26,43 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
     if (!sel) return null
     return api.getAssignments(sel, addDays(sel, 5))
   }, [sel])
+  const recruits = useLoad(() => api.recruitList(auth), [auth.token])
+
+  async function act(fn: () => Promise<unknown>, msg: string) {
+    setBusy(true)
+    try {
+      await fn()
+      toast(msg)
+    } catch (e) {
+      toast(errorMessage(e), true)
+    } finally {
+      setBusy(false)
+      week.reload()
+      recruits.reload()
+      onChange()
+    }
+  }
+
+  async function ask(a: Assignment) {
+    let note = ''
+    const ok = await dialog.confirm(
+      <>
+        <p>
+          {recruitWhen(a)} の授業の代わりを探しますか？
+          <br />
+          ほかの講師に急募が出て、運営が代わりを決めます。
+        </p>
+        <input type="text" maxLength={200} placeholder="理由（任意）" aria-label="理由" onChange={(e) => (note = e.target.value)} />
+      </>,
+      { ok: '代わりを探す' },
+    )
+    if (ok) act(() => api.recruitRequest(auth, a.id, note), '急募を出しました')
+  }
+
+  async function withdraw(r: Recruit) {
+    const ok = await dialog.confirm(`${recruitWhen(r)} の急募を取り下げますか？\n授業はあなたの担当に戻ります。`, { ok: '取り下げる' })
+    if (ok) act(() => api.recruitWithdraw(auth, r.id), '取り下げました')
+  }
 
   if (pubs.error) return <ErrorBox message={pubs.error} onRetry={pubs.reload} />
   if (!pubs.data) return <Loading />
@@ -51,7 +92,17 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
               あなたの担当 <b>{mine.length}</b>コマ
             </span>
           </div>
-          <DaySlider key={sel} weekStart={sel} assignments={assignments} teachers={teachers} meId={me.id} />
+          <DaySlider
+            key={sel}
+            weekStart={sel}
+            assignments={assignments}
+            teachers={teachers}
+            meId={me.id}
+            asked={(recruits.data ?? []).filter((r) => r.mine && r.status === 'open')}
+            busy={busy}
+            onAsk={ask}
+            onWithdraw={withdraw}
+          />
         </>
       )}
       {week.loading && !week.data && <Loading />}
@@ -61,7 +112,26 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
 }
 
 /** 1日1ページ。横にスライド（スワイプ）して1週間を見る */
-function DaySlider({ weekStart, assignments, teachers, meId }: { weekStart: ISODate; assignments: Assignment[]; teachers: Teacher[]; meId: string }) {
+function DaySlider({
+  weekStart,
+  assignments,
+  teachers,
+  meId,
+  asked,
+  busy,
+  onAsk,
+  onWithdraw,
+}: {
+  weekStart: ISODate
+  assignments: Assignment[]
+  teachers: Teacher[]
+  meId: string
+  /** 自分が出して募集中の急募 */
+  asked: Recruit[]
+  busy: boolean
+  onAsk: (a: Assignment) => void
+  onWithdraw: (r: Recruit) => void
+}) {
   const days = weekDates(weekStart)
   const today = todayJST()
   const first = Math.max(0, days.indexOf(today))
@@ -125,16 +195,34 @@ function DaySlider({ weekStart, assignments, teachers, meId }: { weekStart: ISOD
                         <span>{p.start}〜{p.end}</span>
                       </div>
                       <ul>
-                        {rows.map((a) => (
-                          <li key={a.id} className={a.teacher_id === meId ? 'me' : ''}>
-                            <span className="seat">{a.seat ?? '—'}</span>
-                            <span className="who">{teacherName(a, names) ?? '講師未定'}</span>
-                            <span className="st">
-                              {a.students || '—'}
-                              {a.note && <span className="muted">（{a.note}）</span>}
-                            </span>
-                          </li>
-                        ))}
+                        {rows.map((a) => {
+                          const mine = a.teacher_id === meId
+                          const req = !a.teacher_id ? asked.find((r) => r.slot_date === a.slot_date && r.period === a.period && r.students === a.students) : undefined
+                          return (
+                            <li key={a.id} className={mine ? 'me' : req ? 'asked' : ''}>
+                              <span className="seat">{a.seat ?? '—'}</span>
+                              <span className="who">{req ? '代わりを募集中' : (teacherName(a, names) ?? '講師未定')}</span>
+                              <span className="st">
+                                {a.students || '—'}
+                                {a.note && <span className="muted">（{a.note}）</span>}
+                              </span>
+                              {mine && d >= today && a.student_ids.length > 0 && (
+                                <span className="ds-act">
+                                  <button className="link small" disabled={busy} onClick={() => onAsk(a)}>
+                                    代わりを探す
+                                  </button>
+                                </span>
+                              )}
+                              {req && (
+                                <span className="ds-act">
+                                  <button className="link small" disabled={busy} onClick={() => onWithdraw(req)}>
+                                    取り下げる
+                                  </button>
+                                </span>
+                              )}
+                            </li>
+                          )
+                        })}
                       </ul>
                     </div>
                   )

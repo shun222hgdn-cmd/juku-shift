@@ -619,6 +619,11 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .ds-period li.me { background: var(--ink); color: #fff; }
 .ds-period li.me .seat { border-color: #fff; }
 .ds-period li.me .st { color: #ddd; }
+.ds-period li .ds-act { grid-column: 2 / -1; text-align: right; margin-top: -2px; }
+.ds-period li.me .ds-act .link { color: #fff; }
+.ds-period li.asked { outline: 1px dashed var(--red); outline-offset: -1px; }
+.ds-period li.asked .who { color: var(--red); }
+.modal input[type=text] { width: 100%; margin-top: 10px; }
 
 /* ---------- 急募 ---------- */
 .rc-list { display: grid; gap: 10px; }
@@ -633,6 +638,7 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .rc-app .grow, .rc-foot .grow { flex: 1; }
 .rc-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rc-ok { color: var(--green); font-size: .86rem; font-weight: 700; }
+.rc-by { margin: 2px 0 0; font-size: .82rem; font-weight: 700; }
 .rc-won { color: var(--green); font-weight: 700; margin: 0; }
 .rc-tag { font-size: .78rem; color: var(--red); font-weight: 700; border: 1px solid var(--red); border-radius: 3px; padding: 1px 6px; }
 .rc-new { display: grid; gap: 6px; border: 1px solid var(--red); border-radius: var(--r); padding: 8px 10px; background: #fff8f6; }

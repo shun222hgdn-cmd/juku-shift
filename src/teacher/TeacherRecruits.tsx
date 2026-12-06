@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { api, type Recruit, type TeacherAuth } from '../api'
 import { usePolling } from '../components/Chat'
-import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
+import { ErrorBox, Loading, errorMessage, useDialog, useToast } from '../components/ui'
 import { recruitWhen } from '../admin/RecruitAdmin'
 
 /** 講師：急募の一覧。「入れます」を押すと運営に伝わる */
 export function TeacherRecruits({ auth, onChange }: { auth: TeacherAuth; onChange: () => void }) {
   const toast = useToast()
+  const dialog = useDialog()
   const [list, setList] = useState<Recruit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -36,6 +37,23 @@ export function TeacherRecruits({ auth, onChange }: { auth: TeacherAuth; onChang
     }
   }
 
+  async function withdraw(r: Recruit) {
+    if (!(await dialog.confirm(`${recruitWhen(r)} の急募を取り下げますか？
+授業はあなたの担当に戻ります。`, { ok: '取り下げる' }))) return
+    setBusy(r.id)
+    try {
+      await api.recruitWithdraw(auth, r.id)
+      toast('取り下げました')
+      await load()
+      onChange()
+    } catch (e) {
+      toast(errorMessage(e), true)
+      load()
+    } finally {
+      setBusy(null)
+    }
+  }
+
   if (error && !list) return <ErrorBox message={error} onRetry={load} />
   if (!list) return <Loading />
 
@@ -51,10 +69,21 @@ export function TeacherRecruits({ auth, onChange }: { auth: TeacherAuth; onChang
             <div className="rc-head">
               <b>{recruitWhen(r)}</b>
               {r.seat != null && <span className="seatno">{r.seat}</span>}
+              {r.mine && <span className="rc-tag">あなたの授業</span>}
             </div>
             <div className="rc-st">{r.students}</div>
             {r.note && <p className="rc-note">{r.note}</p>}
-            {r.status === 'open' ? (
+            {r.mine ? (
+              r.status === 'open' ? (
+                <div className="rc-foot">
+                  <span className="muted small">運営が代わりを決めるまでお待ちください</span>
+                  <span className="grow" />
+                  <button className="link small" disabled={busy === r.id} onClick={() => withdraw(r)}>取り下げる</button>
+                </div>
+              ) : (
+                <p className="muted small">{r.status === 'filled' ? '代わりの講師が決まりました' : '取り下げました'}</p>
+              )
+            ) : r.status === 'open' ? (
               r.applied ? (
                 <div className="rc-foot">
                   <span className="rc-ok">「入れます」と伝えました。運営が決めるまでお待ちください</span>

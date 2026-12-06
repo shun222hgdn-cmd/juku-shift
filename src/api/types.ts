@@ -122,6 +122,10 @@ export interface Recruit {
   applied?: boolean
   /** 講師：自分に決まったか */
   chosen_me?: boolean
+  /** 運営：募集を出した講師（運営が出したものは null） */
+  requested_by?: string | null
+  /** 講師：自分が出した募集か */
+  mine?: boolean
 }
 
 /** 講師の本人確認。パスワードを入れたときにもらう「この端末用の token」 */
@@ -227,6 +231,10 @@ export interface Api {
   /** 講師：募集中のもの＋自分が手を挙げて閉じたもの */
   recruitList(auth: TeacherAuth): Promise<Recruit[]>
   recruitApply(auth: TeacherAuth, id: string, ok: boolean): Promise<void>
+  /** 講師：自分の授業の代わりを募集する（自分は外れる） */
+  recruitRequest(auth: TeacherAuth, assignmentId: string, note: string): Promise<void>
+  /** 講師：自分が出した募集を取り下げる（授業は自分に戻る） */
+  recruitWithdraw(auth: TeacherAuth, id: string): Promise<void>
 
   // ---- チャット ----
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
