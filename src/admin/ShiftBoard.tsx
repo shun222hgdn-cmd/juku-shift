@@ -184,7 +184,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
         <span className="k-as">黒線＝割当済み</span>
         <span>灰色＝〇を出した講師（上から優先順）</span>
         <span className="k-fresh">最近担当が少ない講師</span>
-        <span>曜日を押すと、その日を1日ずつ組む画面で開きます</span>
       </div>
       </>
       )}

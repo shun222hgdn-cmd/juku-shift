@@ -485,25 +485,34 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .check { display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
 .check input { width: auto; margin: 0; }
 
-/* ---------- コマ編集：授業（講師・座席・生徒のどこからでも） ---------- */
-.add-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ink); margin-bottom: 12px; }
-.add-row .lbl { font-size: .82rem; font-weight: 700; }
-.add-row .hint { flex-basis: 100%; }
+/* ---------- コマ編集：授業 ---------- */
 .lessons { display: grid; gap: 10px; }
-.lesson { border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 8px; background: var(--paper); }
-.lesson.empty { border-left-color: var(--rule); background: #fbfbf8; }
-.lesson-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lesson-head > b { font-size: .86rem; }
-.teacher-pick { display: flex; align-items: center; gap: 8px; }
-.teacher-pick .lbl { font-size: .78rem; color: var(--muted); }
-.teacher-pick select { width: auto; max-width: 100%; font-weight: 700; padding: 5px 8px; }
-.teacher-pick select.tbd { font-weight: 400; color: var(--red); }
-.lesson .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.lesson .tnote { font-size: .8rem; color: var(--ink-2); }
-.seat-pick.hl .seats { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
-.cand-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 22px 0 8px; }
-.cand-row .top { cursor: default; }
-.cand-row .grow { flex: 1; }
+.lesson { border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: var(--r); padding: 10px; display: grid; gap: 8px; background: var(--paper); }
+.lesson-top { display: flex; align-items: center; gap: 6px; }
+.lesson-top select { width: auto; padding: 6px 8px; font-size: .92rem; }
+.lesson-top .sel-teacher { font-weight: 700; min-width: 9.5em; }
+.lesson-top select.tbd { color: var(--muted); font-weight: 400; }
+.lesson-top .x, .stu button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; }
+.lesson-top .x:hover, .stu button:hover { color: var(--red); }
+.lesson .tnote { font-size: .78rem; color: var(--ink-2); }
+.stu-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.stu { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); border-radius: var(--r); padding: 2px 2px 2px 8px; font-size: .88rem; }
+.stu small { font-size: .72rem; color: var(--muted); }
+.stu input { width: 4.6em !important; padding: 2px 4px !important; font-size: .8rem !important; height: 24px; }
+.stu button { font-size: .95rem; padding: 2px 4px; }
+.stu-add { border: 1px dashed var(--rule); background: none; border-radius: var(--r); padding: 4px 10px; cursor: pointer; font-size: .86rem; color: var(--ink-2); }
+.stu-add:hover, .stu-add.on { border-color: var(--ink); color: var(--ink); }
+.lesson .memo { padding: 5px 8px; font-size: .84rem; border-color: transparent; background: var(--shade); }
+.lesson .memo:focus { border-color: var(--ink); background: #fff; }
+.add-lesson { border: 1px dashed var(--rule); background: none; border-radius: var(--r); padding: 10px; cursor: pointer; color: var(--ink-2); font-size: .9rem; }
+.add-lesson:hover { border-color: var(--ink); color: var(--ink); }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.quick .lbl { font-size: .78rem; color: var(--muted); margin-right: 2px; }
+.q-chip { border: 1px solid var(--rule); background: var(--paper); border-radius: var(--r); padding: 4px 10px; cursor: pointer; font-size: .86rem; display: inline-flex; align-items: center; gap: 5px; position: relative; }
+.q-chip:hover { border-color: var(--ink); }
+.q-chip small { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.q-chip.fresh { padding-left: 18px; }
+.q-chip.fresh::before { content: ''; position: absolute; left: 8px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
 .slot .tbd, .sched .tbd { color: var(--red); font-weight: 400; }
 
 /* ---------- シフト作成：1日ずつ組む ---------- */

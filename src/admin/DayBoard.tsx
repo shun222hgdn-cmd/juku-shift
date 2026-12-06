@@ -88,7 +88,7 @@ export function DayBoard({
       </div>
 
       <section className="day-sec">
-        <h3>座席表 <span className="hint">空いている席を押すと、その席に授業を入れられます</span></h3>
+        <h3>座席</h3>
         <div className="board-wrap">
           <table className="board day-grid">
             <thead>
@@ -141,7 +141,7 @@ export function DayBoard({
       </section>
 
       <section className="day-sec">
-        <h3>講師ごとの1日 <span className="hint">〇を押すと、その時限にその講師で授業を入れられます（上ほど最近の担当が少ない講師）</span></h3>
+        <h3>講師</h3>
         {rows.length === 0 ? (
           <p className="muted small">この日に〇を出した講師はいません。</p>
         ) : (
@@ -201,11 +201,6 @@ export function DayBoard({
           </div>
         )}
       </section>
-      <div className="legend">
-        <span className="k-as">黒＝入っている時限</span>
-        <span>〇＝希望を出していてまだ空いている時限</span>
-        <span className="k-fresh">最近担当が少ない講師</span>
-      </div>
     </>
   )
 }
