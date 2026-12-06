@@ -64,7 +64,7 @@ ul, ol { margin: 0; padding: 0; }
 /* 講師：スマホでは画面下のタブ */
 .tnav-icon { width: 20px; height: 20px; display: none; }
 @media (max-width: 719px) {
-  :root { --tnav-pad: max(16px, calc(env(safe-area-inset-bottom) + 4px)); }
+  :root { --tnav-pad: max(6px, calc(env(safe-area-inset-bottom) - 8px)); }
   .tabs.tnav {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40;
     border-top: 1px solid var(--rule); border-bottom: 0; padding: 0 0 var(--tnav-pad);
