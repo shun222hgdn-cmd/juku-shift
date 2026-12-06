@@ -372,8 +372,9 @@ table.list tr.dim td { color: var(--muted); }
 @media (max-width: 520px) {
   main { padding: 12px 12px 28px; gap: 12px; }
   .card { padding: 14px; }
-  .avail-grid th.ph { width: 42px; }
-  .avail-grid th.ph .t { display: none; }
+  .avail-grid th.ph { width: 46px; }
+  .avail-grid th.ph button { padding-left: 2px; }
+  .avail-grid th.ph .t { font-size: .6rem; letter-spacing: -.02em; white-space: nowrap; }
   .cell-btn { height: 42px; }
   .cell-btn .o { width: 22px; height: 22px; }
   .cand-row .fields, .cand-row .tnote { padding-left: 0; }
