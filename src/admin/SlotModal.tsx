@@ -65,10 +65,6 @@ export function SlotModal(props: {
   const availSet = new Set(available)
   const assignedIds = assignments.map((a) => a.teacher_id).filter((x): x is string => !!x)
   const primary = rankCandidates([...new Set([...available, ...assignedIds])], stats)
-  const others = rankCandidates(
-    teachers.filter((t) => t.active && !primary.includes(t.id)).map((t) => t.id),
-    stats,
-  )
   const byId = new Map(teachers.map((t) => [t.id, t]))
   const studentById = new Map(students.map((x) => [x.id, x]))
   const usedTeachers = new Set(lessons.map((l) => l.teacher_id).filter((x): x is string => !!x))
@@ -138,10 +134,8 @@ export function SlotModal(props: {
             lesson={l}
             target={init.target === l.key}
             primary={primary}
-            others={others}
             byId={byId}
             usedTeachers={usedTeachers}
-            availSet={availSet}
             students={students}
             studentById={studentById}
             seatsTaken={seatsTakenFor(l.key)}
@@ -180,10 +174,8 @@ function LessonRow(props: {
   lesson: Lesson
   target: boolean
   primary: string[]
-  others: string[]
   byId: Map<string, Teacher>
   usedTeachers: Set<string>
-  availSet: Set<string>
   students: Student[]
   studentById: Map<string, Student>
   seatsTaken: Map<number, string>
@@ -192,7 +184,7 @@ function LessonRow(props: {
   onChange: (p: Partial<Lesson>) => void
   onRemove: () => void
 }) {
-  const { lesson: l, target, primary, others, byId, usedTeachers, availSet, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -206,7 +198,6 @@ function LessonRow(props: {
     return (
       <option key={id} value={id} disabled={taken}>
         {t.name}
-        {availSet.has(id) ? '' : '（〇なし）'}
       </option>
     )
   }
@@ -224,8 +215,7 @@ function LessonRow(props: {
       <div className="lesson-top">
         <select value={l.teacher_id ?? ''} onChange={(e) => onChange({ teacher_id: e.target.value || null })} className={`sel-teacher${l.teacher_id ? '' : ' tbd'}`} aria-label="講師">
           <option value="">講師未定</option>
-          {primary.length > 0 && <optgroup label="〇あり">{primary.map(option)}</optgroup>}
-          {others.length > 0 && <optgroup label="〇なし">{others.map(option)}</optgroup>}
+          {primary.map(option)}
         </select>
         <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`sel-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
           <option value="">席 —</option>
