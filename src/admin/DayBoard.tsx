@@ -64,7 +64,7 @@ export function DayBoard({
         {days.map((d, i) => {
           const n = assignments.filter((a) => a.slot_date === d).length
           return (
-            <button key={d} role="tab" aria-selected={d === day} className={d === day ? 'on' : ''} onClick={() => onDay(d)}>
+            <button key={d} role="tab" aria-selected={d === day} className={`${d === day ? 'on' : ''}${d === today ? ' today' : ''}`} onClick={() => onDay(d)}>
               <b>
                 {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
               </b>

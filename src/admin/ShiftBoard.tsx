@@ -3,7 +3,7 @@ import { api, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
 import { computeStats } from '../lib/fairness'
-import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
+import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
 import { teacherName } from '../lib/teacherName'
@@ -43,6 +43,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   if (!data) return null
 
   const days = weekDates(weekStart)
+  const today = todayJST()
   const names = new Map(teachers.map((t) => [t.id, t.name]))
   const weekAvail = data.avail.filter((a) => a.slot_date >= weekStart)
   const weekAssign = data.assignments.filter((a) => a.slot_date >= weekStart)
@@ -139,7 +140,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
             <tr>
               <th className="ph" />
               {days.map((d, i) => (
-                <th key={d}>
+                <th key={d} className={d === today ? 'today' : undefined}>
                   <button className="day-link" onClick={() => { setDayIdx(i); setMode('day') }}>
                     {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
                   </button>

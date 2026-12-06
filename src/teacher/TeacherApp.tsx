@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { api, SCHOOL_NAME, type Teacher } from '../api'
 import { local } from '../lib/storage'
-import { ErrorBox, Loading, Tabs, useLoad, useToast } from '../components/ui'
+import { ErrorBox, Loading, Tabs, useDialog, useLoad, useToast } from '../components/ui'
 import { usePolling } from '../components/Chat'
 import { TeacherChat } from './TeacherChat'
 import { PasswordGate } from './PasswordGate'
@@ -46,6 +46,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<Tab>('submit')
   const [q, setQ] = useState('')
   const toast = useToast()
+  const dialog = useDialog()
   const [unread, setUnread] = useState(0)
   /** まだ答えていない急募の数 */
   const [openRecruits, setOpenRecruits] = useState(0)
@@ -104,8 +105,13 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       </div>
       <div className="spacer" />
       {me && (
-        <button className="hbtn me" onClick={() => choose(null)} title="名前を選び直す（この端末からログアウト）">
-          {me.name}
+        <button
+          className="hbtn me"
+          onClick={async () => (await dialog.confirm(`${me.name} さん、この端末からログアウトしますか？\n次に開くときはパスワードが必要です。`, { ok: 'ログアウト' })) && choose(null)}
+          title="名前を選び直す（この端末からログアウト）"
+        >
+          <Avatar name={me.name} />
+          <span>{me.name}</span>
         </button>
       )}
     </header>

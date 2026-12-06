@@ -747,3 +747,68 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
 @media (prefers-reduced-motion: reduce) {
   .gate-brand, .role, .gate-head, .name-card, .pw { animation: none; }
 }
+
+/* =====================================================================
+   仕上げ（動き・目印・見出しの固定）。紙の勤務表の雰囲気はそのまま
+   ===================================================================== */
+
+/* 押したときの手応え */
+.btn, .wk, .day-tabs button, .cell-btn, .tabs button, .role, .name-card, .slot, .q-chip, .stu-add, .add-lesson { -webkit-tap-highlight-color: transparent; }
+.btn { transition: border-color .12s, background-color .12s, transform .06s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.wk, .day-tabs button { transition: background-color .12s, color .12s; }
+.tabs button { transition: color .12s, border-color .12s; }
+.tabs.tnav button:active { background: var(--shade); }
+
+/* 〇がつくとき、ふわっと */
+.cell-btn .o { animation: o-pop .18s ease-out; }
+.cell-btn { transition: background-color .12s; }
+@keyframes o-pop { from { transform: scale(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 今日の印（朱の小さな下線） */
+th.today, .day-tabs button.today { position: relative; }
+.board th.today, .avail-grid th.today { color: var(--red); }
+.board th.today .day-link { color: var(--red); text-decoration-color: var(--red); }
+.board th.today::after, .avail-grid th.today::after, .day-tabs button.today::after {
+  content: ''; position: absolute; left: 50%; bottom: 3px; width: 18px; height: 2px; margin-left: -9px; background: var(--red); border-radius: 1px;
+}
+.day-tabs button.today:not(.on) b { color: var(--red); }
+
+/* 週の表：スクロールしても曜日が見える（横にはみ出さない幅のときだけ） */
+@media (min-width: 1200px) {
+  .board-wrap { overflow: visible; }
+  .board thead th { position: sticky; top: 52px; z-index: 5; box-shadow: 0 1px 0 var(--rule); }
+}
+
+/* チャット一覧の横スクロールをなくす */
+.chat-list ul { overflow-x: hidden; }
+.chat-list li button { grid-template-columns: minmax(0, 1fr); }
+.chat-list .nm > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 講師のヘッダー：自分の名前（押すとログアウトの確認） */
+.hbtn.me { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border: 1px solid var(--rule); border-radius: 99px; background: var(--paper); }
+.hbtn.me:hover { text-decoration: none; border-color: var(--ink); }
+.hbtn.me .avatar { width: 26px; height: 26px; font-size: .8rem; background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* 読み込み中：一瞬で終わるときはちらつかせない */
+.loading { animation: fade-in .2s ease .25s both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 開くもの（ダイアログ・お知らせ） */
+.modal-bg { animation: fade-in .15s ease both; }
+.modal { animation: sheet-up .2s ease-out both; }
+@keyframes sheet-up { from { transform: translateY(16px); opacity: .6; } to { transform: none; opacity: 1; } }
+.toast { animation: toast-in .18s ease-out both; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* 画面を切り替えたときに、中身がそっと出る */
+main > * { animation: fade-in .18s ease both; }
+
+/* 週の切り替え：スクロールバーを目立たせない */
+.weeks { scrollbar-width: none; scroll-behavior: smooth; }
+.weeks::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell-btn .o, .loading, .modal-bg, .modal, .toast, main > * { animation: none; }
+  .weeks { scroll-behavior: auto; }
+}

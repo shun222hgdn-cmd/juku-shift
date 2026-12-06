@@ -76,7 +76,24 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
 }
 
 export function Loading() {
-  return <div className="empty">読み込み中…</div>
+  return (
+    <div className="empty loading" role="status">
+      読み込み中…
+    </div>
+  )
+}
+
+/** 横に並んだ選択肢（週など）で、選んでいるものが見える位置まで横にずらす */
+export function useScrollToActive<T extends HTMLElement>(dep: unknown) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    const box = ref.current
+    const on = box?.querySelector<HTMLElement>('.on')
+    if (!box || !on) return
+    const left = box.scrollLeft + on.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - on.offsetWidth) / 2
+    box.scrollTo({ left: Math.max(0, left), behavior: 'instant' })
+  }, [dep])
+  return ref
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {

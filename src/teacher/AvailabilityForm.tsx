@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, type Teacher, type TeacherAuth } from '../api'
-import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
+import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useScrollToActive, useToast } from '../components/ui'
 import {
   DAY_LABELS,
   PERIODS,
@@ -12,6 +12,7 @@ import {
   remainingLabel,
   shortWeekLabel,
   slotKey,
+  todayJST,
   weekDates,
   weekLabel,
   type ISODate,
@@ -56,9 +57,8 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   }, [data, sel])
 
   // スマホで選択中の週が横スクロールの外に隠れないように
-  useEffect(() => {
-    document.querySelector('.wk.on')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [sel])
+  const weeksRef = useScrollToActive<HTMLElement>(sel)
+  const today = todayJST()
 
   if (!weeks.length) return <section className="card empty">提出できる週がありません。</section>
   if (error) return <ErrorBox message={error} onRetry={reload} />
@@ -146,7 +146,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         </div>
       )}
 
-      <nav className="weeks" aria-label="週">
+      <nav className="weeks" aria-label="週" ref={weeksRef}>
         {weeks.map((w) => {
           const sub = data?.subs.some((s) => s.week_start === w.weekStart)
           const state = !w.open ? { t: sub ? '締切・提出済み' : '締切済み', c: '' } : sub ? { t: '提出済み', c: 'ok' } : { t: `未提出・${remainingLabel(w.deadline)}`, c: 'red' }
@@ -185,7 +185,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
             <tr>
               <th className="ph" />
               {days.map((d, i) => (
-                <th key={d}>
+                <th key={d} className={d === today ? 'today' : undefined}>
                   <button disabled={!open} onClick={() => toggleMany(PERIODS.map((p) => slotKey(d, p.no)))} title="この日をまとめて〇／解除">
                     {DAY_LABELS[i]}
                     <span className="dd">{formatMD(d).replace(/\(.\)/, '')}</span>

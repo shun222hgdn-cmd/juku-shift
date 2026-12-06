@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Teacher } from '../api'
-import { ErrorBox, Loading, useLoad } from '../components/ui'
+import { ErrorBox, Loading, useLoad, useScrollToActive } from '../components/ui'
 import { DAY_LABELS, PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekStartOf, type ISODate } from '../lib/dates'
 import { teacherName } from '../lib/teacherName'
 
@@ -15,6 +15,8 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
     const upcoming = pubs.data.filter((p) => p.week_start >= thisWeek)
     setSel((upcoming[upcoming.length - 1] ?? pubs.data[0])?.week_start ?? null)
   }, [pubs.data, sel])
+
+  const weeksRef = useScrollToActive<HTMLElement>(`${sel}:${pubs.data?.length ?? 0}`)
 
   const week = useLoad(async () => {
     if (!sel) return null
@@ -33,7 +35,7 @@ export function PublishedSchedule({ me, teachers }: { me: Teacher; teachers: Tea
 
   return (
     <>
-      <nav className="weeks" aria-label="週">
+      <nav className="weeks" aria-label="週" ref={weeksRef}>
         {list.map((p) => (
           <button key={p.week_start} className={`wk${p.week_start === sel ? ' on' : ''}`} onClick={() => setSel(p.week_start)}>
             <span className="d">{shortWeekLabel(p.week_start)}</span>
