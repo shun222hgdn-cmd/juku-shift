@@ -19,7 +19,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
       return toast(errorMessage(e), true)
     }
     const ok = await dialog.confirm(
-      `${t.name} さんを削除しますか？元に戻せません。
+      `${t.name}を削除しますか？元に戻せません。
 
 いっしょに消えるもの：
 ・これまでの希望の提出
@@ -27,19 +27,19 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
 ・過去のシフトの担当（${n}コマ）…過去のシフト表・座席表からも消えます`,
       { ok: '削除する', danger: true },
     )
-    if (ok) run(() => api.deleteTeacher(t.id), `${t.name} さんを削除しました`)
+    if (ok) run(() => api.deleteTeacher(t.id), `${t.name}を削除しました`)
   }
 
   async function resetPassword(t: Teacher) {
     const ok = await dialog.confirm(
-      `${t.name} さんのパスワードをリセットしますか？
+      `${t.name}のパスワードをリセットしますか？
 今ログインしている端末もすべてログアウトされます。
-次に ${t.name} さんがアプリを開くと、新しいパスワードを自分で決められます。
+次に ${t.name}がアプリを開くと、新しいパスワードを自分で決められます。
 （リセットしたら、なるべく早く本人に開いてもらってください）`,
       { ok: 'リセットする', danger: true },
     )
     if (!ok) return
-    await run(() => api.resetTeacherPassword(t.id), `${t.name} さんのパスワードをリセットしました`)
+    await run(() => api.resetTeacherPassword(t.id), `${t.name}のパスワードをリセットしました`)
     pw.reload()
   }
 
@@ -85,7 +85,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
             run(async () => {
               await api.addTeacher(name)
               setName('')
-            }, `${name.trim()} さんを追加しました`)
+            }, `${name.trim()}を追加しました`)
           }}
         >
           <input type="text" className="grow" style={{ width: 'auto' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="氏名" maxLength={40} />
@@ -139,7 +139,7 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                   <button
                     className="btn small danger"
                     disabled={busy}
-                    onClick={async () => (await dialog.confirm(`${t.name} さんを退職扱いにしますか？
+                    onClick={async () => (await dialog.confirm(`${t.name}を退職扱いにしますか？
 （過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退職にする', danger: true })) && run(() => api.updateTeacher(t.id, { active: false }), '退職扱いにしました')}
                   >
                     退職

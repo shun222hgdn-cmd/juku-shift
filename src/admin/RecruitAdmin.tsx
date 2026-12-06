@@ -107,8 +107,8 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
                         className="btn small primary"
                         disabled={busy}
                         onClick={async () =>
-                          (await dialog.confirm(`${names.get(a.teacher_id)} さんに決めますか？\n${recruitWhen(r)} の授業に入ります。`, { ok: '決める' })) &&
-                          act(() => api.recruitChoose(r.id, a.teacher_id), `${names.get(a.teacher_id)} さんに決めました`)
+                          (await dialog.confirm(`${names.get(a.teacher_id)}に決めますか？\n${recruitWhen(r)} の授業に入ります。`, { ok: '決める' })) &&
+                          act(() => api.recruitChoose(r.id, a.teacher_id), `${names.get(a.teacher_id)}に決めました`)
                         }
                       >
                         この人に決める

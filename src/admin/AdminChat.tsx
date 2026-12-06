@@ -95,7 +95,7 @@ function Conversation({ teacher, onRead, onBack }: { teacher: Teacher; onRead: (
     <ChatView
       messages={list}
       mine={(m) => m.from_admin}
-      otherName={`${teacher.name}さん`}
+      otherName={`${teacher.name}`}
       header={
         <div className="chat-head">
           <button className="link chat-back" onClick={onBack}>◀ 一覧</button>

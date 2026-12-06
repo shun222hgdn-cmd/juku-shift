@@ -150,13 +150,13 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                       </button>
                     </td>
                     <td className="student-actions">
-                      <GradeSelect value={s.grade} disabled={busy} onChange={(v) => run(() => api.updateStudent(s.id, { grade: v }), `${s.name} さんを ${gradeLabel(v)} にしました`)} />{' '}
+                      <GradeSelect value={s.grade} disabled={busy} onChange={(v) => run(() => api.updateStudent(s.id, { grade: v }), `${s.name}を ${gradeLabel(v)} にしました`)} />{' '}
                       <button className="btn small" disabled={busy} onClick={() => setEditing({ id: s.id, name: s.name })}>名前変更</button>{' '}
                       <button
                         className="btn small danger"
                         disabled={busy}
                         onClick={async () =>
-                          (await dialog.confirm(`${s.name} さん（${gradeLabel(s.grade)}）を退塾扱いにしますか？\n（過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退塾にする', danger: true })) &&
+                          (await dialog.confirm(`${s.name}（${gradeLabel(s.grade)}）を退塾扱いにしますか？\n（過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退塾にする', danger: true })) &&
                           run(() => api.updateStudent(s.id, { active: false }), '退塾扱いにしました')
                         }
                       >
@@ -207,10 +207,10 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                         className="btn small danger"
                         disabled={busy}
                         onClick={async () =>
-                          (await dialog.confirm(`${s.name} さん（${gradeLabel(s.grade)}）を削除しますか？
+                          (await dialog.confirm(`${s.name}（${gradeLabel(s.grade)}）を削除しますか？
 生徒の一覧から完全に消えて、元に戻せません。
 （これまでのシフト表・座席表に書かれた名前はそのまま残ります）`, { ok: '削除する', danger: true })) &&
-                          run(() => api.deleteStudent(s.id), `${s.name} さんを削除しました`)
+                          run(() => api.deleteStudent(s.id), `${s.name}を削除しました`)
                         }
                       >
                         削除

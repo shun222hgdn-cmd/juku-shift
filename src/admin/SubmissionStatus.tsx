@@ -33,7 +33,7 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
   async function copyReminder() {
     const text =
       `【シフト希望の提出のお願い】\n${weekLabel(weekStart)} の週がまだ未提出の方：\n` +
-      missing.map((t) => `・${t.name}さん`).join('\n') +
+      missing.map((t) => `・${t.name}`).join('\n') +
       `\n締切は ${deadlineLabel(weekStart, settings)} です。アプリから提出をお願いします。\n${APP_URL}`
     try {
       await navigator.clipboard.writeText(text)
