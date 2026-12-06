@@ -2,6 +2,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Api, ChatAuth, ChatMessage, ChatThread, Recruit, Role } from './types'
 import type { Settings } from '../lib/dates'
 
+/** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
+export const ID_DOMAIN = 'juku-shift.invalid'
+
 function fail(error: { message: string; code?: string } | null): void {
   if (!error) return
   if (error.code === '42501') throw new Error('権限がありません。ログインし直してください。')
@@ -33,8 +36,10 @@ export function createSupabaseApi(url: string, key: string): Api {
     getRole: role,
 
     async signInAdmin(email, password) {
-      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password })
-      if (error) throw new Error('メールアドレスかパスワードが違います')
+      // 「eisai.minami」のような @ のない ID は、実在しないドメインのメールアドレスとして登録してある
+      const id = email.trim().toLowerCase()
+      const { error } = await sb.auth.signInWithPassword({ email: id.includes('@') ? id : `${id}@${ID_DOMAIN}`, password })
+      if (error) throw new Error('IDかパスワードが違います')
       if ((await role()) !== 'admin') throw new Error('このアカウントには運営の権限がありません')
     },
 
