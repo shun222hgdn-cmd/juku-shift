@@ -559,3 +559,10 @@ button.tcell { cursor: pointer; }
 .tcell.on:hover { background: #000; }
 .tcell.on.x { background: #555; }
 .lesson.target { box-shadow: 0 0 0 2px var(--ink); }
+
+/* ---------- 1週間の表：シンプル表示 ---------- */
+.board .slot { min-height: 64px; gap: 5px; padding: 6px 7px 18px; position: relative; }
+.board .slot .as { border-left-width: 2px; padding-left: 6px; }
+.board .slot .as b { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .slot .as .st { display: block; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .slot .okn { position: absolute; right: 6px; bottom: 4px; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }

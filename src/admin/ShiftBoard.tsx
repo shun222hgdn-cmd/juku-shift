@@ -2,15 +2,13 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { api, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
-import { computeStats, isNeglected, rankCandidates } from '../lib/fairness'
-import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
+import { computeStats } from '../lib/fairness'
+import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
 
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
-/** 1マスに表示する候補の最大人数（おすすめ順の上位だけ見せる） */
-const CELL_MAX = 4
 
 export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings }) {
   const toast = useToast()
@@ -42,7 +40,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   if (loading && !data) return <Loading />
   if (!data) return null
 
-  const today = todayJST()
   const days = weekDates(weekStart)
   const names = new Map(teachers.map((t) => [t.id, t.name]))
   const weekAvail = data.avail.filter((a) => a.slot_date >= weekStart)
@@ -134,43 +131,20 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                 </th>
                 {days.map((d) => {
                   const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
-                  const assignedIds = new Set(assigned.map((a) => a.teacher_id).filter(Boolean))
                   const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
-                  const cands = rankCandidates(
-                    weekAvail.filter((a) => a.slot_date === d && a.period === p.no && !assignedIds.has(a.teacher_id)).map((a) => a.teacher_id),
-                    stats,
-                  )
-                  const total = assigned.length + cands.length
                   return (
                     <td key={d}>
-                      <button className={`slot${total === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })} aria-label={`${formatMD(d)} ${p.no}限`}>
-                        <span className="cnt">
-                          <span>〇{availCount}</span>
-                          {assigned.length > 0 && <span className="a">{assigned.length}組</span>}
-                        </span>
+                      <button className={`slot${assigned.length === 0 && availCount === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })} aria-label={`${formatMD(d)} ${p.no}限`}>
                         {assigned.map((a) => (
                           <span key={a.id} className="as">
                             <b>
                               {a.seat != null && <span className="seatno">{a.seat}</span>}
                               {a.teacher_id ? names.get(a.teacher_id) : <span className="tbd">講師未定</span>}
                             </b>
-                            {a.students && <span className="st">{a.students}</span>}
+                            {a.students && <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span>}
                           </span>
                         ))}
-                        {cands.length > 0 && (
-                          <span className="cands">
-                            {cands.slice(0, CELL_MAX).map((id) => {
-                              const s = stats.get(id)
-                              const fresh = s && (s.assigned <= 1 || isNeglected(s, today))
-                              return (
-                                <span key={id} className={fresh ? 'fresh' : ''}>
-                                  {names.get(id)}
-                                </span>
-                              )
-                            })}
-                            {cands.length > CELL_MAX && <span className="more">ほか{cands.length - CELL_MAX}人</span>}
-                          </span>
-                        )}
+                        {availCount > 0 && <span className="okn">〇{availCount}</span>}
                       </button>
                     </td>
                   )
@@ -179,11 +153,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
             ))}
           </tbody>
         </table>
-      </div>
-      <div className="legend">
-        <span className="k-as">黒線＝割当済み</span>
-        <span>灰色＝〇を出した講師（上から優先順）</span>
-        <span className="k-fresh">最近担当が少ない講師</span>
       </div>
       </>
       )}
