@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage } from '../components/ui'
+import { Avatar } from '../components/Gate'
 
 /**
  * 名前を選んだあとのパスワード画面。
  * まだ決めていない人は、ここで自分のパスワードを決める（ID は無し）。
  */
-export function PasswordGate({ me, onDone, onBack }: { me: Teacher; onDone: (token: string) => void; onBack: () => void }) {
+export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: string) => void }) {
   const [has, setHas] = useState<boolean | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [pw, setPw] = useState('')
@@ -46,57 +47,54 @@ export function PasswordGate({ me, onDone, onBack }: { me: Teacher; onDone: (tok
   }
 
   return (
-    <section className="card">
-      <div className="sec-head">
+    <div className="pw">
+      <div className="pw-who">
+        <Avatar name={me.name} big />
         <h1>{me.name} さん</h1>
-        <button className="link" onClick={onBack}>名前を選び直す</button>
+        <p>{creating ? 'はじめに、自分だけのパスワードを決めてください' : 'パスワードを入れてください'}</p>
       </div>
-      <form className="stack" onSubmit={submit} style={{ marginTop: 12 }}>
-        {creating ? (
-          <p>
-            はじめに、<b>自分だけのパスワード</b>を決めてください（4文字以上・数字だけでもOK）。
-            <br />
-            <span className="hint">他の人があなたの名前で希望を出したり、チャットを読んだりできないようにするためのものです。この端末では次から入力しなくて済みます。</span>
-          </p>
-        ) : (
-          <p>パスワードを入れてください。</p>
-        )}
-        <label className="field">
-          パスワード
+      <form className="pw-form" onSubmit={submit}>
+        <div className="pw-field">
           <input
             type={show ? 'text' : 'password'}
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             autoComplete={creating ? 'new-password' : 'current-password'}
             maxLength={32}
+            placeholder={creating ? '4文字以上（数字だけでもOK）' : 'パスワード'}
+            aria-label="パスワード"
             autoFocus
           />
-        </label>
+          <button type="button" className="pw-eye" onClick={() => setShow((v) => !v)} aria-label={show ? '文字を隠す' : '文字を表示する'}>
+            {show ? '隠す' : '表示'}
+          </button>
+        </div>
         {creating && (
-          <label className="field">
-            もう一度
-            <input type={show ? 'text' : 'password'} value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" maxLength={32} />
-            {mismatch && <span className="hint" style={{ color: 'var(--red)' }}>1回目と違います</span>}
-          </label>
+          <div className="pw-field">
+            <input
+              type={show ? 'text' : 'password'}
+              value={pw2}
+              onChange={(e) => setPw2(e.target.value)}
+              autoComplete="new-password"
+              maxLength={32}
+              placeholder="もう一度"
+              aria-label="もう一度"
+            />
+          </div>
         )}
-        <label className="check">
-          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> 文字を表示する
-        </label>
-        {err && <p style={{ color: 'var(--red)' }}>{err}</p>}
-        <button className="btn primary block" disabled={busy || tooShort || (creating && pw !== pw2)}>
+        {mismatch && <p className="pw-err">1回目と違います</p>}
+        {err && <p className="pw-err">{err}</p>}
+        <button className="btn primary block pw-go" disabled={busy || tooShort || (creating && pw !== pw2)}>
           {busy ? '確認中…' : creating ? 'このパスワードにする' : '開く'}
         </button>
+        {creating && <p className="pw-note">この端末では次から入力しなくて済みます</p>}
       </form>
       {!creating && (
-        <div style={{ marginTop: 14 }}>
+        <div className="pw-forgot">
           <button className="link" onClick={() => setForgot((v) => !v)}>パスワードを忘れた</button>
-          {forgot && (
-            <p className="hint" style={{ marginTop: 6 }}>
-              運営に「パスワードをリセットしてください」と伝えてください（LINE・口頭でOK）。リセットされたら、もう一度この画面を開くと新しいパスワードを決められます。
-            </p>
-          )}
+          {forgot && <p>運営に「パスワードをリセットしてください」と伝えてください。リセット後にもう一度開くと、新しいパスワードを決められます。</p>}
         </div>
       )}
-    </section>
+    </div>
   )
 }

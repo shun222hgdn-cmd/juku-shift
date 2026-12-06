@@ -5,6 +5,7 @@ import { ErrorBox, Loading, Tabs, useLoad, useToast } from '../components/ui'
 import { usePolling } from '../components/Chat'
 import { TeacherChat } from './TeacherChat'
 import { PasswordGate } from './PasswordGate'
+import { Avatar, Gate } from '../components/Gate'
 import { AvailabilityForm } from './AvailabilityForm'
 import { PublishedSchedule } from './PublishedSchedule'
 import { TeacherRecruits } from './TeacherRecruits'
@@ -12,6 +13,8 @@ import { FeedbackBox } from './FeedbackBox'
 
 const ME_KEY = 'juku-shift-me'
 const SESSION_KEY = 'juku-shift-session'
+/** 最後に使った名前（名前えらびの一番上に出す） */
+const LAST_KEY = 'juku-shift-last'
 type Tab = 'submit' | 'schedule' | 'recruit' | 'chat' | 'feedback'
 
 interface Session {
@@ -33,7 +36,7 @@ const icon = (d: string) => (
   </svg>
 )
 
-export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
+export function TeacherApp({ onExit }: { onExit: () => void }) {
   const { data, error, loading, reload } = useLoad(async () => {
     const [settings, teachers] = await Promise.all([api.getSettings(), api.listTeachers()])
     return { settings, teachers }
@@ -54,8 +57,10 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
   }
 
   const choose = (id: string | null) => {
-    if (id) local.setItem(ME_KEY, id)
-    else {
+    if (id) {
+      local.setItem(ME_KEY, id)
+      local.setItem(LAST_KEY, id)
+    } else {
       local.removeItem(ME_KEY)
       // 名前を選び直す＝この端末からログアウト
       if (session) api.teacherLogout(session.token).catch(() => {})
@@ -103,62 +108,73 @@ export function TeacherApp({ onAdmin }: { onAdmin: () => void }) {
           {me.name}
         </button>
       )}
-      <button className="hbtn" onClick={onAdmin}>運営</button>
     </header>
   )
 
-  if (loading && !data) return <>{header()}<Loading /></>
-  if (error || !data) return <>{header()}<main className="narrow"><ErrorBox message={error ?? '読み込めませんでした'} onRetry={reload} /></main></>
+  if (loading && !data) return <Gate back={onExit} step="講師"><Loading /></Gate>
+  if (error || !data) return <Gate back={onExit} step="講師"><ErrorBox message={error ?? '読み込めませんでした'} onRetry={reload} /></Gate>
 
   const active = data.teachers.filter((t) => t.active)
   const me = active.find((t) => t.id === meId)
 
   if (!me) {
-    const query = q.trim()
-    const list = query ? active.filter((t) => t.name.replace(/\s/g, '').includes(query.replace(/\s/g, ''))) : active
+    const query = q.trim().replace(/\s/g, '')
+    const list = query ? active.filter((t) => t.name.replace(/\s/g, '').includes(query)) : active
+    const last = !query ? active.find((t) => t.id === local.getItem(LAST_KEY)) : undefined
     return (
-      <>
-        {header()}
-        <main className="narrow">
-          <section className="card">
-            <div className="sec-head">
-              <h1>名前を選んでください</h1>
-              <span className="sub">この端末に記憶されます</span>
-            </div>
-            {active.length > 10 && <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前で探す" />}
-            {active.length === 0 ? (
-              <p className="empty">講師がまだ登録されていません。運営に登録を依頼してください。</p>
-            ) : (
-              <ul className="name-list">
-                {list.map((t) => (
-                  <li key={t.id}>
-                    <button onClick={() => choose(t.id)}>{t.name}</button>
-                  </li>
-                ))}
-              </ul>
+      <Gate back={onExit} step="講師">
+        <div className="gate-head">
+          <h1>名前をえらぶ</h1>
+        </div>
+        {active.length > 8 && (
+          <label className="gate-search">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20" />
+            </svg>
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前で探す" aria-label="名前で探す" />
+          </label>
+        )}
+        {active.length === 0 ? (
+          <p className="gate-empty">講師がまだ登録されていません</p>
+        ) : (
+          <>
+            {last && (
+              <>
+                <p className="gate-label">前回</p>
+                <button className="name-card last" onClick={() => choose(last.id)}>
+                  <Avatar name={last.name} />
+                  <span>{last.name}</span>
+                </button>
+                <p className="gate-label">全員</p>
+              </>
             )}
-            <p className="hint">名前がない場合は、運営に追加を依頼してください。</p>
-          </section>
-        </main>
-      </>
+            <div className="name-grid">
+              {list.map((t, i) => (
+                <button key={t.id} className="name-card" style={{ animationDelay: `${Math.min(i, 20) * 18}ms` }} onClick={() => choose(t.id)}>
+                  <Avatar name={t.name} />
+                  <span>{t.name}</span>
+                </button>
+              ))}
+            </div>
+            {list.length === 0 && <p className="gate-empty">「{q.trim()}」は見つかりません</p>}
+          </>
+        )}
+        <p className="gate-foot">名前がないときは運営へ</p>
+      </Gate>
     )
   }
 
   if (!loggedIn) {
     return (
-      <>
-        {header()}
-        <main className="narrow">
-          <PasswordGate
-            me={me}
-            onBack={() => choose(null)}
-            onDone={(token) => {
-              saveSession({ teacherId: me.id, token })
-              setTab('submit')
-            }}
-          />
-        </main>
-      </>
+      <Gate back={() => choose(null)} step="講師">
+        <PasswordGate
+          me={me}
+          onDone={(token) => {
+            saveSession({ teacherId: me.id, token })
+            setTab('submit')
+          }}
+        />
+      </Gate>
     )
   }
 

@@ -649,3 +649,101 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .stu.guest .g-subj { width: 3.6em; }
 .stu.guest .g-grade { height: 26px; padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; background: var(--paper); }
 .stu.guest .g-grade.empty { color: var(--muted); }
+
+/* ---------- 入口（役割えらび・名前えらび・パスワード・運営ログイン） ---------- */
+.gate {
+  min-height: 100dvh; display: flex; justify-content: center; padding: 0 20px calc(40px + env(safe-area-inset-bottom));
+  background:
+    linear-gradient(to bottom, transparent 0, var(--shade) 340px),
+    repeating-linear-gradient(to right, var(--rule-2) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(to bottom, var(--rule-2) 0 1px, transparent 1px 32px),
+    var(--shade);
+}
+body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
+.gate-in { width: 100%; max-width: 460px; display: flex; flex-direction: column; }
+.gate-top { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.gate-back { display: inline-flex; align-items: center; gap: 2px; background: none; border: 0; padding: 8px 10px 8px 2px; margin-left: -4px; cursor: pointer; font-size: .92rem; color: var(--ink-2); }
+.gate-back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gate-back:hover { color: var(--ink); }
+.gate-step { font-size: .74rem; letter-spacing: .2em; color: var(--muted); border: 1px solid var(--rule); background: var(--paper); padding: 3px 10px; border-radius: 99px; }
+
+.gate-brand { padding: 9vh 2px 34px; display: flex; flex-direction: column; gap: 6px; animation: gate-up .5s ease both; }
+.gate-brand h1 { font-size: 2rem; letter-spacing: .06em; line-height: 1.25; }
+.gate-date { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gate-app { align-self: flex-start; font-size: .8rem; font-weight: 700; letter-spacing: .3em; padding: 3px 0 0; border-top: 2px solid var(--ink); margin-top: 6px; }
+
+.role-list { display: grid; gap: 12px; }
+.role {
+  display: grid; grid-template-columns: 52px 1fr 22px; align-items: center; gap: 16px; text-align: left;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 18px 20px 20px; cursor: pointer; color: var(--ink);
+  box-shadow: 0 1px 0 rgba(0,0,0,.03); transition: border-color .15s, transform .15s, box-shadow .15s;
+  animation: gate-up .5s ease both;
+}
+.role:nth-child(1) { animation-delay: .08s; }
+.role:nth-child(2) { animation-delay: .16s; }
+.role:hover { border-color: var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.07); transform: translateY(-1px); }
+.role:active { transform: scale(.99); }
+.role-ic { width: 52px; height: 52px; border-radius: 12px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+.role:nth-child(2) .role-ic { background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
+.role-ic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.role-tx { display: flex; flex-direction: column; gap: 3px; }
+.role-tx b { font-size: 1.3rem; letter-spacing: .12em; }
+.role-tx small { font-size: .82rem; color: var(--muted); }
+.role-go svg { width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s, stroke .15s; }
+.role:hover .role-go svg { stroke: var(--ink); transform: translateX(3px); }
+
+.gate-head { padding: 4vh 2px 18px; display: flex; flex-direction: column; gap: 4px; animation: gate-up .4s ease both; }
+.gate-head h1 { font-size: 1.6rem; letter-spacing: .06em; }
+.gate-head span { font-size: .84rem; color: var(--muted); }
+.gate-search { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 0 14px; margin-bottom: 16px; position: sticky; top: 8px; z-index: 2; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+.gate-search:focus-within { border-color: var(--ink); }
+.gate-search svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.gate-search input { border: 0; padding: 13px 0; background: none; outline: none; }
+.gate-label { font-size: .74rem; letter-spacing: .15em; color: var(--muted); margin: 4px 2px 8px; }
+.gate-empty { text-align: center; color: var(--muted); padding: 28px 0; font-size: .9rem; }
+.gate-foot { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 26px; }
+
+.name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.name-card {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; text-align: left;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; cursor: pointer; color: var(--ink);
+  font-size: 1rem; font-weight: 700; letter-spacing: .03em; transition: border-color .12s, transform .12s, box-shadow .12s;
+  animation: gate-up .35s ease both;
+}
+.name-card span:last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.name-card:hover { border-color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+.name-card:active { transform: scale(.98); }
+.name-card.last { width: 100%; margin-bottom: 18px; border-color: var(--ink); border-width: 1.5px; }
+.avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--shade); border: 1px solid var(--rule); display: grid; place-items: center; font-size: 1rem; font-weight: 700; color: var(--ink-2); }
+.name-card.last .avatar { background: var(--ink); border-color: var(--ink); color: #fff; }
+.avatar.big { width: 76px; height: 76px; font-size: 2rem; background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.pw { padding-top: 5vh; animation: gate-up .4s ease both; }
+.pw-who { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; margin-bottom: 26px; }
+.pw-who h1 { font-size: 1.5rem; letter-spacing: .05em; }
+.pw-who p { color: var(--ink-2); font-size: .92rem; }
+.pw-form, .login-form { display: grid; gap: 12px; }
+.pw-field { display: flex; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.pw-field:focus-within, .g-field input:focus { border-color: var(--ink); }
+.pw-field input { flex: 1; border: 0; outline: none; padding: 15px 16px; font-size: 18px; letter-spacing: .08em; background: none; }
+.pw-field input::placeholder { letter-spacing: 0; font-size: .9rem; }
+.pw-eye { border: 0; border-left: 1px solid var(--rule-2); background: none; padding: 0 14px; cursor: pointer; color: var(--muted); font-size: .82rem; }
+.pw-err { color: var(--red); font-size: .88rem; text-align: center; }
+.pw-go { padding: 14px; font-size: 1rem; border-radius: 10px; margin-top: 4px; }
+.pw-note { text-align: center; color: var(--muted); font-size: .8rem; }
+.pw-forgot { text-align: center; margin-top: 22px; }
+.pw-forgot p { margin-top: 10px; font-size: .82rem; color: var(--ink-2); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; text-align: left; }
+.g-field { display: grid; gap: 6px; font-size: .84rem; color: var(--ink-2); }
+.g-field input { padding: 13px 14px; border-radius: 10px; }
+.gate .demo-guide { margin-top: 26px; }
+
+@media (min-width: 640px) {
+  .role-list { gap: 14px; }
+  .name-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gate-in { max-width: 560px; }
+  .gate-brand h1 { font-size: 2.3rem; }
+}
+@keyframes gate-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .gate-brand, .role, .gate-head, .name-card, .pw { animation: none; }
+}
