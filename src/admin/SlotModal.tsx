@@ -71,6 +71,22 @@ export function SlotModal(props: {
 
   const update = (key: string, patch: Partial<Lesson>) => setLessons((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   const remove = (key: string) => setLessons((ls) => ls.filter((l) => l.key !== key))
+  /** 生徒を選ぶ／外す。ほかの授業に入っている生徒なら、科目ごとこちらへ移す（移したあと空になった授業は消す） */
+  const toggleStudent = (key: string, sid: string) =>
+    setLessons((ls) => {
+      const here = ls.find((l) => l.key === key)
+      if (!here) return ls
+      if (here.student_ids.includes(sid)) return ls.map((l) => (l.key === key ? { ...l, student_ids: l.student_ids.filter((x) => x !== sid) } : l))
+      const from = ls.find((l) => l.student_ids.includes(sid))
+      const subject = from?.subjects[sid]
+      return ls
+        .map((l) => {
+          if (l.key === key) return { ...l, student_ids: [...l.student_ids, sid], subjects: subject ? { ...l.subjects, [sid]: subject } : l.subjects }
+          if (l === from) return { ...l, student_ids: l.student_ids.filter((x) => x !== sid) }
+          return l
+        })
+        .filter((l) => l.key !== from?.key || !isBlank(l))
+    })
   /** 〇の講師を押したとき：講師がまだ決まっていない授業があればそこへ、なければ新しい授業に */
   const putTeacher = (id: string) =>
     setLessons((ls) => {
@@ -142,6 +158,7 @@ export function SlotModal(props: {
             studentsTaken={takenFor(l.key)}
             teacherNote={l.teacher_id ? notes.get(l.teacher_id) : undefined}
             onChange={(p) => update(l.key, p)}
+            onToggleStudent={(sid) => toggleStudent(l.key, sid)}
             onRemove={() => remove(l.key)}
           />
         ))}
@@ -182,9 +199,10 @@ function LessonRow(props: {
   studentsTaken: Map<string, string>
   teacherNote?: string
   onChange: (p: Partial<Lesson>) => void
+  onToggleStudent: (sid: string) => void
   onRemove: () => void
 }) {
-  const { lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -205,10 +223,7 @@ function LessonRow(props: {
     .map((sid) => studentById.get(sid))
     .filter((x): x is Student => !!x)
     .sort(compareStudents)
-  const toggle = (id: string) => {
-    const has = l.student_ids.includes(id)
-    onChange({ student_ids: has ? l.student_ids.filter((x) => x !== id) : [...l.student_ids, id] })
-  }
+  const toggle = onToggleStudent
 
   return (
     <div ref={ref} className={`lesson${target ? ' target' : ''}`}>

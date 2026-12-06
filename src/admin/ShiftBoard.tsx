@@ -48,6 +48,22 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const open = isWeekOpen(weekStart, settings)
   const notes = new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))
 
+  async function applyFixed() {
+    const ok = await dialog.confirm(`${weekLabel(weekStart)} に、生徒の固定授業（生徒と科目）を入れますか？
+講師と席は未定で入ります。すでに入っている生徒はそのままです。`, { ok: '入れる' })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const n = await api.applyFixed(weekStart)
+      toast(n > 0 ? `固定授業を ${n}件 入れました` : '新しく入れる固定授業はありませんでした')
+      reload()
+    } catch (e) {
+      toast(errorMessage(e), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function togglePublish() {
     const willPublish = !data!.published
     const ok = willPublish
@@ -77,6 +93,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
           </div>
         </div>
         <div className="row">
+          <button className="btn" onClick={applyFixed} disabled={busy}>固定授業を入れる</button>
           <PdfButton weekStart={weekStart} assignments={weekAssign} teachers={teachers} />
           <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
             {data.published ? '公開を取り消す' : '講師に公開する'}

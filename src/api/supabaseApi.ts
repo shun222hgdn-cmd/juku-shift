@@ -137,6 +137,23 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async listFixed() {
+      const { data, error } = await sb.from('student_fixed').select('student_id, dow, period, subject')
+      fail(error)
+      return data ?? []
+    },
+
+    async setStudentFixed(studentId, items) {
+      const { error } = await sb.rpc('set_student_fixed', { p_student: studentId, p_items: items })
+      fail(error)
+    },
+
+    async applyFixed(weekStart) {
+      const { data, error } = await sb.rpc('apply_fixed', { p_week_start: weekStart })
+      fail(error)
+      return (data as number) ?? 0
+    },
+
     async promoteStudents() {
       const { data, error } = await sb.rpc('promote_students')
       fail(error)

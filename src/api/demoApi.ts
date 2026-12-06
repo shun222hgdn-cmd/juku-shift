@@ -1,6 +1,6 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
-import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Role, Student, Submission, Teacher } from './types'
+import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Role, Student, StudentFixed, Submission, Teacher } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v6'
+const KEY = 'juku-shift-demo-v7'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -24,6 +24,7 @@ interface DB {
   settings: Settings
   teachers: Teacher[]
   students: Student[]
+  fixed: StudentFixed[]
   availability: Availability[]
   submissions: Submission[]
   assignments: Assignment[]
@@ -64,6 +65,15 @@ function seed(): DB {
     teachers,
     // 中学生・高校生を多めに。学年は 1〜12
     students: STUDENTS.map((name, i) => ({ id: `s${i + 1}`, name, grade: [5, 6, 7, 7, 8, 8, 9, 9, 9, 10, 11, 12][i % 12], active: true })),
+    // 固定授業の例（毎週 何曜 何限 に 何の科目）
+    fixed: [
+      { student_id: 's3', dow: 1, period: 6, subject: '数学' },
+      { student_id: 's3', dow: 4, period: 6, subject: '英語' },
+      { student_id: 's5', dow: 2, period: 7, subject: '数学' },
+      { student_id: 's8', dow: 3, period: 7, subject: '英語' },
+      { student_id: 's9', dow: 5, period: 8, subject: '数学' },
+      { student_id: 's11', dow: 6, period: 3, subject: '英語' },
+    ],
     availability: [],
     submissions: [],
     assignments: [],
@@ -144,6 +154,7 @@ function load(): DB {
     try {
       const db = JSON.parse(raw) as DB
       db.passwords ??= {}
+      db.fixed ??= []
       db.sessions ??= {}
       return db
     } catch {
@@ -246,7 +257,40 @@ export function createDemoApi(): Api {
     async deleteStudent(id) {
       requireRole('admin')
       db.students = db.students.filter((s) => s.id !== id)
+      db.fixed = db.fixed.filter((f) => f.student_id !== id)
       await commit()
+    },
+    async listFixed() {
+      requireRole('admin')
+      return db.fixed
+    },
+    async setStudentFixed(studentId, items) {
+      requireRole('admin')
+      const seen = new Set<string>()
+      db.fixed = db.fixed.filter((f) => f.student_id !== studentId)
+      for (const it of items) {
+        const k = `${it.dow}:${it.period}`
+        if (seen.has(k) || it.dow < 1 || it.dow > 6 || it.period < 1 || it.period > 8) continue
+        seen.add(k)
+        db.fixed.push({ student_id: studentId, dow: it.dow, period: it.period, subject: it.subject.trim().slice(0, SUBJECT_MAX) })
+      }
+      await commit()
+    },
+    async applyFixed(weekStart) {
+      requireRole('admin')
+      const byId = new Map(db.students.map((s) => [s.id, s]))
+      let n = 0
+      for (const f of [...db.fixed].sort((a, b) => a.dow - b.dow || a.period - b.period)) {
+        const st = byId.get(f.student_id)
+        if (!st?.active) continue
+        const date = addDays(weekStart, f.dow - 1)
+        if (db.assignments.some((a) => a.slot_date === date && a.period === f.period && a.student_ids.includes(f.student_id))) continue
+        const subjects = f.subject ? { [st.id]: f.subject } : {}
+        db.assignments.push({ id: uid(), slot_date: date, period: f.period, teacher_id: null, seat: null, student_ids: [st.id], subjects, students: formatStudents([st], subjects), note: '', updated_at: new Date().toISOString() })
+        n++
+      }
+      await commit()
+      return n
     },
     async promoteStudents() {
       requireRole('admin')

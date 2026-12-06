@@ -17,6 +17,14 @@ export interface Student {
   active: boolean
 }
 
+/** 生徒の固定授業：毎週 dow 曜（1=月〜6=土）の period 限に subject */
+export interface StudentFixed {
+  student_id: string
+  dow: number
+  period: number
+  subject: string
+}
+
 export interface Availability {
   teacher_id: string
   slot_date: ISODate
@@ -129,6 +137,12 @@ export interface Api {
   updateStudent(id: string, patch: Partial<Pick<Student, 'name' | 'grade' | 'active'>>): Promise<void>
   /** 生徒を完全に削除（運営のみ）。過去のシフトの表示（名前・学年）は残る */
   deleteStudent(id: string): Promise<void>
+  /** 生徒の固定授業（全員分） */
+  listFixed(): Promise<StudentFixed[]>
+  /** その生徒の固定授業をまとめて置き換える */
+  setStudentFixed(studentId: string, items: { dow: number; period: number; subject: string }[]): Promise<void>
+  /** その週に固定授業の生徒と科目を入れる（講師・席は未定）。入れた数を返す */
+  applyFixed(weekStart: ISODate): Promise<number>
   /** 在籍中の全員の学年を1つ上げる。高3 は卒業（在籍から外す） */
   promoteStudents(): Promise<{ promoted: number; graduated: number }>
 

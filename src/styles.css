@@ -566,3 +566,19 @@ button.tcell { cursor: pointer; }
 .board .slot .as b { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board .slot .as .st { display: block; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board .slot .okn { position: absolute; right: 6px; bottom: 4px; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- 生徒の固定授業 ---------- */
+td.fixed-cell { width: 100%; }
+.fixed-btn { border: 1px solid transparent; background: none; border-radius: var(--r); padding: 3px 6px; cursor: pointer; display: inline-flex; flex-wrap: wrap; gap: 4px; text-align: left; font-size: .82rem; }
+.fixed-btn span { border: 1px solid var(--rule); border-radius: 3px; padding: 1px 6px; background: var(--paper); font-variant-numeric: tabular-nums; }
+.fixed-btn:hover { border-color: var(--ink); }
+.fixed-btn.none { color: var(--muted); }
+.fixed-rows { display: grid; gap: 8px; }
+.fixed-row { display: flex; gap: 6px; align-items: center; }
+.fixed-row select { width: auto; padding: 6px 8px; }
+.fixed-row input { width: 7em; padding: 6px 8px; }
+.fixed-row .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 4px 6px; }
+.fixed-row .x:hover { color: var(--red); }
+.fixed-row.dup select { border-color: var(--red); }
+.st-chip.other { border-style: dashed; color: var(--ink-2); }
+td.st-name { white-space: nowrap; min-width: 7em; }

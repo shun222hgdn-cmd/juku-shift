@@ -5,7 +5,7 @@ import { LEVELS, compareStudents, gradeLabel, levelOf, type LevelId } from '../l
 
 /**
  * 登録済みの生徒の一覧（小／中／高で切り替え、学年ごと）。押すと選ぶ／外す。
- * taken: 同じ時限で別の授業に入っている生徒（id → どの授業か）。選べない。
+ * taken: 同じ時限で別の授業に入っている生徒（id → どの授業か）。押すとこちらへ移る。
  */
 export function StudentPicker({
   students,
@@ -49,12 +49,12 @@ export function StudentPicker({
                 <button
                   key={s.id}
                   type="button"
-                  className={`st-chip${on ? ' on' : ''}`}
-                  disabled={!!other && !on}
-                  title={other ? `${other} に入っています` : undefined}
+                  className={`st-chip${on ? ' on' : ''}${other && !on ? ' other' : ''}`}
+                  title={other && !on ? `${other} から移す` : undefined}
                   onClick={() => onToggle(s.id)}
                 >
                   {s.name}
+                  {other && !on && <small>{other}</small>}
                 </button>
               )
             })}
