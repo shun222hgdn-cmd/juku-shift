@@ -23,7 +23,8 @@ export function PdfButton({ weekStart, assignments, teachers, label = '座席表
     if (!job) return
     let alive = true
     ;(async () => {
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      // 画面外のページが描かれるのを待つ（requestAnimationFrame は裏にある画面で止まることがあるので使わない）
+      await new Promise((r) => setTimeout(r, 60))
       const els = refs.current.slice(0, job.days.length).filter((e): e is HTMLDivElement => !!e)
       try {
         if (canDownload()) {

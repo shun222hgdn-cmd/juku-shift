@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 type ToastFn = (msg: string, isError?: boolean) => void
 const ToastCtx = createContext<ToastFn>(() => {})
@@ -61,7 +62,8 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
       document.body.style.overflow = prev
     }
   }, [onClose])
-  return (
+  // 画面のどこから開いても一番手前に出るよう、body の直下に出す
+  return createPortal(
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true">
         <header>
@@ -71,7 +73,8 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
         <div className="body">{children}</div>
         {footer && <footer>{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
