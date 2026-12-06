@@ -505,3 +505,48 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .cand-row .top { cursor: default; }
 .cand-row .grow { flex: 1; }
 .slot .tbd, .sched .tbd { color: var(--red); font-weight: 400; }
+
+/* ---------- シフト作成：1日ずつ組む ---------- */
+.mode-switch { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; }
+.mode-switch button { border: 0; background: var(--paper); padding: 6px 14px; font-size: .86rem; cursor: pointer; color: var(--ink); }
+.mode-switch button + button { border-left: 1px solid var(--ink); }
+.mode-switch button.on { background: var(--ink); color: #fff; font-weight: 700; }
+.board th .day-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.board th .day-link:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.day-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); overflow: hidden; }
+.day-tabs button { border: 0; border-left: 1px solid var(--rule); background: none; padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.day-tabs button:first-child { border-left: 0; }
+.day-tabs button .sub { font-size: .74rem; color: var(--muted); }
+.day-tabs button.on { background: var(--ink); color: #fff; }
+.day-tabs button.on .sub { color: #ddd; }
+.day-sec { display: grid; gap: 8px; }
+.day-sec h3 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.day-grid { min-width: 1180px; }
+.day-grid th.ph .t + .t { margin-top: 2px; }
+.day-grid th.noseat, .day-grid td.noseat { width: 120px; background: var(--shade); }
+.dcell { width: 100%; min-height: 64px; height: 100%; border: 0; background: var(--paper); padding: 5px 6px 6px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 4px; font-size: .74rem; line-height: 1.3; }
+.dcell:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.dcell.free { align-items: center; justify-content: center; color: var(--rule); font-size: 1rem; background: transparent; }
+.dcell.free:hover { color: var(--ink); background: #fafaf6; }
+.dcell .dl { display: flex; flex-direction: column; border-left: 3px solid var(--ink); padding-left: 5px; min-width: 0; }
+.dcell .dl b { font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcell .dl .st { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dcell .tbd { color: var(--red); font-weight: 400; }
+.day-teachers { min-width: 860px; }
+.day-teachers th.nm { width: 170px; text-align: left; border-left: 0; }
+.day-teachers th.nm .t { display: block; font-weight: 400; font-size: .7rem; color: var(--muted); }
+.day-teachers th.nm .fresh { padding-left: 10px; position: relative; }
+.day-teachers th.nm .fresh::before { content: ''; position: absolute; left: 1px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.day-teachers th.nm .tnote { display: block; font-weight: 400; font-size: .7rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-teachers th.sum, .day-teachers td.sum { width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
+.day-teachers td.sum .t { font-size: .72rem; color: var(--muted); }
+.day-teachers tbody tr:nth-child(4) td, .day-teachers tbody tr:nth-child(4) th { border-bottom: 1px solid var(--rule); }
+.tcell { width: 100%; min-height: 42px; height: 100%; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.tcell small { font-size: .66rem; font-weight: 400; }
+button.tcell { cursor: pointer; }
+.tcell.ok { color: var(--green); font-size: .95rem; }
+.tcell.ok:hover { background: #eef5f1; box-shadow: inset 0 0 0 2px var(--green); }
+.tcell.on { background: var(--ink); color: #fff; font-weight: 700; }
+.tcell.on:hover { background: #000; }
+.tcell.on.x { background: #555; }
+.lesson.target { box-shadow: 0 0 0 2px var(--ink); }

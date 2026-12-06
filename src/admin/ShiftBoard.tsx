@@ -5,6 +5,7 @@ import { PdfButton } from '../components/PdfButton'
 import { computeStats, isNeglected, rankCandidates } from '../lib/fairness'
 import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
 import { SlotModal } from './SlotModal'
+import { DayBoard, type OpenSlot } from './DayBoard'
 
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
@@ -14,7 +15,10 @@ const CELL_MAX = 4
 export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
-  const [slot, setSlot] = useState<{ date: ISODate; period: number } | null>(null)
+  const [slot, setSlot] = useState<OpenSlot | null>(null)
+  /** 表示：1週間の一覧 か 1日ずつ組む */
+  const [mode, setMode] = useState<'week' | 'day'>('week')
+  const [dayIdx, setDayIdx] = useState(0)
   const [busy, setBusy] = useState(false)
   const from = addDays(weekStart, -LOOKBACK_DAYS)
   const to = addDays(weekStart, 5)
@@ -45,6 +49,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const weekAssign = data.assignments.filter((a) => a.slot_date >= weekStart)
   const activeCount = teachers.filter((t) => t.active).length
   const open = isWeekOpen(weekStart, settings)
+  const notes = new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))
 
   async function togglePublish() {
     const willPublish = !data!.published
@@ -67,7 +72,13 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   return (
     <>
       <div className="toolbar">
-        {weekNav}
+        <div className="row">
+          {weekNav}
+          <div className="mode-switch" role="tablist" aria-label="表示">
+            <button role="tab" aria-selected={mode === 'week'} className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>1週間</button>
+            <button role="tab" aria-selected={mode === 'day'} className={mode === 'day' ? 'on' : ''} onClick={() => setMode('day')}>1日ずつ組む</button>
+          </div>
+        </div>
         <div className="row">
           <PdfButton weekStart={weekStart} assignments={weekAssign} teachers={teachers} />
           <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
@@ -87,6 +98,20 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
         {open && <span style={{ color: 'var(--red)' }}>講師の提出受付中（締切 {deadlineLabel(weekStart, settings)}）</span>}
       </div>
 
+      {mode === 'day' ? (
+        <DayBoard
+          days={days}
+          day={days[dayIdx] ?? days[0]}
+          onDay={(d) => setDayIdx(days.indexOf(d))}
+          assignments={weekAssign}
+          avail={weekAvail}
+          teachers={teachers}
+          stats={stats}
+          notes={notes}
+          onOpen={setSlot}
+        />
+      ) : (
+      <>
       <div className="board-wrap">
         <table className="board">
           <thead>
@@ -94,7 +119,9 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
               <th className="ph" />
               {days.map((d, i) => (
                 <th key={d}>
-                  {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
+                  <button className="day-link" onClick={() => { setDayIdx(i); setMode('day') }}>
+                    {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
+                  </button>
                 </th>
               ))}
             </tr>
@@ -157,7 +184,10 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
         <span className="k-as">黒線＝割当済み</span>
         <span>灰色＝〇を出した講師（上から優先順）</span>
         <span className="k-fresh">最近担当が少ない講師</span>
+        <span>曜日を押すと、その日を1日ずつ組む画面で開きます</span>
       </div>
+      </>
+      )}
 
 
       {slot && (
@@ -169,7 +199,9 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
           stats={stats}
           available={weekAvail.filter((a) => a.slot_date === slot.date && a.period === slot.period).map((a) => a.teacher_id)}
           assignments={weekAssign.filter((a) => a.slot_date === slot.date && a.period === slot.period)}
-          notes={new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))}
+          notes={notes}
+          start={slot.start}
+          focus={slot.focus}
           onClose={() => setSlot(null)}
           onSaved={() => {
             setSlot(null)

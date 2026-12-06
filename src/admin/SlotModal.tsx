@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
@@ -30,25 +30,40 @@ export function SlotModal(props: {
   available: string[]
   assignments: Assignment[]
   notes: Map<string, string>
+  /** 開いたときに新しい授業を1つ足しておく（1日画面で空いた席や〇を押したとき） */
+  start?: { seat?: number; teacher_id?: string }
+  /** 開いたときに目立たせる授業（1日画面で入っている授業を押したとき） */
+  focus?: { seat?: number; teacher_id?: string }
   onClose: () => void
   onSaved: () => void
 }) {
-  const { date, period, teachers, students, stats, available, assignments, notes, onClose, onSaved } = props
+  const { date, period, teachers, students, stats, available, assignments, notes, start, focus, onClose, onSaved } = props
   const toast = useToast()
   const today = todayJST()
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [lessons, setLessons] = useState<Lesson[]>(() => {
+  const [init] = useState(() => {
     // 削除済みの生徒は外しておく（そのまま保存すると「登録されていない生徒」になるため）
     const known = new Set(students.map((s) => s.id))
-    return [...assignments]
+    const list = [...assignments]
       .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
       .map((a) =>
         newLesson({ teacher_id: a.teacher_id, seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, note: a.note }),
       )
+    let fresh: { key: string; focus: 'students' | 'seat' | 'teacher' } | null = null
+    if (start) {
+      const l = newLesson({ seat: start.seat ?? null, teacher_id: start.teacher_id ?? null })
+      list.push(l)
+      fresh = { key: l.key, focus: 'students' }
+    }
+    const target = focus
+      ? list.find((l) => (focus.seat != null && l.seat === focus.seat) || (focus.teacher_id != null && l.teacher_id === focus.teacher_id))?.key ?? null
+      : fresh?.key ?? null
+    return { list, fresh, target }
   })
+  const [lessons, setLessons] = useState<Lesson[]>(init.list)
   /** 追加したばかりの授業（その部分を開いておく） */
-  const [fresh, setFresh] = useState<{ key: string; focus: 'students' | 'seat' | 'teacher' } | null>(null)
+  const [fresh, setFresh] = useState(init.fresh)
 
   const availSet = new Set(available)
   const assignedIds = assignments.map((a) => a.teacher_id).filter((x): x is string => !!x)
@@ -146,6 +161,7 @@ export function SlotModal(props: {
             key={l.key}
             index={i + 1}
             lesson={l}
+            target={init.target === l.key}
             open={fresh?.key === l.key ? fresh.focus : null}
             teachers={teachers}
             primary={primary}
@@ -212,6 +228,7 @@ export function SlotModal(props: {
 function LessonCard(props: {
   index: number
   lesson: Lesson
+  target?: boolean
   open: 'students' | 'seat' | 'teacher' | null
   teachers: Teacher[]
   primary: string[]
@@ -227,7 +244,7 @@ function LessonCard(props: {
   onChange: (p: Partial<Lesson>) => void
   onRemove: () => void
 }) {
-  const { index, lesson: l, open, teachers, primary, others, usedTeachers, availSet, statLine, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { index, lesson: l, target, open, teachers, primary, others, usedTeachers, availSet, statLine, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
   const byId = new Map(teachers.map((t) => [t.id, t]))
   const option = (id: string) => {
     const t = byId.get(id)
@@ -240,9 +257,13 @@ function LessonCard(props: {
     )
   }
   const empty = !l.teacher_id && l.student_ids.length === 0
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (target) ref.current?.scrollIntoView({ block: 'center' })
+  }, [target])
 
   return (
-    <div className={`lesson${empty ? ' empty' : ''}`}>
+    <div ref={ref} className={`lesson${empty ? ' empty' : ''}${target ? ' target' : ''}`}>
       <div className="lesson-head">
         <b>授業{index}</b>
         <label className="teacher-pick">
