@@ -18,7 +18,7 @@ export function recruitMessage(r: Recruit) {
     .map((s) => s.match(/\(([^)]*)\)/)?.[1] ?? '')
     .filter(Boolean)
     .join('・')
-  return `【急募】${recruitWhen(r)}\n${who ? `${who} の` : ''}授業に入れる講師を探しています。${r.note ? `\n${r.note}` : ''}\n入れる方はアプリの「募集」から「入れます」を押してください。\n${APP_URL}`
+  return `【急募】${recruitWhen(r)}\n${who ? `${who} の` : ''}授業に入れる講師を探しています。${r.note ? `\n${r.note}` : ''}\n入れる方はアプリの「急募」から「入れます」を押してください。\n${APP_URL}`
 }
 
 /** 運営：急募（代理講師の募集）の一覧。手を挙げた人から選ぶ */
