@@ -585,3 +585,7 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .subj-sel { width: auto !important; padding: 3px 22px 3px 6px !important; font-size: .82rem !important; height: 26px; }
 .subj-sel.empty { color: var(--muted); }
 .fixed-row .subj-sel { height: auto; padding: 6px 24px 6px 8px !important; font-size: .9rem !important; }
+.subj-free-wrap { display: inline-flex; align-items: center; }
+.subj-free-wrap .subj-free { width: 5.2em !important; height: 26px; padding: 2px 6px !important; font-size: .82rem !important; border-radius: var(--r) 0 0 var(--r); }
+.subj-back { height: 26px; border: 1px solid var(--rule); border-left: 0; background: var(--shade); border-radius: 0 var(--r) var(--r) 0; cursor: pointer; padding: 0 6px; font-size: .8rem; color: var(--ink-2); }
+.fixed-row .subj-free-wrap .subj-free, .fixed-row .subj-back { height: 34px; }

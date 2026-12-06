@@ -1,4 +1,5 @@
-import { LEVELS, gradeLabel, subjectsFor, type LevelId } from '../lib/grades'
+import { useState } from 'react'
+import { LEVELS, SUBJECT_MAX, gradeLabel, subjectsFor, type LevelId } from '../lib/grades'
 
 /** 学年のセレクト（小学生／中学生／高校生でグループ分け） */
 export function GradeSelect({ value, onChange, disabled, id }: { value: number; onChange: (g: number) => void; disabled?: boolean; id?: string }) {
@@ -42,18 +43,57 @@ export function LevelPills<T extends LevelId | 'all'>({
   )
 }
 
-/** 科目のプルダウン。学年（小／中／高）に合わせた候補を出す。候補にない保存済みの値もそのまま残す */
+/** 科目のプルダウン。学年（小／中／高）に合わせた候補＋「手入力」。候補にない値は手入力欄で出す */
 export function SubjectSelect({ grade, value, onChange, label }: { grade: number; value: string; onChange: (v: string) => void; label?: string }) {
   const list = subjectsFor(grade)
+  const [typing, setTyping] = useState(() => !!value && !list.includes(value))
+  if (typing) {
+    return (
+      <span className="subj-free-wrap">
+        <input
+          type="text"
+          className="subj-free"
+          value={value}
+          maxLength={SUBJECT_MAX}
+          placeholder="科目"
+          autoFocus={!value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={label ?? '科目'}
+        />
+        <button
+          type="button"
+          className="subj-back"
+          onClick={() => {
+            setTyping(false)
+            if (!list.includes(value)) onChange('')
+          }}
+          aria-label="候補から選ぶ"
+          title="候補から選ぶ"
+        >
+          ▾
+        </button>
+      </span>
+    )
+  }
   return (
-    <select className={`subj-sel${value ? '' : ' empty'}`} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label ?? '科目'}>
+    <select
+      className={`subj-sel${value ? '' : ' empty'}`}
+      value={value}
+      onChange={(e) => {
+        if (e.target.value === '__free') {
+          setTyping(true)
+          onChange('')
+        } else onChange(e.target.value)
+      }}
+      aria-label={label ?? '科目'}
+    >
       <option value="">科目</option>
-      {value && !list.includes(value) && <option value={value}>{value}</option>}
       {list.map((s) => (
         <option key={s} value={s}>
           {s}
         </option>
       ))}
+      <option value="__free">手入力…</option>
     </select>
   )
 }
