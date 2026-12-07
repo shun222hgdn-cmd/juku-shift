@@ -825,12 +825,6 @@ th.today, .day-tabs button.today { position: relative; }
 .cell-btn .x { color: var(--red); font-size: 1.5rem; font-weight: 800; line-height: 1; }
 .cell-btn.fix:disabled .fx { opacity: .55; }
 .cell-btn.off:disabled { background: var(--red-bg); }
-.avail-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .78rem; color: var(--ink-2); margin: 0 0 8px; }
-.avail-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.avail-legend i { display: inline-grid; place-items: center; width: 16px; height: 16px; font-style: normal; }
-.avail-legend i.fx { border-radius: 3px; background: var(--ink); box-shadow: inset 0 0 0 2px #ecebe6, 0 0 0 1.5px var(--ink); }
-.avail-legend i.x { background: var(--red-bg); color: var(--red); font-weight: 800; border: 1.5px solid var(--red); border-radius: 3px; font-size: .8rem; }
-.avail-legend i.o { border: 2px solid var(--green); border-radius: 50%; background: var(--green-bg); }
 .off-n { color: var(--red); font-weight: 700; }
 
 .fixed-card .fx-chips { margin-top: 12px; }
@@ -932,3 +926,13 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 .stu-tbd { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 9px; font-size: .7rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .slot .stu-tbd { margin-left: 0; }
 .ds-period li.me .stu-tbd { color: #e4e2db; border-color: #9a9890; }
+
+/* 凡例：表のマスをそのまま小さくした見本 */
+.avail-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: .8rem; color: var(--ink-2); margin: 2px 0 10px; }
+.avail-legend span { display: inline-flex; align-items: center; gap: 7px; line-height: 1; }
+.avail-legend i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 22px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-style: normal; }
+.avail-legend i.fx { background: #ecebe6; }
+.avail-legend i.fx::after { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 1.5px #ecebe6, 0 0 0 2.5px var(--ink); }
+.avail-legend i.x { background: var(--red-bg); border-color: var(--red); color: var(--red); font-size: .9rem; font-weight: 800; padding-bottom: 1px; }
+.avail-legend i.o { background: var(--green-bg); }
+.avail-legend i.o::after { content: ''; width: 10px; height: 10px; border: 2px solid var(--green); border-radius: 50%; }
