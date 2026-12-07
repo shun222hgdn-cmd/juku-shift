@@ -494,6 +494,9 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .lesson-top select { width: auto; padding: 6px 8px; font-size: .92rem; }
 .lesson-top .sel-teacher { font-weight: 700; min-width: 9.5em; }
 .lesson-top select.tbd { color: var(--muted); font-weight: 400; }
+.lesson-top .del { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); background: #fff; color: var(--red); border-radius: 6px; padding: 5px 9px; font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.lesson-top .del svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lesson-top .del:hover { background: var(--red-bg); border-color: var(--red); }
 .lesson-top .x, .stu button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; }
 .lesson-top .x:hover, .stu button:hover { color: var(--red); }
 .lesson .tnote { font-size: .78rem; color: var(--ink-2); }

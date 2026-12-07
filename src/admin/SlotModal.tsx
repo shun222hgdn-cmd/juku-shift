@@ -372,7 +372,10 @@ function LessonRow(props: {
             <button type="button" className="btn small" onClick={() => setRecruiting('')}>代理を募集</button>
           )
         )}
-        <button type="button" className="x" onClick={onRemove} aria-label="この授業を消す" title="この授業を消す">×</button>
+        <button type="button" className="del" onClick={onRemove}>
+          <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+          授業を削除
+        </button>
       </div>
       {teacherNote && <span className="tnote">{teacherNote}</span>}
       {recruiting !== null && (
