@@ -10,7 +10,9 @@ import { SeatChartPage, dateFileLabel } from './SeatChart'
  * 座席表PDFのボタン。押すと「どの日を出すか」を選ぶ。
  * 1日＝A4横1枚。1週間分なら月〜土の6ページ。
  */
-export function PdfButton({ weekStart, assignments, teachers, label = '座席表PDF' }: { weekStart: ISODate; assignments: Assignment[]; teachers: Teacher[]; label?: string }) {
+export function PdfButton({ weekStart, assignments: all, teachers, label = '座席表PDF' }: { weekStart: ISODate; assignments: Assignment[]; teachers: Teacher[]; label?: string }) {
+  // 生徒が決まっていない授業（講師だけ）は座席表に出さない
+  const assignments = all.filter((a) => (a.student_ids ?? []).length > 0 || (a.guests ?? []).length > 0)
   const toast = useToast()
   const dialog = useDialog()
   const [open, setOpen] = useState(false)
