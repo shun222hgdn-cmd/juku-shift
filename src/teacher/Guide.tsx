@@ -5,7 +5,7 @@ export function SubmitRules({ settings }: { settings: Settings }) {
   const example = addDays(weekStartOf(todayJST()), 21)
   return (
     <details className="rules">
-      <summary>提出のきまり・シフトの決まり方</summary>
+      <summary>提出のきまり</summary>
       <div className="rules-body">
         <dl>
           <dt>パスワード</dt>
@@ -20,8 +20,6 @@ export function SubmitRules({ settings }: { settings: Settings }) {
           <dd>今日から約{settings.max_days_ahead}日先の週まで出せます。</dd>
           <dt>公開</dt>
           <dd>シフトは対象週のおよそ1週間前に「シフト表」に載ります。自分の担当は黄色で表示されます。</dd>
-          <dt>決まり方</dt>
-          <dd>〇を出した人のうち、最近の担当が少ない人から優先して組んでいます。生徒の科目や相性で調整することもあります。</dd>
         </dl>
       </div>
     </details>
