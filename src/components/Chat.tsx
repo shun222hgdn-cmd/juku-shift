@@ -2,6 +2,9 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import type { ChatMessage } from '../api/types'
 import { errorMessage, useDialog, useToast } from './ui'
 
+/** 自動で送られたチャットの先頭 */
+const AUTO = '［自動メッセージ］'
+
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 
 function dayKey(iso: string) {
@@ -120,7 +123,14 @@ export function ChatView({
                       aria-expanded={me ? picked === m.id : undefined}
                       onClick={() => me && setPicked(picked === m.id ? null : m.id)}
                     >
-                      {m.body}
+                      {m.body.startsWith(AUTO) ? (
+                        <>
+                          <span className="auto-tag">自動メッセージ</span>
+                          {m.body.slice(AUTO.length).replace(/^\n/, '')}
+                        </>
+                      ) : (
+                        m.body
+                      )}
                     </button>
                     {me && picked === m.id && (
                       <button type="button" className="msg-act" onClick={() => unsend(m.id)}>

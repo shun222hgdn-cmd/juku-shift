@@ -220,7 +220,8 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
     const off = db.assignments.filter((a) => a.slot_date === offDay && a.period === tpl.period && (a.teacher_id === tid || a.fixed_id === tpl.id))
     for (const a of off) a.teacher_id = null
     db.absences.push({ teacher_id: tid, slot_date: offDay, period: tpl.period, has_students: off.length > 0, seen: false, lesson_ids: off.map((a) => a.id) })
-    db.chats.push({ id: uid(), teacher_id: tid, from_admin: false, body: `【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`, created_at: new Date(Date.now() - 30 * 60000).toISOString(), read_at: null, unsent: false })
+    db.chats.push({ id: uid(), teacher_id: tid, from_admin: false, body: `［自動メッセージ］
+【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`, created_at: new Date(Date.now() - 30 * 60000).toISOString(), read_at: null, unsent: false })
   }
   // 勤怠：先週と今週の過去の日を、シフトどおり（一部だけ違う・未記録）に入れておく
   const today = todayJST()
@@ -636,8 +637,10 @@ export function createDemoApi(): Api {
         }
       }
       if (r !== 'admin') {
-        if (offs.length) pushChat(teacherId, false, `【お休みの連絡】いつもの授業に入れません\n${offs.join('\n')}`)
-        if (backs.length) pushChat(teacherId, false, `【お休みの取り消し】やっぱり入れます\n${backs.join('\n')}`)
+        if (offs.length) pushChat(teacherId, false, `［自動メッセージ］
+【お休みの連絡】いつもの授業に入れません\n${offs.join('\n')}`)
+        if (backs.length) pushChat(teacherId, false, `［自動メッセージ］
+【お休みの取り消し】やっぱり入れます\n${backs.join('\n')}`)
       }
       applyLessonFixedCore(db)
       applyTeacherFixedCore(db, teacherId)
@@ -867,7 +870,8 @@ export function createDemoApi(): Api {
       }
       db.teacherFixed = db.teacherFixed.filter((f) => f.teacher_id !== me || next.some((s) => s.dow === f.dow && s.period === f.period))
       for (const s of next) if (!mine.some((f) => f.dow === s.dow && f.period === s.period)) db.teacherFixed.push({ teacher_id: me, dow: s.dow, period: s.period, adopted: false })
-      pushChat(me, false, `【いつも入れる曜日・時限を変更しました】\n前：${before || 'なし'}\n今：${after || 'なし'}`)
+      pushChat(me, false, `［自動メッセージ］
+【固定で入れる曜日・時限を変更しました】\n前：${before || 'なし'}\n今：${after || 'なし'}`)
       await commit()
     },
     async listTeacherFixed() {
