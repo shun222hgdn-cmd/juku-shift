@@ -1,6 +1,7 @@
 // LINE公式アカウントの受け口と、前日通知の送り出し（Supabase Edge Function "line"）
 //   LINE → POST（x-line-signature 付き）: 友だち追加・番号の受け取り・ブロック
 //   pg_cron → POST（x-cron-secret 付き）: 明日の授業がある講師へ送る
+//   急募のトリガー → POST（x-cron-secret 付き, {"kind":"outbox"}）: たまった文面（今日の急募→運営）をすぐ送る
 // secrets: LINE_CHANNEL_SECRET, LINE_ACCESS_TOKEN（SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY は自動で入る）
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -35,6 +36,15 @@ async function line(path: string, payload: unknown) {
 }
 const reply = (token: string, text: string) => line('reply', { replyToken: token, messages: [{ type: 'text', text }] })
 
+async function displayName(user: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.line.me/v2/bot/profile/${user}`, { headers: { Authorization: `Bearer ${ACCESS_TOKEN}` } })
+    return res.ok ? ((await res.json()).displayName ?? null) : null
+  } catch {
+    return null
+  }
+}
+
 // deno-lint-ignore no-explicit-any
 async function handleEvent(ev: any) {
   const user: string | undefined = ev.source?.userId
@@ -53,12 +63,14 @@ async function handleEvent(ev: any) {
       await reply(ev.replyToken, `${GUIDE}\n\n${NOTE}`)
       return
     }
-    const { data, error } = await sb.rpc('line_link_by_code', { p_code: code, p_user: user })
+    const { data, error } = await sb.rpc('line_link_by_code', { p_code: code, p_user: user, p_name: await displayName(user) })
     if (error) {
       console.error(error)
       await reply(ev.replyToken, 'うまくいきませんでした。少し待ってからもう一度送ってください。')
     } else if (!data) {
       await reply(ev.replyToken, '番号が違うか、期限が切れています。アプリで新しい番号を出してください。')
+    } else if (data === '#admin') {
+      await reply(ev.replyToken, '運営としてつなぎました。\n今日の授業に今日「急募」が出たら、すぐにこのLINEでお知らせします。')
     } else {
       await reply(ev.replyToken, `${data}さんのLINEとつなぎました。\n勤務の前日18時ごろに、次の日のシフトをお知らせします。\n\n${NOTE}`)
     }
@@ -87,7 +99,13 @@ Deno.serve(async (req) => {
 
   const secret = req.headers.get('x-cron-secret')
   if (secret) {
-    const { data, error } = await sb.rpc('line_tomorrow', { p_secret: secret })
+    let kind = ''
+    try {
+      kind = JSON.parse(body || '{}').kind ?? ''
+    } catch {
+      // 本文なし
+    }
+    const { data, error } = await sb.rpc(kind === 'outbox' ? 'line_outbox_take' : 'line_tomorrow', { p_secret: secret })
     if (error) return new Response(error.message, { status: 403 })
     let sent = 0
     for (const m of (data ?? []) as { to_user: string; msg: string }[]) {

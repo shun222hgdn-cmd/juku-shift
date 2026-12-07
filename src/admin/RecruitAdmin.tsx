@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, type Recruit, type Teacher } from '../api'
 import { usePolling } from '../components/Chat'
+import { AdminLineCard } from './AdminLineCard'
 import { ErrorBox, Loading, errorMessage, useDialog, useToast } from '../components/ui'
 import { APP_URL } from '../lib/appUrl'
 import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
@@ -156,6 +157,7 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
           </table>
         </section>
       )}
+      <AdminLineCard />
     </>
   )
 }

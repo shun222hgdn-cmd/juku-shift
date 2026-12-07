@@ -1007,3 +1007,11 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .fx-legend li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
 .fx-legend .fx-cell { display: block; width: 26px; height: 20px; cursor: default; grid-row: span 2; }
 .fx-legend small { grid-column: 2; font-size: .72rem; font-weight: 400; color: var(--muted); }
+
+/* 運営：当日の急募のLINE通知 */
+.line-admins { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.line-admins li { display: flex; align-items: baseline; gap: 10px; }
+.line-admins li .link { margin-left: auto; }
+.line-sample { margin-top: 12px; font-size: .84rem; }
+.line-sample summary { cursor: pointer; color: var(--ink-2); }
+.line-sample pre { margin: 8px 0 0; padding: 10px 12px; background: var(--shade); border-radius: 8px; white-space: pre-wrap; font: inherit; font-size: .84rem; line-height: 1.6; }

@@ -2,7 +2,7 @@
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
 import type { SkillLevel } from '../lib/skills'
 import { SKILL_KEYS } from '../lib/skills'
-import type { Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
+import type { AdminLineStatus, Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -41,6 +41,7 @@ const DEMO_INITIAL = '0000'
 
 /** デモでは LINE とはつながらない（番号を出すところまで） */
 const demoLine = new Map<string, { linked: boolean; code: string | null }>()
+const demoAdminLine: AdminLineStatus = { links: [], code: null }
 
 interface DB {
   settings: Settings
@@ -1015,6 +1016,24 @@ export function createDemoApi(): Api {
     },
     async lineUnlink(auth) {
       demoLine.delete(who(auth))
+    },
+    async adminLineStatus() {
+      requireRole('admin')
+      return { links: [...demoAdminLine.links], code: demoAdminLine.code }
+    },
+    async adminLineCode() {
+      requireRole('admin')
+      demoAdminLine.code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
+      // デモ：番号を出して少しすると、つながったことにする
+      setTimeout(() => {
+        demoAdminLine.links.push({ id: uid(), name: '運営（デモ）', linked_at: new Date().toISOString() })
+        demoAdminLine.code = null
+      }, 6000)
+      return demoAdminLine.code
+    },
+    async adminLineUnlink(id) {
+      requireRole('admin')
+      demoAdminLine.links = demoAdminLine.links.filter((l) => l.id !== id)
     },
     async attendanceAdmin(from, to) {
       requireRole('admin')

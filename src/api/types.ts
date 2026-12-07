@@ -196,6 +196,12 @@ export interface LineStatus {
   code: string | null
 }
 
+/** 運営：当日の急募をLINEで受け取る人 */
+export interface AdminLineStatus {
+  links: { id: string; name: string; linked_at: string }[]
+  code: string | null
+}
+
 export interface Api {
   readonly demo: boolean
   /** 運営としてログイン中なら 'admin'、それ以外は 'teacher'（講師はログイン不要） */
@@ -318,6 +324,10 @@ export interface Api {
   /** 公式アカウントに送る6桁の番号（30分有効） */
   lineCode(auth: TeacherAuth): Promise<string>
   lineUnlink(auth: TeacherAuth): Promise<void>
+  /** 運営：当日の急募のLINE通知 */
+  adminLineStatus(): Promise<AdminLineStatus>
+  adminLineCode(): Promise<string>
+  adminLineUnlink(id: string): Promise<void>
 
   // ---- チャット ----
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
