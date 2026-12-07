@@ -71,8 +71,7 @@ Deno.serve(async (req) => {
   const sig = req.headers.get('x-line-signature')
   if (sig !== null) {
     if (!(await validSignature(body, sig))) {
-      console.error('bad signature', { secretLength: CHANNEL_SECRET.length, tokenLength: ACCESS_TOKEN.length })
-      return new Response(`bad signature (s:${CHANNEL_SECRET.length} t:${ACCESS_TOKEN.length})`, { status: 401 })
+      return new Response('bad signature', { status: 401 })
     }
     const events = (JSON.parse(body || '{}').events ?? []) as unknown[]
     for (const ev of events) {
