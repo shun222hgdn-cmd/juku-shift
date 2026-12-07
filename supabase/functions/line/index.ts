@@ -4,8 +4,8 @@
 // secrets: LINE_CHANNEL_SECRET, LINE_ACCESS_TOKEN（SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY は自動で入る）
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const CHANNEL_SECRET = Deno.env.get('LINE_CHANNEL_SECRET') ?? ''
-const ACCESS_TOKEN = Deno.env.get('LINE_ACCESS_TOKEN') ?? ''
+const CHANNEL_SECRET = (Deno.env.get('LINE_CHANNEL_SECRET') ?? '').trim()
+const ACCESS_TOKEN = (Deno.env.get('LINE_ACCESS_TOKEN') ?? '').trim()
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY'))!, {
   auth: { persistSession: false },
 })
