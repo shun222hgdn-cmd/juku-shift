@@ -30,6 +30,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const busy = useRef(false)
+  const todayRef = useRef<HTMLLIElement>(null)
   const end = monthEnd(month)
 
   useEffect(() => {
@@ -80,10 +81,15 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     }
   }
 
+  const loaded = records !== null
+  useEffect(() => {
+    if (loaded && month === monthStart(today)) todayRef.current?.scrollIntoView({ block: 'center' })
+  }, [loaded, month, today])
+
   if (error) return <ErrorBox message={error} onRetry={() => setReload((v) => v + 1)} />
   if (!records) return <Loading />
   const days: ISODate[] = []
-  for (let d = end < today ? end : today; d >= month; d = addDays(d, -1)) days.push(d)
+  for (let d = month; d <= (end < today ? end : today); d = addDays(d, 1)) days.push(d)
   let total = 0
   let workDays = 0
   for (const [d, k] of records) {
@@ -110,7 +116,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
           const canEdit = date >= oldest
           const label = `${monthNumber}/${Number(date.slice(8))}（${DOW[dayOfWeek(date)]}）`
           return (
-            <li key={date} className={isOpen ? 'is-open' : ''}>
+            <li key={date} ref={date === today ? todayRef : undefined} className={isOpen ? 'is-open' : ''}>
               <button type="button" className="tap-att-day" onClick={() => open(date)} disabled={saving || !canEdit} aria-expanded={isOpen} aria-controls={isOpen ? 'attendance-picker' : undefined} aria-label={`${label} ${value === undefined ? '未記録' : `${value}コマ・記録済み`}${canEdit ? '' : '・変更期限外'}`}>
                 <span className="tap-att-date">{Number(date.slice(8))}<small>（{DOW[dayOfWeek(date)]}）</small>{date === today && <em>今日</em>}</span>
                 <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>{value === undefined ? '未記録' : `${value}コマ`}<span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span></span>
