@@ -4,6 +4,7 @@ import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
 import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
 import './TeacherAttendance.css'
 
+const MAX_KOMA = 6
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {
@@ -101,7 +102,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
         <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={saving || month >= monthStart(today)} aria-label="次の月">›</button>
       </div>
       <div className="tap-att-total"><span>この月の合計</span><span><b>{total}</b> コマ<span className="tap-att-workdays"> / {workDays}日勤務</span></span></div>
-      <p className="tap-att-hint">日付を選び、コマ数をタップして保存。</p>
+      <p className="tap-att-hint">日付を選び、＋−で合わせて保存。</p>
       <ul className="tap-att-days">
         {days.map((date) => {
           const value = records.get(date)
@@ -117,15 +118,17 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
               {isOpen && <div id="attendance-picker" className="tap-att-picker" aria-busy={saving}>
                 <fieldset disabled={saving}>
                   <legend>{label}のコマ数</legend>
-                  <div className="tap-att-options">
-                    {Array.from({ length: 13 }, (_, count) => <button type="button" key={count} aria-label={`${count}コマ`} aria-pressed={draft === count} className={draft === count ? 'selected' : ''} onClick={() => setDraft(count)}>{count}<small>コマ</small></button>)}
+                  <div className="tap-att-stepper">
+                    <button type="button" aria-label="1コマ減らす" disabled={draft === null || draft <= 0} onClick={() => setDraft(Math.max(0, (draft ?? 0) - 1))}>−</button>
+                    <output aria-live="polite" className={draft === null ? 'empty' : ''}>{draft === null ? '—' : draft}<small>コマ</small></output>
+                    <button type="button" aria-label="1コマ増やす" disabled={draft !== null && draft >= MAX_KOMA} onClick={() => setDraft(draft === null ? 1 : Math.min(MAX_KOMA, draft + 1))}>＋</button>
                   </div>
                   {value !== undefined && <button type="button" className="tap-att-clear" aria-pressed={draft === null} onClick={() => setDraft(null)}>未記録に戻す{draft === null ? ' ✓' : ''}</button>}
                 </fieldset>
                 {saveError && <p className="error" role="alert">{saveError}</p>}
                 <div className="tap-att-actions">
                   <button type="button" className="btn" disabled={saving} onClick={() => setEditing(null)}>閉じる</button>
-                  <button type="button" className="btn primary" disabled={saving || draft === (value ?? null)} onClick={() => save(date)}>{saving ? '保存中…' : draft === null ? (value === undefined ? 'コマ数を選択' : '未記録に戻す') : `${draft}コマを保存`}</button>
+                  <button type="button" className="btn primary" disabled={saving || draft === (value ?? null)} onClick={() => save(date)}>{saving ? '保存中…' : draft === null ? (value === undefined ? '＋で入力' : '未記録に戻す') : `${draft}コマを保存`}</button>
                 </div>
               </div>}
             </li>

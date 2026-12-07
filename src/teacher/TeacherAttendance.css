@@ -23,10 +23,12 @@
 .tap-att-picker { padding: 0 10px 16px; }
 .tap-att-picker fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .tap-att-picker legend { font-size: .85rem; margin-bottom: 10px; color: var(--ink-2); }
-.tap-att-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.tap-att-options button { min-height: 52px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font-size: 1.3rem; font-weight: 700; cursor: pointer; }
-.tap-att-options small { font-size: .65rem; font-weight: 400; margin-left: 3px; }
-.tap-att-options button.selected { background: var(--ink); color: white; border-color: var(--ink); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+.tap-att-stepper { display: grid; grid-template-columns: 72px 1fr 72px; align-items: center; gap: 10px; }
+.tap-att-stepper button { height: 72px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); font-size: 2rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.tap-att-stepper button:not(:disabled):active { background: var(--ink); color: white; border-color: var(--ink); }
+.tap-att-stepper output { text-align: center; font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.tap-att-stepper output small { font-size: .9rem; font-weight: 400; margin-left: 4px; color: var(--ink-2); }
+.tap-att-stepper output.empty { color: var(--ink-2); font-weight: 400; }
 .tap-att-clear { min-height: 44px; margin-top: 8px; border: 0; padding: 4px 8px; background: transparent; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
 .tap-att-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 16px; }
 .tap-att-actions button { min-height: 48px; padding-inline: 8px; border-radius: 8px; }
