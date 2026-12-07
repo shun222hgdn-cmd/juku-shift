@@ -241,10 +241,17 @@ export function createSupabaseApi(url: string, key: string): Api {
       return !!data
     },
 
-    async teacherSetPassword(teacherId, password) {
-      const { data, error } = await sb.rpc('teacher_set_password', { p_teacher: teacherId, p_password: password })
+    async teacherCheckInitial(teacherId, initial) {
+      const { data, error } = await sb.rpc('teacher_check_initial', { p_teacher: teacherId, p_initial: initial })
       fail(error)
-      return data as string
+      return !!data
+    },
+    async teacherSetPassword(teacherId, password, initial) {
+      const { data, error } = await sb.rpc('teacher_set_password', { p_teacher: teacherId, p_password: password, p_initial: initial })
+      fail(error)
+      const r = data as { token?: string; error?: string }
+      if (!r?.token) throw new Error(r?.error ?? '最初のパスワードが違います')
+      return r.token
     },
 
     async teacherLogin(teacherId, password) {

@@ -34,6 +34,9 @@ interface LessonFixed {
   note: string
 }
 
+/** デモの「最初のパスワード」（本番の値はDBにだけある） */
+const DEMO_INITIAL = '0000'
+
 /** デモでは LINE とはつながらない（番号を出すところまで） */
 const demoLine = new Map<string, { linked: boolean; code: string | null }>()
 
@@ -713,7 +716,12 @@ export function createDemoApi(): Api {
     async teacherHasPassword(teacherId) {
       return teacherId in db.passwords
     },
-    async teacherSetPassword(teacherId, password) {
+    async teacherCheckInitial(teacherId, initial) {
+      if (teacherId in db.passwords) throw new Error('パスワードはもう決まっています')
+      return initial === DEMO_INITIAL
+    },
+    async teacherSetPassword(teacherId, password, initial) {
+      if (initial !== DEMO_INITIAL) throw new Error('最初のパスワードが違います')
       if (password.length < 4 || password.length > 32) throw new Error('パスワードは4〜32文字にしてください')
       if (teacherId in db.passwords) throw new Error('パスワードはもう決まっています。忘れた場合は運営にリセットを頼んでください')
       db.passwords[teacherId] = password

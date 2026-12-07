@@ -247,7 +247,9 @@ export interface Api {
   // ---- 講師のパスワード（ID なし。名前を選んでパスワードだけ） ----
   teacherHasPassword(teacherId: string): Promise<boolean>
   /** 初めてのパスワードを決める。この端末用の token を返す */
-  teacherSetPassword(teacherId: string, password: string): Promise<string>
+  /** 運営が配った最初のパスワードが合っているか */
+  teacherCheckInitial(teacherId: string, initial: string): Promise<boolean>
+  teacherSetPassword(teacherId: string, password: string, initial: string): Promise<string>
   /** パスワードを確かめる。この端末用の token を返す */
   teacherLogin(teacherId: string, password: string): Promise<string>
   /** token がまだ使えるか（使えれば講師の id） */
