@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
 import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
+import './TeacherAttendance.css'
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {
   const [y, m] = start.split('-').map(Number)
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
-  return `${start.slice(0, 7)}-${String(last).padStart(2, '0')}`
+  return `${start.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
 }
 function shiftMonth(start: ISODate, n: number): ISODate {
   const [y, m] = start.split('-').map(Number)
@@ -16,7 +16,6 @@ function shiftMonth(start: ISODate, n: number): ISODate {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
 }
 
-/** 講師：縦のカレンダー。日付を押して、その日に担当したコマ数を入れる */
 export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const toast = useToast()
   const today = todayJST()
@@ -25,65 +24,65 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const [records, setRecords] = useState<Map<ISODate, number> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ISODate | null>(null)
-  const [draft, setDraft] = useState('')
-  const todayRef = useRef<HTMLLIElement>(null)
-
+  const [draft, setDraft] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
+  const busy = useRef(false)
   const end = monthEnd(month)
 
-  async function load() {
-    try {
-      const d = await api.myAttendance(auth, month, end < today ? end : today)
-      setRecords(new Map(d.records.map((r) => [r.date, r.koma])))
-      setError(null)
-    } catch (e) {
-      setError(errorMessage(e))
-    }
-  }
   useEffect(() => {
+    let active = true
     setRecords(null)
+    setError(null)
+    setSaveError(null)
     setEditing(null)
-    load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, auth.token])
-  const loaded = records !== null
-  useEffect(() => {
-    if (loaded && month === monthStart(today)) todayRef.current?.scrollIntoView({ block: 'center' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, month])
+    api.myAttendance(auth, month, end < today ? end : today).then((data) => {
+      if (!active) return
+      const next = new Map(data.records.map((r) => [r.date, r.koma]))
+      setRecords(next)
+      if (month === monthStart(today)) {
+        setEditing(today)
+        setDraft(next.get(today) ?? null)
+      }
+    }).catch((e) => { if (active) setError(errorMessage(e)) })
+    return () => { active = false }
+  }, [month, auth.teacherId, auth.token, end, today, reload])
 
-  function open(d: ISODate) {
-    setEditing(d)
-    setDraft(records?.has(d) ? String(records.get(d)) : '')
+  function open(date: ISODate) {
+    if (busy.current) return
+    setEditing(editing === date ? null : date)
+    setDraft(records?.get(date) ?? null)
+    setSaveError(null)
   }
 
-  async function commit(d: ISODate, text: string) {
-    setEditing(null)
-    const t = text.trim()
-    const koma = t === '' ? null : Number(t)
-    if (koma != null && (!Number.isInteger(koma) || koma < 0 || koma > 12)) {
-      toast('コマ数は0〜12で入れてください', true)
-      return
-    }
-    if ((records?.get(d) ?? null) === koma) return
-    setRecords((prev) => {
-      const next = new Map(prev)
-      if (koma == null) next.delete(d)
-      else next.set(d, koma)
-      return next
-    })
+  async function save(date: ISODate) {
+    if (busy.current || date > today || date < oldest) return
+    busy.current = true
+    setSaving(true)
+    setSaveError(null)
     try {
-      await api.setAttendance(auth, d, koma)
+      await api.setAttendance(auth, date, draft)
+      setRecords((prev) => {
+        const next = new Map(prev)
+        if (draft === null) next.delete(date)
+        else next.set(date, draft)
+        return next
+      })
+      setEditing(null)
+      toast(draft === null ? '未記録に戻しました' : `${Number(date.slice(5, 7))}/${Number(date.slice(8))}・${draft}コマを保存しました`)
     } catch (e) {
-      toast(errorMessage(e), true)
-      load()
+      setSaveError(`保存できませんでした。${errorMessage(e)}`)
+    } finally {
+      busy.current = false
+      setSaving(false)
     }
   }
 
-  if (error && !records) return <ErrorBox message={error} onRetry={load} />
+  if (error) return <ErrorBox message={error} onRetry={() => setReload((v) => v + 1)} />
   if (!records) return <Loading />
-
   const days: ISODate[] = []
-  for (let d = month; d <= end; d = addDays(d, 1)) days.push(d)
+  for (let d = end < today ? end : today; d >= month; d = addDays(d, -1)) days.push(d)
   let total = 0
   let workDays = 0
   for (const [d, k] of records) {
@@ -91,86 +90,49 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     total += k
     if (k > 0) workDays++
   }
-  const [y, m] = month.split('-').map(Number)
+  const [year, monthNumber] = month.split('-').map(Number)
 
   return (
-    <section className="card att">
-      <div className="att-head">
-        <button className="btn small" onClick={() => setMonth(shiftMonth(month, -1))} disabled={shiftMonth(month, -1) < monthStart(oldest)} aria-label="前の月">
-          ◀
-        </button>
-        <h2>
-          {y}年{m}月
-        </h2>
-        <button className="btn small" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= monthStart(today)} aria-label="次の月">
-          ▶
-        </button>
-        <span className="grow" />
-        <span className="att-sum">
-          <b>{workDays}</b>日・<b>{total}</b>コマ
-        </span>
+    <section className="card tap-att" aria-label="勤怠の記録">
+      <div className="tap-att-title"><h2>勤怠</h2><span>働いたコマ数を記録</span></div>
+      <div className="tap-att-month">
+        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={saving || shiftMonth(month, -1) < monthStart(oldest)} aria-label="前の月">‹</button>
+        <h3>{year}年{monthNumber}月</h3>
+        <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={saving || month >= monthStart(today)} aria-label="次の月">›</button>
       </div>
-
-      <ul className="att-cal">
-        {days.map((d) => {
-          const dow = dayOfWeek(d)
-          const can = d <= today && d >= oldest
-          const v = records.get(d)
-          const day = Number(d.slice(8))
-          const cls = [`d${dow}`, d === today ? 'today' : '', can ? '' : 'off', v ? 'has' : ''].filter(Boolean).join(' ')
+      <div className="tap-att-total"><span>この月の合計</span><span><b>{total}</b> コマ<span className="tap-att-workdays"> / {workDays}日勤務</span></span></div>
+      <p className="tap-att-hint">日付を選び、コマ数をタップして保存。</p>
+      <ul className="tap-att-days">
+        {days.map((date) => {
+          const value = records.get(date)
+          const isOpen = editing === date
+          const canEdit = date >= oldest
+          const label = `${monthNumber}/${Number(date.slice(8))}（${DOW[dayOfWeek(date)]}）`
           return (
-            <li key={d} ref={d === today ? todayRef : undefined} className={cls}>
-              {editing === d ? (
-                <div className="att-cell editing">
-                  <span className="att-date">
-                    <b>{day}</b>
-                    <small>{DOW[dow]}</small>
-                  </span>
-                  <span className="att-val">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={12}
-                      autoFocus
-                      value={draft}
-                      placeholder="0"
-                      aria-label={`${m}/${day}のコマ数`}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onFocus={(e) => e.target.select()}
-                      onBlur={() => commit(d, draft)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') e.currentTarget.blur()
-                        if (e.key === 'Escape') setEditing(null)
-                      }}
-                    />
-                    <small>コマ</small>
-                  </span>
+            <li key={date} className={isOpen ? 'is-open' : ''}>
+              <button type="button" className="tap-att-day" onClick={() => open(date)} disabled={saving || !canEdit} aria-expanded={isOpen} aria-controls={isOpen ? 'attendance-picker' : undefined} aria-label={`${label} ${value === undefined ? '未記録' : `${value}コマ・記録済み`}${canEdit ? '' : '・変更期限外'}`}>
+                <span className="tap-att-date">{Number(date.slice(8))}<small>（{DOW[dayOfWeek(date)]}）</small>{date === today && <em>今日</em>}</span>
+                <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>{value === undefined ? '未記録' : `${value}コマ`}<span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span></span>
+              </button>
+              {isOpen && <div id="attendance-picker" className="tap-att-picker" aria-busy={saving}>
+                <fieldset disabled={saving}>
+                  <legend>{label}のコマ数</legend>
+                  <div className="tap-att-options">
+                    {Array.from({ length: 13 }, (_, count) => <button type="button" key={count} aria-label={`${count}コマ`} aria-pressed={draft === count} className={draft === count ? 'selected' : ''} onClick={() => setDraft(count)}>{count}<small>コマ</small></button>)}
+                  </div>
+                  {value !== undefined && <button type="button" className="tap-att-clear" aria-pressed={draft === null} onClick={() => setDraft(null)}>未記録に戻す{draft === null ? ' ✓' : ''}</button>}
+                </fieldset>
+                {saveError && <p className="error" role="alert">{saveError}</p>}
+                <div className="tap-att-actions">
+                  <button type="button" className="btn" disabled={saving} onClick={() => setEditing(null)}>閉じる</button>
+                  <button type="button" className="btn primary" disabled={saving || draft === (value ?? null)} onClick={() => save(date)}>{saving ? '保存中…' : draft === null ? (value === undefined ? 'コマ数を選択' : '未記録に戻す') : `${draft}コマを保存`}</button>
                 </div>
-              ) : (
-                <button type="button" className="att-cell" disabled={!can} onClick={() => open(d)} aria-label={`${m}/${day}(${DOW[dow]}) ${v ?? 0}コマ`}>
-                  <span className="att-date">
-                    <b>{day}</b>
-                    <small>{DOW[dow]}</small>
-                  </span>
-                  {d === today && <span className="att-today">今日</span>}
-                  <span className="att-val">
-                    {can &&
-                      (v ? (
-                        <>
-                          {v}
-                          <small>コマ</small>
-                        </>
-                      ) : (
-                        <span className="zero">—</span>
-                      ))}
-                  </span>
-                </button>
-              )}
+              </div>}
             </li>
           )
         })}
       </ul>
+      <p className="tap-att-hint">過去62日前まで変更できます。未来の日付は表示されません。</p>
     </section>
   )
 }
