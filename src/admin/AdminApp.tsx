@@ -36,6 +36,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     api.recruitAdminList().then((rs) => setRecruitWaiting(rs.filter((r) => r.status === 'open' && (r.applicants ?? []).length > 0).length)).catch(() => {})
   }
   usePolling(refreshRecruit, 20000, [])
+  // いつもの授業のお休み（まだ確認していないもの）
+  const [absWaiting, setAbsWaiting] = useState(0)
+  const refreshAbs = () => {
+    api.listAbsences().then((bs) => setAbsWaiting(bs.filter((b) => !b.seen).length)).catch(() => {})
+  }
+  usePolling(refreshAbs, 20000, [])
   // 採用済みの「いつもの授業」を先の週まで入れておく（毎日の自動処理の取りこぼし対策）
   useEffect(() => {
     api.applyTeacherFixed().catch(() => {})
@@ -57,7 +63,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const { settings, teachers, students, unread, fixedWaiting } = base.data
 
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
-    { id: 'board', label: 'シフト作成' },
+    { id: 'board', label: 'シフト作成', count: absWaiting },
     { id: 'recruit', label: '急募', count: recruitWaiting },
     { id: 'status', label: '提出状況' },
     { id: 'chat', label: 'チャット', count: chatUnread },
@@ -108,7 +114,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           )}
         </nav>
         <main>
-          {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} />}
+          {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} onWeek={setWeek} onAbsenceSeen={refreshAbs} />}
           {tab === 'recruit' && <RecruitAdmin teachers={teachers} onChanged={refreshRecruit} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}

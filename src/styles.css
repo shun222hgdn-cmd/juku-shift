@@ -892,3 +892,15 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
   .tabs.tnav button { font-size: .66rem; }
   .fx-cell { width: 36px; height: 30px; }
 }
+
+/* ---------- 授業の固定・お休み ---------- */
+.fixmark { display: inline-block; margin-right: 4px; padding: 0 3px; border-radius: 2px; background: var(--ink); color: #fff; font-size: .66rem; line-height: 1.45; font-weight: 700; vertical-align: 1px; }
+.slot .offmark { display: block; margin-top: 2px; padding: 1px 6px; border-left: 3px solid var(--red); background: var(--red-bg); color: var(--red); font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn.small.fix-btn { font-size: .78rem; padding: 3px 8px; }
+.btn.small.fix-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.absence-box { background: var(--red-bg); border: 1px solid var(--red); border-left-width: 4px; border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; }
+.absence-box .ab-head { display: flex; align-items: center; gap: 8px; color: var(--red); }
+.absence-box ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.absence-box li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid #f1c9bf; font-size: .88rem; }
+.absence-box li .link { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.absence-box .ab-st { color: var(--red); font-weight: 600; }

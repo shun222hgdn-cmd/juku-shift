@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { api, type Student, type Teacher } from '../api'
+import { api, type FixedAbsence, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
 import { computeStats } from '../lib/fairness'
-import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
+import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, weekStartOf, type ISODate, type Settings } from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
 import { teacherName } from '../lib/teacherName'
@@ -11,7 +11,7 @@ import { teacherName } from '../lib/teacherName'
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
 
-export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings }) {
+export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, onWeek, onAbsenceSeen }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings; onWeek: (ws: ISODate) => void; onAbsenceSeen: () => void }) {
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<OpenSlot | null>(null)
@@ -23,14 +23,15 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const to = addDays(weekStart, 5)
 
   const { data, error, loading, reload } = useLoad(async () => {
-    const [avail, assignments, subs, pubs, recruits] = await Promise.all([
+    const [avail, assignments, subs, pubs, recruits, absences] = await Promise.all([
       api.getAvailability(from, to),
       api.getAssignments(from, to),
       api.getSubmissions(weekStart, weekStart),
       api.listPublished(),
       api.recruitAdminList().catch(() => []),
+      api.listAbsences().catch((): FixedAbsence[] => []),
     ])
-    return { recruits: recruits.filter((r) => r.status === 'open'), avail, assignments, subs, published: pubs.find((p) => p.week_start === weekStart) ?? null }
+    return { absences, recruits: recruits.filter((r) => r.status === 'open'), avail, assignments, subs, published: pubs.find((p) => p.week_start === weekStart) ?? null }
   }, [weekStart])
 
   const stats = useMemo(
@@ -54,20 +55,16 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
   const isRecruiting = (a: { slot_date: string; period: number; student_ids: string[] }) =>
     recruitingOf(a.slot_date, a.period).some((ids) => ids.some((id) => (a.student_ids ?? []).includes(id)))
   const notes = new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))
+  const unseen = data.absences.filter((b) => !b.seen)
+  const offsAt = (d: string, p: number) => data.absences.filter((b) => b.slot_date === d && b.period === p)
 
-  async function applyFixed() {
-    const ok = await dialog.confirm(`${weekLabel(weekStart)} に、生徒の固定授業（生徒と科目）を入れますか？
-講師と席は未定で入ります。すでに入っている生徒はそのままです。`, { ok: '入れる' })
-    if (!ok) return
-    setBusy(true)
+  async function seeAbsence(b?: FixedAbsence) {
     try {
-      const n = await api.applyFixed(weekStart)
-      toast(n > 0 ? `固定授業を ${n}件 入れました` : '新しく入れる固定授業はありませんでした')
+      await api.seeAbsences(b ? { teacher_id: b.teacher_id, slot_date: b.slot_date, period: b.period } : undefined)
+      onAbsenceSeen()
       reload()
     } catch (e) {
       toast(errorMessage(e), true)
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -100,13 +97,36 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
           </div>
         </div>
         <div className="row">
-          <button className="btn" onClick={applyFixed} disabled={busy}>固定授業を入れる</button>
           <PdfButton weekStart={weekStart} assignments={weekAssign} teachers={teachers} />
           <button className={`btn ${data.published ? 'danger' : 'primary'}`} onClick={togglePublish} disabled={busy}>
             {data.published ? '公開を取り消す' : '講師に公開する'}
           </button>
         </div>
       </div>
+
+      {unseen.length > 0 && (
+        <section className="absence-box" aria-label="いつもの授業のお休み">
+          <div className="ab-head">
+            <b>いつもの授業のお休み</b>
+            <span className="count">{unseen.length}</span>
+            <span className="grow" />
+            <button className="btn small" onClick={() => seeAbsence()}>すべて確認した</button>
+          </div>
+          <ul>
+            {unseen.map((b) => (
+              <li key={`${b.teacher_id}${b.slot_date}${b.period}`}>
+                <button className="link" onClick={() => onWeek(weekStartOf(b.slot_date))}>
+                  {formatMD(b.slot_date)} {b.period}限
+                </button>
+                <b>{names.get(b.teacher_id) ?? '講師'}</b>
+                {b.has_students ? <span className="ab-st">講師未定：{b.students.replace(/\([^)]*\)/g, '') || '生徒あり'}</span> : <span className="muted small">生徒なし</span>}
+                <span className="grow" />
+                <button className="btn small" onClick={() => seeAbsence(b)}>確認した</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="facts">
         {data.published ? <span className="badge ok">公開中</span> : <span className="badge warn">未公開</span>}
@@ -164,10 +184,14 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings }:
                           <span key={a.id} className="as">
                             <b>
                               {a.seat != null && <span className="seatno">{a.seat}</span>}
+                            {a.fixed_id && <span className="fixmark" title="毎週固定">固</span>}
                               {teacherName(a, names) ?? <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
                             </b>
                             {a.students && <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span>}
                           </span>
+                        ))}
+                        {offsAt(d, p.no).map((b) => (
+                          <span key={b.teacher_id} className="offmark">休 {names.get(b.teacher_id)}</span>
                         ))}
                         {availCount > 0 && <span className="okn">〇{availCount}</span>}
                       </button>

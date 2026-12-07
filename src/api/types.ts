@@ -58,6 +58,8 @@ export interface Assignment {
   students: string
   note: string
   updated_at: string
+  /** 毎週固定の授業から入ったもの（固定の id） */
+  fixed_id?: string | null
 }
 
 export interface PublishedWeek {
@@ -137,6 +139,8 @@ export interface TeacherFixed {
 }
 export interface TeacherFixedRow extends TeacherFixed {
   teacher_id: string
+  /** 授業の固定にあわせて運営が入れた枠 */
+  by_lesson?: boolean
 }
 /** 勤怠：その日の担当コマ数（記録）と、シフト上のコマ数 */
 export interface AttendanceData {
@@ -167,6 +171,19 @@ export interface SlotItem {
   student_ids: string[]
   subjects: Record<string, string>
   note: string
+  fixed_id?: string | null
+}
+
+/** 講師が「いつもの授業」を休みにしたもの */
+export interface FixedAbsence {
+  teacher_id: string
+  slot_date: ISODate
+  period: number
+  /** 生徒の入った授業があった（講師未定にした） */
+  has_students: boolean
+  seen: boolean
+  /** 講師未定になった授業の生徒 */
+  students: string
 }
 
 export interface Api {
@@ -261,6 +278,16 @@ export interface Api {
   adoptTeacherFixed(teacherId: string, dow: number, period: number, adopt: boolean): Promise<number>
   /** 運営：採用された枠を先の週に入れる（入れた数を返す） */
   applyTeacherFixed(): Promise<number>
+
+  // ---- 授業の固定・お休み ----
+  /** 運営：その時限を保存し、items のうち fixed_id を付けた授業を毎週固定する（先の週に入れた数を返す） */
+  fixLesson(date: ISODate, period: number, items: SlotItem[], fixedId: string): Promise<number>
+  /** 運営：固定をやめる。after より後に入っている同じ固定の授業も消す（消した数を返す） */
+  unfixLesson(fixedId: string, after: ISODate): Promise<number>
+  /** 運営：今日以降のお休み */
+  listAbsences(): Promise<FixedAbsence[]>
+  /** 運営：確認済みにする（省略ですべて） */
+  seeAbsences(one?: { teacher_id: string; slot_date: ISODate; period: number }): Promise<void>
 
   // ---- 勤怠 ----
   myAttendance(auth: TeacherAuth, from: ISODate, to: ISODate): Promise<AttendanceData>

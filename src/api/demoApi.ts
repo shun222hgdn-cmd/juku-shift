@@ -1,6 +1,6 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
-import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
+import type { Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -15,10 +15,24 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v13'
+const KEY = 'juku-shift-demo-v14'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
+
+interface LessonFixed {
+  id: string
+  dow: number
+  period: number
+  start_date: string
+  teacher_id: string | null
+  teacher_name: string
+  seat: number | null
+  student_ids: string[]
+  subjects: Record<string, string>
+  guests: Guest[]
+  note: string
+}
 
 interface DB {
   settings: Settings
@@ -36,6 +50,11 @@ interface DB {
   /** 「週#講師#曜日#時限」：自動で入れ終わった枠（運営が消しても入れ直さない） */
   fixedApplied: string[]
   attendance: { teacher_id: string; date: string; koma: number }[]
+  /** 毎週固定の授業 */
+  lessonFixed: LessonFixed[]
+  /** 「週#固定id」：入れ終わった週（運営が消しても入れ直さない） */
+  lessonApplied: string[]
+  absences: (Omit<FixedAbsence, 'students'> & { lesson_ids: string[] })[]
   /** デモなので平文。本番はサーバーでハッシュ化している */
   passwords: Record<string, string>
   sessions: Record<string, string>
@@ -100,6 +119,9 @@ function seed(): DB {
     teacherFixed: [],
     fixedApplied: [],
     attendance: [],
+    lessonFixed: [],
+    lessonApplied: [],
+    absences: [],
     passwords: {},
     sessions: {},
   }
@@ -169,8 +191,31 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
     ['t8', 4, 7, false], ['t8', 4, 8, false],
   ]
   for (const [t, dow, period, adopted] of fx) db.teacherFixed.push({ teacher_id: t, dow, period, adopted })
+  // 授業そのものの固定：来週の授業をいくつか毎週固定にする
+  db.lessonFixed = []
+  db.lessonApplied = []
+  db.absences = []
+  const next = addDays(thisWeek, 7)
+  const picks = db.assignments.filter((a) => a.slot_date >= next && a.slot_date <= addDays(next, 5) && a.teacher_id && ['t1', 't2', 't3', 't4'].includes(a.teacher_id) && a.student_ids.length > 0)
+  const seen = new Set<string>()
+  for (const a of picks) {
+    if (seen.has(a.teacher_id!) || seen.size >= 4) continue
+    seen.add(a.teacher_id!)
+    fixFromAssignment(db, a, uid())
+  }
+  applyLessonFixedCore(db)
   // 先の週：自動で入れる（希望を出している週で〇のない枠は休み）
   applyTeacherFixedCore(db)
+  // お休みの例：固定の授業の講師が、再来週のその枠を休みにした（生徒の授業は講師未定に）
+  const tpl = db.lessonFixed.find((f) => f.teacher_id === 't2') ?? db.lessonFixed[0]
+  if (tpl?.teacher_id) {
+    const tid = tpl.teacher_id
+    const offDay = addDays(thisWeek, 14 + tpl.dow - 1)
+    const off = db.assignments.filter((a) => a.slot_date === offDay && a.period === tpl.period && (a.teacher_id === tid || a.fixed_id === tpl.id))
+    for (const a of off) a.teacher_id = null
+    db.absences.push({ teacher_id: tid, slot_date: offDay, period: tpl.period, has_students: off.length > 0, seen: false, lesson_ids: off.map((a) => a.id) })
+    db.chats.push({ id: uid(), teacher_id: tid, from_admin: false, body: `【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`, created_at: new Date(Date.now() - 30 * 60000).toISOString(), read_at: null, unsent: false })
+  }
   // 勤怠：先週と今週の過去の日を、シフトどおり（一部だけ違う・未記録）に入れておく
   const today = todayJST()
   for (let d = addDays(thisWeek, -7); d < today; d = addDays(d, 1)) {
@@ -304,6 +349,70 @@ function dropFixedLessons(db: DB, teacherId: string, dow: number, period: number
   })
 }
 
+const guestText = (g: Guest) => (g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name)
+function lessonText(db: DB, ids: string[], subjects: Record<string, string>, guests: Guest[]) {
+  const list = ids.map((id) => db.students.find((s) => s.id === id)).filter((s): s is Student => !!s)
+  return [formatStudents(list, subjects), ...guests.map(guestText)].filter(Boolean).join('・')
+}
+
+/** 毎週固定の授業を、明日から7週先まで入れる（本番の private.apply_lesson_fixed と同じ） */
+function applyLessonFixedCore(db: DB, fixedId?: string): number {
+  const today = todayJST()
+  let n = 0
+  for (const t of db.lessonFixed) {
+    if (fixedId && t.id !== fixedId) continue
+    let d = addDays(today, 1) > t.start_date ? addDays(today, 1) : t.start_date
+    d = addDays(d, (t.dow - dayOfWeek(d) + 7) % 7)
+    for (; d <= addDays(today, 49); d = addDays(d, 7)) {
+      const ws = weekStartOf(d)
+      const key = `${ws}#${t.id}`
+      if (db.lessonApplied.includes(key)) continue
+      db.lessonApplied.push(key)
+      if (db.assignments.some((a) => a.fixed_id === t.id && a.slot_date === d)) continue
+      const here = () => db.assignments.filter((a) => a.slot_date === d && a.period === t.period)
+      const ids = t.student_ids.filter((sid) => db.students.some((s) => s.id === sid && s.active) && !here().some((a) => a.student_ids.includes(sid)))
+      const subjects = Object.fromEntries(Object.entries(t.subjects).filter(([k]) => ids.includes(k)))
+      let teacher = t.teacher_id
+      if (teacher) {
+        const submitted = db.submissions.some((s) => s.teacher_id === teacher && s.week_start === ws)
+        if (
+          !db.teachers.some((x) => x.id === teacher && x.active) ||
+          db.absences.some((b) => b.teacher_id === teacher && b.slot_date === d && b.period === t.period) ||
+          (submitted && !db.availability.some((a) => a.teacher_id === teacher && a.slot_date === d && a.period === t.period))
+        )
+          teacher = null
+      }
+      if (teacher) {
+        const ex = here().find((a) => a.teacher_id === teacher)
+        if (ex) {
+          if (emptyLesson(ex)) db.assignments = db.assignments.filter((a) => a !== ex)
+          else teacher = null
+        }
+      }
+      const tname = t.teacher_id ? '' : t.teacher_name
+      const seat = t.seat != null && here().some((a) => a.seat === t.seat) ? null : t.seat
+      if (!teacher && !tname && ids.length === 0 && t.guests.length === 0) continue
+      db.assignments.push({ id: uid(), slot_date: d, period: t.period, teacher_id: teacher, teacher_name: tname, seat, student_ids: ids, subjects, guests: t.guests, students: lessonText(db, ids, subjects, t.guests), note: t.note, updated_at: new Date().toISOString(), fixed_id: t.id })
+      n++
+    }
+  }
+  db.absences = db.absences.filter((b) => b.slot_date >= addDays(today, -14))
+  return n
+}
+
+/** 授業を固定する（保存済みの授業から型を作る） */
+function fixFromAssignment(db: DB, a: Assignment, fixedId: string) {
+  const dow = dayOfWeek(a.slot_date)
+  db.lessonFixed.push({ id: fixedId, dow, period: a.period, start_date: a.slot_date, teacher_id: a.teacher_id, teacher_name: a.teacher_name ?? '', seat: a.seat, student_ids: [...a.student_ids], subjects: { ...a.subjects }, guests: [...(a.guests ?? [])], note: a.note })
+  a.fixed_id = fixedId
+  db.lessonApplied.push(`${weekStartOf(a.slot_date)}#${fixedId}`)
+  if (a.teacher_id) {
+    const f = db.teacherFixed.find((x) => x.teacher_id === a.teacher_id && x.dow === dow && x.period === a.period)
+    if (f) f.adopted = true
+    else db.teacherFixed.push({ teacher_id: a.teacher_id, dow, period: a.period, adopted: true, by_lesson: true })
+  }
+}
+
 function load(): DB {
   const raw = local.getItem(KEY)
   if (raw) {
@@ -316,6 +425,9 @@ function load(): DB {
       db.teacherFixed ??= []
       db.fixedApplied ??= []
       db.attendance ??= []
+      db.lessonFixed ??= []
+      db.lessonApplied ??= []
+      db.absences ??= []
       return db
     } catch {
       /* 壊れていたら作り直す */
@@ -483,25 +595,45 @@ export function createDemoApi(): Api {
       const teacherId = r === 'admin' ? auth.teacherId : who(auth)
       if (r !== 'admin' && !isWeekOpen(weekStart, db.settings)) throw new Error('この週は締切を過ぎているため変更できません')
       const end = addDays(weekStart, 5)
-      const before = db.availability.filter((a) => a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end)
       db.availability = db.availability.filter((a) => !(a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end))
       for (const s of slots) db.availability.push({ teacher_id: teacherId, slot_date: s.date, period: s.period })
-      const had = db.submissions.some((s) => s.teacher_id === teacherId && s.week_start === weekStart)
       db.submissions = db.submissions.filter((s) => !(s.teacher_id === teacherId && s.week_start === weekStart))
       db.submissions.push({ teacher_id: teacherId, week_start: weekStart, note, submitted_at: new Date().toISOString() })
-      // 採用された枠を休みにした：生徒のいない自動の授業は消す。生徒が入っていれば運営に知らせる
+      // 採用された枠の休み：生徒のいない自動の授業は消し、生徒の入った授業は講師未定に。運営に知らせる
       const today = todayJST()
-      const msgs: string[] = []
+      const offs: string[] = []
+      const backs: string[] = []
       for (const f of db.teacherFixed) {
         if (f.teacher_id !== teacherId || !f.adopted) continue
         const d = addDays(weekStart, f.dow - 1)
-        if (d <= today || slots.some((s) => s.date === d && s.period === f.period)) continue
+        if (d <= today) continue
+        const same = (b: { teacher_id: string; slot_date: string; period: number }) => b.teacher_id === teacherId && b.slot_date === d && b.period === f.period
+        const ab = db.absences.find(same)
+        if (slots.some((s) => s.date === d && s.period === f.period)) {
+          if (ab) {
+            if (!db.assignments.some((a) => a.slot_date === d && a.period === f.period && a.teacher_id === teacherId))
+              for (const a of db.assignments) if (ab.lesson_ids.includes(a.id) && !a.teacher_id && !a.teacher_name) a.teacher_id = teacherId
+            db.absences = db.absences.filter((b) => b !== ab)
+            backs.push(dateLabel(d, f.period))
+          }
+          continue
+        }
         db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.slot_date === d && a.period === f.period && emptyLesson(a)))
         db.fixedApplied = db.fixedApplied.filter((k) => k !== `${weekStart}#${teacherId}#${f.dow}#${f.period}`)
-        const wasOn = !had || before.some((a) => a.slot_date === d && a.period === f.period)
-        if (wasOn && db.assignments.some((a) => a.teacher_id === teacherId && a.slot_date === d && a.period === f.period)) msgs.push(dateLabel(d, f.period))
+        const mine = db.assignments.filter((a) => a.teacher_id === teacherId && a.slot_date === d && a.period === f.period)
+        for (const a of mine) a.teacher_id = null
+        if (!ab) {
+          db.absences.push({ teacher_id: teacherId, slot_date: d, period: f.period, has_students: mine.length > 0, seen: false, lesson_ids: mine.map((a) => a.id) })
+          offs.push(dateLabel(d, f.period) + (mine.length ? '（生徒あり→講師未定）' : ''))
+        } else if (mine.length) {
+          Object.assign(ab, { has_students: true, seen: false, lesson_ids: [...ab.lesson_ids, ...mine.map((a) => a.id)] })
+        }
       }
-      if (msgs.length && r !== 'admin') pushChat(teacherId, false, `【お休みの連絡】いつもの授業に入れません\n${msgs.join('\n')}`)
+      if (r !== 'admin') {
+        if (offs.length) pushChat(teacherId, false, `【お休みの連絡】いつもの授業に入れません\n${offs.join('\n')}`)
+        if (backs.length) pushChat(teacherId, false, `【お休みの取り消し】やっぱり入れます\n${backs.join('\n')}`)
+      }
+      applyLessonFixedCore(db)
       applyTeacherFixedCore(db, teacherId)
       await commit()
     },
@@ -533,7 +665,7 @@ export function createDemoApi(): Api {
           const v = it.subjects[id]?.trim().slice(0, SUBJECT_MAX)
           if (v) subjects[id] = v
         }
-        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString() })
+        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString(), fixed_id: it.fixed_id && db.lessonFixed.some((f) => f.id === it.fixed_id) ? it.fixed_id : null })
       }
       await commit()
     },
@@ -742,9 +874,61 @@ export function createDemoApi(): Api {
       await commit()
       return n
     },
+    async fixLesson(date, period, items, fixedId) {
+      requireRole('admin')
+      db.lessonFixed.push({ id: fixedId, dow: dayOfWeek(date), period, start_date: date, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '' })
+      try {
+        await this.saveSlot(date, period, items)
+      } catch (e) {
+        db.lessonFixed = db.lessonFixed.filter((f) => f.id !== fixedId)
+        throw e
+      }
+      const a = db.assignments.find((x) => x.fixed_id === fixedId && x.slot_date === date && x.period === period)
+      db.lessonFixed = db.lessonFixed.filter((f) => f.id !== fixedId)
+      if (!a) {
+        await commit()
+        throw new Error('講師か生徒が入った授業だけ固定できます')
+      }
+      fixFromAssignment(db, a, fixedId)
+      const n = applyLessonFixedCore(db, fixedId)
+      await commit()
+      return n
+    },
+    async unfixLesson(fixedId, after) {
+      requireRole('admin')
+      const before = db.assignments.length
+      const t = db.lessonFixed.find((f) => f.id === fixedId)
+      db.assignments = db.assignments.filter((a) => !(a.fixed_id === fixedId && a.slot_date > after))
+      const n = before - db.assignments.length
+      for (const a of db.assignments) if (a.fixed_id === fixedId) a.fixed_id = null
+      db.lessonFixed = db.lessonFixed.filter((f) => f.id !== fixedId)
+      if (t?.teacher_id && !db.lessonFixed.some((f) => f.teacher_id === t.teacher_id && f.dow === t.dow && f.period === t.period)) {
+        const tf = db.teacherFixed.find((x) => x.teacher_id === t.teacher_id && x.dow === t.dow && x.period === t.period && x.by_lesson)
+        if (tf) {
+          db.teacherFixed = db.teacherFixed.filter((x) => x !== tf)
+          dropFixedLessons(db, t.teacher_id, t.dow, t.period)
+        }
+      }
+      db.lessonApplied = db.lessonApplied.filter((k) => !k.endsWith(`#${fixedId}`))
+      await commit()
+      return n
+    },
+    async listAbsences() {
+      requireRole('admin')
+      const today = todayJST()
+      return db.absences
+        .filter((b) => b.slot_date >= today)
+        .sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
+        .map(({ lesson_ids, ...b }) => ({ ...b, students: db.assignments.filter((a) => lesson_ids.includes(a.id) && a.students).map((a) => a.students).join('・') }))
+    },
+    async seeAbsences(one) {
+      requireRole('admin')
+      for (const b of db.absences) if (!one || (b.teacher_id === one.teacher_id && b.slot_date === one.slot_date && b.period === one.period)) b.seen = true
+      await commit()
+    },
     async applyTeacherFixed() {
       requireRole('admin')
-      const n = applyTeacherFixedCore(db)
+      const n = applyLessonFixedCore(db) + applyTeacherFixedCore(db)
       if (n) await commit()
       return n
     },

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Guest, type Student, type Teacher } from '../api'
-import { Modal, errorMessage, useToast } from '../components/ui'
+import { Modal, errorMessage, useDialog, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
-import { formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
+import { DAY_LABELS, dayOfWeek, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 import { SubjectSelect } from '../components/grade'
 import { StudentPicker } from './StudentPicker'
@@ -22,10 +22,12 @@ interface Lesson {
   /** 登録していない生徒（手入力） */
   guests: Guest[]
   note: string
+  /** 毎週固定の授業なら、その固定の id */
+  fixed_id: string | null
 }
 
 let seq = 0
-const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '', ...patch })
+const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '', fixed_id: null, ...patch })
 const isBlank = (l: Lesson) => !l.teacher_id && !l.teacher_name.trim() && l.seat == null && l.student_ids.length === 0 && l.guests.length === 0 && !l.note.trim()
 
 export function SlotModal(props: {
@@ -48,6 +50,7 @@ export function SlotModal(props: {
 }) {
   const { date, period, teachers, students, stats, available, assignments, notes, start, focus, recruiting = [], onClose, onSaved } = props
   const toast = useToast()
+  const dialog = useDialog()
   const today = todayJST()
   const [busy, setBusy] = useState(false)
   const [init] = useState(() => {
@@ -56,7 +59,7 @@ export function SlotModal(props: {
     const list = [...assignments]
       .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
       .map((a) =>
-        newLesson({ teacher_id: a.teacher_id, teacher_name: a.teacher_id ? '' : (a.teacher_name ?? ''), seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, guests: a.guests ?? [], note: a.note }),
+        newLesson({ teacher_id: a.teacher_id, teacher_name: a.teacher_id ? '' : (a.teacher_name ?? ''), seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, guests: a.guests ?? [], note: a.note, fixed_id: a.fixed_id ?? null }),
       )
     let target: string | null = null
     if (start || list.length === 0) {
@@ -104,12 +107,10 @@ export function SlotModal(props: {
 
   const label = (l: Lesson) => (l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.teacher_name.trim() ? l.teacher_name.trim() : l.seat != null ? `席${l.seat}` : '別の授業')
 
-  async function save() {
-    setBusy(true)
-    try {
-      // 手入力の名前が登録講師と同じなら、その講師として保存する
+  function buildItems(list: Lesson[]) {
+    // 手入力の名前が登録講師と同じなら、その講師として保存する
       const byName = new Map(teachers.map((t) => [t.name.replace(/\s/g, ''), t.id]))
-      const items = lessons
+    return list
         .map((l) => {
           const typed = l.teacher_id ? '' : l.teacher_name.trim()
           const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
@@ -125,9 +126,53 @@ export function SlotModal(props: {
           student_ids: l.student_ids,
           subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
           note: l.note.trim(),
+          fixed_id: l.fixed_id,
         }))
-      await api.saveSlot(date, period, items)
+  }
+
+  async function save() {
+    setBusy(true)
+    try {
+      await api.saveSlot(date, period, buildItems(lessons))
       toast('保存しました')
+      onSaved()
+    } catch (e) {
+      toast(errorMessage(e), true)
+      setBusy(false)
+    }
+  }
+
+  /** この授業を毎週固定する（この時限の変更もいっしょに保存） */
+  async function fix(l: Lesson) {
+    if (!l.teacher_id && !l.teacher_name.trim() && l.student_ids.length === 0 && !l.guests.some((g) => g.name.trim())) {
+      toast('講師か生徒を入れてから固定してください', true)
+      return
+    }
+    const ok = await dialog.confirm(`この授業を毎週固定しますか？
+毎週${DAY_LABELS[dayOfWeek(date) - 1]}曜${period}限に、同じ講師・生徒・科目・席で自動で入ります。
+（この時限の変更もいっしょに保存します）`, { ok: '毎週固定する' })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const id = crypto.randomUUID()
+      const n = await api.fixLesson(date, period, buildItems(lessons.map((x) => (x.key === l.key ? { ...x, fixed_id: id } : x))), id)
+      toast(`毎週固定しました${n ? `（先の週に${n}コマ入れました）` : ''}`)
+      onSaved()
+    } catch (e) {
+      toast(errorMessage(e), true)
+      setBusy(false)
+    }
+  }
+
+  async function unfix(l: Lesson) {
+    if (!l.fixed_id) return
+    const ok = await dialog.confirm(`毎週の固定をやめますか？
+${formatMD(date)}より後の週に入っている、この固定の授業も消えます。`, { ok: '固定をやめる', danger: true })
+    if (!ok) return
+    setBusy(true)
+    try {
+      const n = await api.unfixLesson(l.fixed_id, date)
+      toast(`固定をやめました${n ? `（先の週の${n}コマを消しました）` : ''}`)
       onSaved()
     } catch (e) {
       toast(errorMessage(e), true)
@@ -176,6 +221,8 @@ export function SlotModal(props: {
             onChange={(p) => update(l.key, p)}
             onToggleStudent={(sid) => toggleStudent(l.key, sid)}
             onRemove={() => remove(l.key)}
+            busy={busy}
+            onFix={() => (l.fixed_id ? unfix(l) : fix(l))}
             recruitOpen={l.student_ids.length > 0 && recruiting.some((ids) => ids.some((id) => l.student_ids.includes(id)))}
             canRecruit={l.student_ids.length > 0 && assignments.some((a) => l.student_ids.every((id) => (a.student_ids ?? []).includes(id)))}
             onRecruit={async (note) => {
@@ -231,8 +278,10 @@ function LessonRow(props: {
   recruitOpen: boolean
   canRecruit: boolean
   onRecruit: (note: string) => Promise<void>
+  busy: boolean
+  onFix: () => void
 }) {
-  const { recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { busy, onFix, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
   const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
@@ -313,6 +362,9 @@ function LessonRow(props: {
           ))}
         </select>
         <span className="grow" />
+        <button type="button" className={`btn small fix-btn${l.fixed_id ? ' on' : ''}`} disabled={busy} onClick={onFix} aria-pressed={!!l.fixed_id} title={l.fixed_id ? '毎週の固定をやめる' : '毎週この授業を入れる'}>
+          {l.fixed_id ? '毎週固定中' : '毎週固定'}
+        </button>
         {recruitOpen ? (
           <span className="rc-tag">募集中</span>
         ) : (

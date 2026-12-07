@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { api, type Student } from '../api'
-import { errorMessage, useDialog, useLoad, useToast } from '../components/ui'
-import { FixedEditor, fixedLabel, sortFixed } from './FixedEditor'
+import { errorMessage, useDialog, useToast } from '../components/ui'
 import { GradeSelect, LevelPills } from '../components/grade'
 import { LEVELS, MAX_GRADE, gradeLabel, levelOf, type LevelId } from '../lib/grades'
 
@@ -17,9 +16,6 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
   const [showInactive, setShowInactive] = useState(false)
-  const [fixing, setFixing] = useState<Student | null>(null)
-  const fixedQ = useLoad(() => api.listFixed(), [])
-  const fixedOf = (id: string) => sortFixed((fixedQ.data ?? []).filter((f) => f.student_id === id))
 
   async function run(fn: () => Promise<unknown>, msg: string | (() => string)) {
     setBusy(true)
@@ -144,11 +140,6 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                         <b>{s.name}</b>
                       )}
                     </td>
-                    <td className="fixed-cell">
-                      <button type="button" className={`fixed-btn${fixedOf(s.id).length ? '' : ' none'}`} onClick={() => setFixing(s)} disabled={!fixedQ.data}>
-                        {fixedOf(s.id).length ? fixedOf(s.id).map((f) => <span key={`${f.dow}${f.period}`}>{fixedLabel(f)}</span>) : '＋ 固定授業'}
-                      </button>
-                    </td>
                     <td className="student-actions">
                       <GradeSelect value={s.grade} disabled={busy} onChange={(v) => run(() => api.updateStudent(s.id, { grade: v }), `${s.name}を ${gradeLabel(v)} にしました`)} />{' '}
                       <button className="btn small" disabled={busy} onClick={() => setEditing({ id: s.id, name: s.name })}>名前変更</button>{' '}
@@ -170,18 +161,6 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
           </div>
         ))}
       </section>
-
-      {fixing && (
-        <FixedEditor
-          student={fixing}
-          fixed={fixedOf(fixing.id)}
-          onClose={() => setFixing(null)}
-          onSaved={() => {
-            setFixing(null)
-            fixedQ.reload()
-          }}
-        />
-      )}
 
       {inactive.length > 0 && (
         <section className="card">

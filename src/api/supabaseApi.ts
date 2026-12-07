@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Api, AttendanceData, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
+import type { Api, AttendanceData, FixedAbsence, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
 import type { Settings } from '../lib/dates'
 
 /** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
@@ -179,7 +179,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async getAssignments(from, to) {
       const { data, error } = await sb
         .from('assignments')
-        .select('id, slot_date, period, teacher_id, teacher_name, guests, seat, student_ids, subjects, students, note, updated_at')
+        .select('id, slot_date, period, teacher_id, teacher_name, guests, seat, student_ids, subjects, students, note, updated_at, fixed_id')
         .gte('slot_date', from)
         .lte('slot_date', to)
       fail(error)
@@ -353,6 +353,25 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
     async setAttendance(auth, date, koma) {
       const { error } = await sb.rpc('attendance_set', { p_token: needToken(auth), p_date: date, p_koma: koma })
+      fail(error)
+    },
+    async fixLesson(date, period, items, fixedId) {
+      const { data, error } = await sb.rpc('lesson_fix', { p_date: date, p_period: period, p_items: items, p_fixed_id: fixedId })
+      fail(error)
+      return (data as number) ?? 0
+    },
+    async unfixLesson(fixedId, after) {
+      const { data, error } = await sb.rpc('lesson_unfix', { p_fixed_id: fixedId, p_after: after })
+      fail(error)
+      return (data as number) ?? 0
+    },
+    async listAbsences() {
+      const { data, error } = await sb.rpc('fixed_absences_admin')
+      fail(error)
+      return (data ?? []) as FixedAbsence[]
+    },
+    async seeAbsences(one) {
+      const { error } = await sb.rpc('fixed_absences_seen', one ? { p_teacher: one.teacher_id, p_date: one.slot_date, p_period: one.period } : {})
       fail(error)
     },
     async attendanceAdmin(from, to) {
