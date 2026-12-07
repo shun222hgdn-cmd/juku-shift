@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import { api, type Teacher } from '../api'
 import { ErrorBox, Loading, useLoad, useToast } from '../components/ui'
-import { addDays, formatMD, todayJST, type ISODate } from '../lib/dates'
+import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
 
 const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {
@@ -88,9 +88,11 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
         <tbody>
           {rows.map((x) => (
             <Fragment key={x.t.id}>
-              <tr className={`att-row${x.koma === 0 ? ' dim' : ''}`} onClick={() => x.days.length && setOpen(open === x.t.id ? null : x.t.id)}>
+              <tr className={`att-row${x.koma === 0 ? ' dim' : ''}`} onClick={() => setOpen(open === x.t.id ? null : x.t.id)}>
                 <td>
-                  <b>{x.t.name}</b>
+                  <button type="button" className={`att-name${open === x.t.id ? ' on' : ''}`} aria-expanded={open === x.t.id}>
+                    {x.t.name}
+                  </button>
                 </td>
                 <td className="num">{x.days.length}</td>
                 <td className="num">
@@ -100,13 +102,7 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
               {open === x.t.id && (
                 <tr className="att-detail">
                   <td colSpan={3}>
-                    <div className="att-days">
-                      {x.days.map((d) => (
-                        <span key={d.d}>
-                          {formatMD(d.d)} <b>{d.koma}</b>
-                        </span>
-                      ))}
-                    </div>
+                    <MonthCalendar month={month} end={end} today={today} koma={new Map(x.days.map((d) => [d.d, d.koma]))} />
                   </td>
                 </tr>
               )}
@@ -124,5 +120,41 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
         </tfoot>
       </table>
     </section>
+  )
+}
+
+/** 1か月のカレンダー（日〜土）。記録のある日にコマ数 */
+function MonthCalendar({ month, end, today, koma }: { month: ISODate; end: ISODate; today: ISODate; koma: Map<ISODate, number> }) {
+  const cells: (ISODate | null)[] = Array(dayOfWeek(month)).fill(null)
+  for (let d = month; d <= end; d = addDays(d, 1)) cells.push(d)
+  while (cells.length % 7) cells.push(null)
+  return (
+    <table className="att-month">
+      <thead>
+        <tr>
+          {['日', '月', '火', '水', '木', '金', '土'].map((w, i) => (
+            <th key={w} className={`d${i}`}>
+              {w}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: cells.length / 7 }, (_, r) => (
+          <tr key={r}>
+            {cells.slice(r * 7, r * 7 + 7).map((d, i) => {
+              if (!d) return <td key={i} className="blank" />
+              const k = koma.get(d)
+              return (
+                <td key={d} className={[`d${i}`, k ? 'has' : '', d === today ? 'today' : '', d > today ? 'future' : ''].filter(Boolean).join(' ')}>
+                  <span className="dn">{Number(d.slice(8))}</span>
+                  <span className="kv">{k ? <>{k}<small>コマ</small></> : ''}</span>
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

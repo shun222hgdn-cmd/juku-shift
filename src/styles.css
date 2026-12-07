@@ -909,3 +909,23 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 .att-cal li.today { box-shadow: inset 3px 0 0 var(--ink); }
 .att-cell.editing { background: #fff7e0; cursor: default; }
 .att-cell.editing input { width: 3.2em; font-size: 1.2rem; font-weight: 800; text-align: center; padding: 4px; }
+
+/* 運営の勤怠：講師ごとのカレンダー */
+.att-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+.att-name::after { content: ' ▾'; font-size: .7rem; color: var(--muted); }
+.att-name.on::after { content: ' ▴'; }
+.att-detail td { padding: 10px 8px 14px; }
+.att-month { width: 100%; max-width: 560px; border-collapse: collapse; table-layout: fixed; background: var(--paper); }
+.att-month th { font-size: .74rem; font-weight: 700; color: var(--muted); padding: 4px 0; text-align: center; border-bottom: 1px solid var(--ink); }
+.att-month th.d0 { color: var(--red); }
+.att-month th.d6 { color: #2b5ea7; }
+.att-month td { border: 1px solid var(--rule-2); height: 52px; vertical-align: top; padding: 3px 4px; }
+.att-month td.blank { background: var(--shade); }
+.att-month .dn { display: block; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.att-month td.d0 .dn { color: var(--red); }
+.att-month td.d6 .dn { color: #2b5ea7; }
+.att-month .kv { display: block; text-align: center; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.att-month .kv small { font-size: .6rem; font-weight: 500; color: var(--muted); margin-left: 1px; }
+.att-month td.has { background: var(--green-bg); }
+.att-month td.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.att-month td.future { background: #fbfbf9; }
