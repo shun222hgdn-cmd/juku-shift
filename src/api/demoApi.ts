@@ -1,5 +1,7 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
+import type { SkillLevel } from '../lib/skills'
+import { SKILL_KEYS } from '../lib/skills'
 import type { Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
 import {
   DEFAULT_SETTINGS,
@@ -15,7 +17,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v14'
+const KEY = 'juku-shift-demo-v15'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -63,6 +65,7 @@ interface DB {
   absences: (Omit<FixedAbsence, 'students'> & { lesson_ids: string[] })[]
   /** デモなので平文。本番はサーバーでハッシュ化している */
   passwords: Record<string, string>
+  skills?: Record<string, { skills: Record<string, SkillLevel>; updated_at: string }>
   sessions: Record<string, string>
 }
 
@@ -222,6 +225,21 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
     db.absences.push({ teacher_id: tid, slot_date: offDay, period: tpl.period, has_students: off.length > 0, seen: false, lesson_ids: off.map((a) => a.id) })
     db.chats.push({ id: uid(), teacher_id: tid, from_admin: false, body: `［自動メッセージ］
 【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`, created_at: new Date(Date.now() - 30 * 60000).toISOString(), read_at: null, unsent: false })
+  }
+  // 教えられる科目：3分の2くらいの講師が入力済み
+  db.skills = {}
+  const rand = rng(20261207)
+  for (const t of db.teachers) {
+    if (rand() < 0.33) continue
+    const strong = rand()
+    const skills: Record<string, SkillLevel> = {}
+    for (const k of SKILL_KEYS) {
+      const hs = k.startsWith('hs-') && !/^hs-(en|ma)/.test(k)
+      const r = rand()
+      if (hs && r < 0.35) continue
+      skills[k] = r < (hs ? 0.25 : 0.7) * (0.6 + strong) ? 'o' : r < 0.85 ? 'x' : 't'
+    }
+    db.skills[t.id] = { skills, updated_at: new Date(Date.now() - Math.floor(rand() * 20) * 86400000).toISOString() }
   }
   // 勤怠：先週と今週の過去の日を、シフトどおり（一部だけ違う・未記録）に入れておく
   const today = todayJST()
@@ -967,6 +985,21 @@ export function createDemoApi(): Api {
         db.attendance.push({ teacher_id: me, date, koma })
       }
       await commit()
+    },
+    async mySkills(auth) {
+      if (!auth.token) return { skills: {}, updated_at: null }
+      const r = db.skills?.[who(auth)]
+      return r ? { skills: { ...r.skills }, updated_at: r.updated_at } : { skills: {}, updated_at: null }
+    },
+    async setMySkills(auth, skills) {
+      const at = new Date().toISOString()
+      db.skills = { ...(db.skills ?? {}), [who(auth)]: { skills: { ...skills }, updated_at: at } }
+      await commit()
+      return at
+    },
+    async allSkills() {
+      requireRole('admin')
+      return Object.entries(db.skills ?? {}).map(([teacher_id, r]) => ({ teacher_id, skills: { ...r.skills }, updated_at: r.updated_at }))
     },
     async lineStatus(auth) {
       if (!auth.token) return { linked: false, code: null }

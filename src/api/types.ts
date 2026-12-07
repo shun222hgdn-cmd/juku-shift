@@ -1,3 +1,4 @@
+import type { SkillLevel } from '../lib/skills'
 import type { ISODate, Settings } from '../lib/dates'
 
 export type Role = 'teacher' | 'admin'
@@ -186,6 +187,11 @@ export interface FixedAbsence {
   students: string
 }
 
+export interface SkillSheet {
+  skills: Record<string, SkillLevel>
+  updated_at: string | null
+}
+
 export interface LineStatus {
   linked: boolean
   code: string | null
@@ -301,6 +307,13 @@ export interface Api {
   /** koma が null なら記録を消す */
   setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null): Promise<void>
   attendanceAdmin(from: ISODate, to: ISODate): Promise<AttendanceData>
+
+  // ---- 教えられる科目 ----
+  mySkills(auth: TeacherAuth): Promise<SkillSheet>
+  /** 保存した時刻を返す */
+  setMySkills(auth: TeacherAuth, skills: Record<string, SkillLevel>): Promise<string>
+  /** 運営：全講師分 */
+  allSkills(): Promise<(SkillSheet & { teacher_id: string })[]>
 
   // ---- LINE通知 ----
   lineStatus(auth: TeacherAuth): Promise<LineStatus>

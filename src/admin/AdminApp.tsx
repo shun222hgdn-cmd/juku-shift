@@ -11,9 +11,10 @@ import { TeachersAdmin } from './TeachersAdmin'
 import { StudentsAdmin } from './StudentsAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
 import { RecruitAdmin } from './RecruitAdmin'
+import { SkillsAdmin } from './SkillsAdmin'
 import { AttendanceAdmin } from './AttendanceAdmin'
 
-type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'attendance' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -70,6 +71,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     { id: 'feedback', label: '意見箱', count: unread },
     'sep',
     { id: 'attendance', label: '勤怠' },
+    { id: 'skills', label: '教えられる科目' },
     { id: 'teachers', label: '講師', count: fixedWaiting },
     { id: 'students', label: '生徒' },
     { id: 'settings', label: '設定' },
@@ -120,6 +122,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}
           {tab === 'attendance' && <AttendanceAdmin teachers={teachers} />}
+          {tab === 'skills' && <SkillsAdmin teachers={teachers} />}
           {tab === 'teachers' && <TeachersAdmin teachers={teachers} onChanged={base.reload} />}
           {tab === 'students' && <StudentsAdmin students={students} onChanged={base.reload} />}
           {tab === 'settings' && <SettingsAdmin settings={settings} onSaved={base.reload} />}
