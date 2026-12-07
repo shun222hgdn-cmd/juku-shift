@@ -101,6 +101,7 @@ export function FixedCard({
         )
       ) : (
         <>
+          <div className="fx-edit">
           <table className="fx-grid">
             <thead>
               <tr>
@@ -134,6 +135,12 @@ export function FixedCard({
               ))}
             </tbody>
           </table>
+          <ul className="fx-legend">
+            <li><i className="fx-cell on adopted" />採用済み<small>毎週シフトに入ります</small></li>
+            <li><i className="fx-cell on" />確認待ち<small>運営が採用すると入ります</small></li>
+            <li><i className="fx-cell" />入れない</li>
+          </ul>
+          </div>
           <div className="fx-foot">
             <button
               className="btn"
