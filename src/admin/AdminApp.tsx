@@ -22,8 +22,8 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const nextWeek = addDays(weekStartOf(todayJST()), 7)
   const [week, setWeek] = useState<ISODate>(nextWeek)
   const base = useLoad(async () => {
-    const [settings, teachers, students, feedback, fixed] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback(), api.listTeacherFixed().catch(() => [])])
-    return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length, fixedWaiting: fixed.filter((f) => !f.adopted).length }
+    const [settings, teachers, students, feedback] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback()])
+    return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length }
   }, [])
   // チャットの未読（講師から届いて、まだ開いていないもの）
   const [chatUnread, setChatUnread] = useState(0)
@@ -61,7 +61,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
 
   if (base.error) return <>{header}<main><ErrorBox message={base.error} onRetry={base.reload} /></main></>
   if (!base.data) return <>{header}<Loading /></>
-  const { settings, teachers, students, unread, fixedWaiting } = base.data
+  const { settings, teachers, students, unread } = base.data
 
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
     { id: 'board', label: 'シフト作成', count: absWaiting },
@@ -72,7 +72,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     'sep',
     { id: 'attendance', label: '勤怠' },
     { id: 'skills', label: '教えられる科目' },
-    { id: 'teachers', label: '講師', count: fixedWaiting },
+    { id: 'teachers', label: '講師' },
     { id: 'students', label: '生徒' },
     { id: 'settings', label: '設定' },
   ]
