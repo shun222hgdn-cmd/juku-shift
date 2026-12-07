@@ -64,15 +64,20 @@ ul, ol { margin: 0; padding: 0; }
 /* 講師：スマホでは画面下のタブ */
 .tnav-icon { width: 20px; height: 20px; display: none; }
 @media (max-width: 719px) {
-  :root { --tnav-pad: max(6px, calc(env(safe-area-inset-bottom) - 8px)); }
+  :root { --tnav-pad: max(6px, calc(env(safe-area-inset-bottom) - 8px)); --tnav-h: 60px; }
+  /* 下のタブは高さを固定し、中身がスクロールしない（iPhone でタブが上下に揺れないように） */
   .tabs.tnav {
     position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40;
     border-top: 1px solid var(--rule); border-bottom: 0; padding: 0 0 var(--tnav-pad);
+    overflow: hidden; overscroll-behavior: none; touch-action: manipulation; transform: translateZ(0);
   }
-  .tabs.tnav button { flex: 1; flex-direction: column; gap: 3px; padding: 10px 0 8px; font-size: .72rem; border-bottom: 0; border-top: 2px solid transparent; }
+  .tabs.tnav button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; height: var(--tnav-h); padding: 0; font-size: .72rem; border-bottom: 0; border-top: 2px solid transparent; }
   .tabs.tnav button.on { border-top-color: var(--ink); }
   .tnav-icon { display: block; }
-  .has-tnav { padding-bottom: calc(72px + var(--tnav-pad)); }
+  .has-tnav { padding-bottom: calc(var(--tnav-h) + 12px + var(--tnav-pad)); }
+  /* チャットは画面ぴったりにして、ページ自体はスクロールさせない */
+  .has-tnav.chat-mode { padding-bottom: 0; }
+  .demo-bar { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; height: 28px; }
 }
 
 /* ---------- レイアウト ---------- */
@@ -426,8 +431,8 @@ table.list tr.dim td { color: var(--muted); }
 .chat { display: flex; flex-direction: column; height: calc(100dvh - 200px); min-height: 380px; }
 @media (max-width: 719px) {
   .chat-card { margin: -12px -12px -28px; border-radius: 0; border-left: 0; border-right: 0; }
-  .chat { height: calc(100dvh - 52px - 58px - var(--tnav-pad, 0px)); min-height: 300px; }
-  body:has(.demo-bar) .chat { height: calc(100dvh - 52px - 58px - 28px - var(--tnav-pad, 0px)); }
+  .chat { height: calc(100dvh - 52px - var(--tnav-h, 60px) - 1px - var(--tnav-pad, 0px)); min-height: 300px; }
+  body:has(.demo-bar) .chat { height: calc(100dvh - 52px - var(--tnav-h, 60px) - 1px - 28px - var(--tnav-pad, 0px)); }
 }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--ink); background: var(--paper); flex-wrap: wrap; }
 .chat-head .sub { font-size: .76rem; color: var(--muted); }

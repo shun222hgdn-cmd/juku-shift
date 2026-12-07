@@ -187,7 +187,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   }
 
   return (
-    <div className="has-tnav">
+    <div className={`has-tnav${tab === 'chat' ? ' chat-mode' : ''}`}>
       {header(me)}
       <Tabs<Tab>
         className="tnav"
