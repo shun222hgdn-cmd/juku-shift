@@ -364,9 +364,11 @@ function applyTeacherFixedCore(db: DB, teacherId?: string): number {
   }
   return n
 }
-function dropFixedLessons(db: DB, teacherId: string, dow: number, period: number) {
+/** keepDays：今日から何日分は残すか（講師が枠を外したときは14＝今日を含む2週間） */
+function dropFixedLessons(db: DB, teacherId: string, dow: number, period: number, keepDays = 0) {
   const today = todayJST()
-  db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.period === period && dayOfWeek(a.slot_date) === dow && a.slot_date > today && emptyLesson(a)))
+  const keepUntil = addDays(today, keepDays)
+  db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.period === period && dayOfWeek(a.slot_date) === dow && a.slot_date > today && a.slot_date >= keepUntil && emptyLesson(a)))
   const from = addDays(today, -6)
   db.fixedApplied = db.fixedApplied.filter((k) => {
     const [ws, t, w, p] = k.split('#')
@@ -884,7 +886,7 @@ export function createDemoApi(): Api {
       if (before === after) return
       for (const f of mine) {
         if (next.some((s) => s.dow === f.dow && s.period === f.period)) continue
-        if (f.adopted) dropFixedLessons(db, me, f.dow, f.period)
+        if (f.adopted) dropFixedLessons(db, me, f.dow, f.period, 14)
       }
       db.teacherFixed = db.teacherFixed.filter((f) => f.teacher_id !== me || next.some((s) => s.dow === f.dow && s.period === f.period))
       for (const s of next) if (!mine.some((f) => f.dow === s.dow && f.period === s.period)) db.teacherFixed.push({ teacher_id: me, dow: s.dow, period: s.period, adopted: false })
