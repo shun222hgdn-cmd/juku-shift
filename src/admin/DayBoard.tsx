@@ -26,7 +26,6 @@ export function DayBoard({
   avail,
   teachers,
   stats,
-  notes,
   onOpen,
   isRecruiting,
 }: {
@@ -39,7 +38,6 @@ export function DayBoard({
   avail: Availability[]
   teachers: Teacher[]
   stats: Map<string, TeacherStat>
-  notes: Map<string, string>
   onOpen: (o: OpenSlot) => void
   isRecruiting: (a: Assignment) => boolean
 }) {
@@ -170,7 +168,6 @@ export function DayBoard({
                       <th className="nm">
                         <span className={fresh ? 'fresh' : ''}>{names.get(id)}</span>
                         <span className="t">最近4週 {s ? s.assigned : 0}コマ</span>
-                        {notes.get(id) && <span className="tnote" title={notes.get(id)}>{notes.get(id)}</span>}
                       </th>
                       {PERIODS.map((p) => {
                         const a = mine.find((x) => x.period === p.no)

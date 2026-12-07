@@ -35,7 +35,6 @@ export interface Availability {
 export interface Submission {
   teacher_id: string
   week_start: ISODate
-  note: string
   submitted_at: string
 }
 
@@ -236,7 +235,6 @@ export interface Api {
     auth: TeacherAuth,
     weekStart: ISODate,
     slots: { date: ISODate; period: number }[],
-    note: string,
   ): Promise<void>
 
   getAssignments(from: ISODate, to: ISODate): Promise<Assignment[]>

@@ -40,7 +40,6 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
 
   const [sel, setSel] = useState<ISODate | null>(null)
   const [draft, setDraft] = useState<Set<string>>(new Set())
-  const [note, setNote] = useState('')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const keepDraft = useRef<ISODate | null>(null)
@@ -73,7 +72,6 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
     // まだ出していない週は、いつもの授業が入った状態から始める
     if (!submitted) for (const f of data.fixed) if (f.adopted) keys.push(slotKey(addDays(sel, f.dow - 1), f.period))
     setDraft(new Set(keys))
-    setNote(data.subs.find((s) => s.week_start === sel)?.note ?? '')
     setDirty(false)
   }, [data, sel])
 
@@ -154,7 +152,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         const [date, period] = k.split('#')
         return { date, period: Number(period) }
       })
-      await api.submitAvailability(auth, sel, slots, note.trim())
+      await api.submitAvailability(auth, sel, slots)
       toast(slots.length ? `提出しました（${slots.length}コマ）` : '「この週は入れない」で提出しました')
       reload()
     } catch (e) {
@@ -263,20 +261,6 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           </tbody>
         </table>
         {open && <p className="hint">曜日や時限の見出しを押すと、その列・行をまとめて〇にできます。</p>}
-
-        <label className="field">
-          運営への連絡（任意）
-          <textarea
-            value={note}
-            disabled={!open}
-            maxLength={500}
-            rows={2}
-            onChange={(e) => {
-              setNote(e.target.value)
-              setDirty(true)
-            }}
-          />
-        </label>
       </section>
 
       {open && (

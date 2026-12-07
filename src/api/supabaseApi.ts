@@ -111,7 +111,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async getSubmissions(from, to) {
       const { data, error } = await sb
         .from('submissions')
-        .select('teacher_id, week_start, note, submitted_at')
+        .select('teacher_id, week_start, submitted_at')
         .gte('week_start', from)
         .lte('week_start', to)
       fail(error)
@@ -165,13 +165,12 @@ export function createSupabaseApi(url: string, key: string): Api {
       return data as { promoted: number; graduated: number }
     },
 
-    async submitAvailability(auth, weekStart, slots, note) {
+    async submitAvailability(auth, weekStart, slots) {
       const { error } = await sb.rpc('submit_availability', {
         p_token: auth.token,
         p_teacher_id: auth.teacherId,
         p_week_start: weekStart,
         p_slots: slots,
-        p_note: note,
       })
       fail(error)
     },

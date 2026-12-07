@@ -291,7 +291,6 @@ details.rules dd { margin: 0; }
 .cand-row .meta { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cand-row .flag { font-size: .76rem; color: var(--red); font-weight: 700; }
 .cand-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
-.cand-row .tnote { font-size: .8rem; color: var(--ink-2); padding-left: 30px; }
 .cand-row .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-left: 30px; }
 
 /* ---------- 生徒の選択 ---------- */
@@ -382,7 +381,7 @@ table.list tr.dim td { color: var(--muted); }
   .avail-grid th.ph .t { font-size: .6rem; letter-spacing: -.02em; white-space: nowrap; }
   .cell-btn { height: 42px; }
   .cell-btn .o { width: 22px; height: 22px; }
-  .cand-row .fields, .cand-row .tnote { padding-left: 0; }
+  .cand-row .fields { padding-left: 0; }
 }
 
 .demo-guide { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; font-size: .86rem; }
@@ -504,7 +503,6 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .lesson-top .del:hover { background: var(--red-bg); border-color: var(--red); }
 .lesson-top .x, .stu button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; }
 .lesson-top .x:hover, .stu button:hover { color: var(--red); }
-.lesson .tnote { font-size: .78rem; color: var(--ink-2); }
 .stu-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .stu { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); border-radius: var(--r); padding: 2px 2px 2px 8px; font-size: .88rem; }
 .stu small { font-size: .72rem; color: var(--muted); }
@@ -556,7 +554,6 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .day-teachers th.nm .t { display: block; font-weight: 400; font-size: .7rem; color: var(--muted); }
 .day-teachers th.nm .fresh { padding-left: 10px; position: relative; }
 .day-teachers th.nm .fresh::before { content: ''; position: absolute; left: 1px; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
-.day-teachers th.nm .tnote { display: block; font-weight: 400; font-size: .7rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .day-teachers th.sum, .day-teachers td.sum { width: 70px; text-align: center; font-variant-numeric: tabular-nums; }
 .day-teachers td.sum .t { font-size: .72rem; color: var(--muted); }
 .day-teachers tbody tr:nth-child(4) td, .day-teachers tbody tr:nth-child(4) th { border-bottom: 1px solid var(--rule); }

@@ -54,7 +54,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
   const recruitingOf = (date: string, period: number) => data.recruits.filter((r) => r.slot_date === date && r.period === period).map((r) => r.student_ids ?? [])
   const isRecruiting = (a: { slot_date: string; period: number; student_ids: string[] }) =>
     recruitingOf(a.slot_date, a.period).some((ids) => ids.some((id) => (a.student_ids ?? []).includes(id)))
-  const notes = new Map(data.subs.filter((s) => s.note).map((s) => [s.teacher_id, s.note]))
   const unseen = data.absences.filter((b) => !b.seen)
   const offsAt = (d: string, p: number) => data.absences.filter((b) => b.slot_date === d && b.period === p)
 
@@ -148,7 +147,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
           avail={weekAvail}
           teachers={teachers}
           stats={stats}
-          notes={notes}
           onOpen={setSlot}
           isRecruiting={isRecruiting}
         />
@@ -216,7 +214,6 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
           stats={stats}
           available={weekAvail.filter((a) => a.slot_date === slot.date && a.period === slot.period).map((a) => a.teacher_id)}
           assignments={weekAssign.filter((a) => a.slot_date === slot.date && a.period === slot.period)}
-          notes={notes}
           start={slot.start}
           recruiting={recruitingOf(slot.date, slot.period)}
           focus={slot.focus}

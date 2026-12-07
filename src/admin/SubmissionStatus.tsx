@@ -78,7 +78,6 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
               ))}
               <th className="num">〇</th>
               <th className="num">担当</th>
-              <th>講師からの連絡</th>
             </tr>
           </thead>
           <tbody>
@@ -109,7 +108,6 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
                   })}
                   <td className="num">{sub ? mine.length : ''}</td>
                   <td className="num">{assigned.length || ''}</td>
-                  <td className="small" style={{ minWidth: 140 }}>{sub?.note}</td>
                 </tr>
               )
             })}

@@ -17,7 +17,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v15'
+const KEY = 'juku-shift-demo-v16'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -140,7 +140,7 @@ function seed(): DB {
     const submitRate = w >= 2 ? 0.55 : 0.9
     const subs = teachers.filter(() => rand() < submitRate)
     for (const t of subs) {
-      db.submissions.push({ teacher_id: t.id, week_start: ws, note: rand() < 0.15 ? '週3コマまででお願いします' : '', submitted_at: new Date().toISOString() })
+      db.submissions.push({ teacher_id: t.id, week_start: ws, submitted_at: new Date().toISOString() })
       for (const d of weekDates(ws)) {
         for (const p of PERIODS) {
           const evening = p.no >= 5
@@ -617,7 +617,7 @@ export function createDemoApi(): Api {
       requireRole()
       return db.submissions.filter((s) => s.week_start >= from && s.week_start <= to)
     },
-    async submitAvailability(auth, weekStart, slots, note) {
+    async submitAvailability(auth, weekStart, slots) {
       const r = requireRole()
       const teacherId = r === 'admin' ? auth.teacherId : who(auth)
       if (r !== 'admin' && !isWeekOpen(weekStart, db.settings)) throw new Error('この週は締切を過ぎているため変更できません')
@@ -625,7 +625,7 @@ export function createDemoApi(): Api {
       db.availability = db.availability.filter((a) => !(a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end))
       for (const s of slots) db.availability.push({ teacher_id: teacherId, slot_date: s.date, period: s.period })
       db.submissions = db.submissions.filter((s) => !(s.teacher_id === teacherId && s.week_start === weekStart))
-      db.submissions.push({ teacher_id: teacherId, week_start: weekStart, note, submitted_at: new Date().toISOString() })
+      db.submissions.push({ teacher_id: teacherId, week_start: weekStart, submitted_at: new Date().toISOString() })
       // 採用された枠の休み：生徒のいない自動の授業は消し、生徒の入った授業は講師未定に。運営に知らせる
       const today = todayJST()
       const offs: string[] = []

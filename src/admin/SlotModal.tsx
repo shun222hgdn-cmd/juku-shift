@@ -38,7 +38,6 @@ export function SlotModal(props: {
   stats: Map<string, TeacherStat>
   available: string[]
   assignments: Assignment[]
-  notes: Map<string, string>
   /** 開いたときに新しい授業を1つ足しておく（1日画面で空いた席や〇を押したとき） */
   start?: { seat?: number; teacher_id?: string }
   /** この時限で募集中（急募）の授業の生徒 */
@@ -48,7 +47,7 @@ export function SlotModal(props: {
   onClose: () => void
   onSaved: () => void
 }) {
-  const { date, period, teachers, students, stats, available, assignments, notes, start, focus, recruiting = [], onClose, onSaved } = props
+  const { date, period, teachers, students, stats, available, assignments, start, focus, recruiting = [], onClose, onSaved } = props
   const toast = useToast()
   const dialog = useDialog()
   const today = todayJST()
@@ -217,7 +216,6 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             studentById={studentById}
             seatsTaken={seatsTakenFor(l.key)}
             studentsTaken={takenFor(l.key)}
-            teacherNote={l.teacher_id ? notes.get(l.teacher_id) : undefined}
             onChange={(p) => update(l.key, p)}
             onToggleStudent={(sid) => toggleStudent(l.key, sid)}
             onRemove={() => remove(l.key)}
@@ -248,7 +246,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             const s = stats.get(id)
             const fresh = s && (s.assigned <= 1 || isNeglected(s, today))
             return (
-              <button key={id} type="button" className={`q-chip${fresh ? ' fresh' : ''}`} onClick={() => putTeacher(id)} title={notes.get(id) ?? `最近4週 ${s?.assigned ?? 0}コマ`}>
+              <button key={id} type="button" className={`q-chip${fresh ? ' fresh' : ''}`} onClick={() => putTeacher(id)} title={`最近4週 ${s?.assigned ?? 0}コマ`}>
                 {byId.get(id)?.name}
                 <small>{s?.assigned ?? 0}</small>
               </button>
@@ -271,7 +269,6 @@ function LessonRow(props: {
   studentById: Map<string, Student>
   seatsTaken: Map<number, string>
   studentsTaken: Map<string, string>
-  teacherNote?: string
   onChange: (p: Partial<Lesson>) => void
   onToggleStudent: (sid: string) => void
   onRemove: () => void
@@ -281,7 +278,7 @@ function LessonRow(props: {
   busy: boolean
   onFix: () => void
 }) {
-  const { busy, onFix, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, teacherNote, onChange, onRemove } = props
+  const { busy, onFix, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
   const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
@@ -377,7 +374,6 @@ function LessonRow(props: {
           授業を削除
         </button>
       </div>
-      {teacherNote && <span className="tnote">{teacherNote}</span>}
       {recruiting !== null && (
         <div className="rc-new">
           <b>代理の講師を募集</b>
