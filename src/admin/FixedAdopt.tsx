@@ -62,7 +62,7 @@ export function FixedAdopt({
   return (
     <section className="card">
       <div className="sec-head">
-        <h2>いつも入れる曜日・時限</h2>
+        <h2>固定で入れる曜日・時限</h2>
         {waiting > 0 && <span className="badge warn">未採用 {waiting}</span>}
       </div>
       <table className="list fx-admin">

@@ -49,7 +49,7 @@ export function FixedCard({
     }
     if (
       !(await dialog.confirm(
-        "いつも入れる曜日・時限を変更します。\n変更は運営に伝わります。",
+        "固定で入れる曜日・時限を変更します。\n変更は運営に伝わります。",
         { ok: "変更する" },
       ))
     )
@@ -70,7 +70,7 @@ export function FixedCard({
   return (
     <section className="card fixed-card">
       <div className="sec-head">
-        <h2>いつも入れる曜日・時限</h2>
+        <h2>固定で入れる曜日・時限</h2>
         {!edit && (
           <button
             className="btn small"
