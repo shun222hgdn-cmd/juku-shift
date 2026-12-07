@@ -50,7 +50,7 @@ export const ScheduleTable = forwardRef<HTMLDivElement, Props>(function Schedule
                   {cell(d, p.no).map((a) => (
                     <span key={a.id} className={`entry${a.teacher_id === highlightTeacherId ? ' me' : ''}`}>
                       <b>{teacherName(a, names) ?? '講師未定'}</b>
-                      {a.students && <span className="st">：{a.students}</span>}
+                      {a.students ? <span className="st">：{a.students}</span> : <span className="stu-tbd">生徒は調整中</span>}
                       {a.note && <span className="st">（{a.note}）</span>}
                     </span>
                   ))}

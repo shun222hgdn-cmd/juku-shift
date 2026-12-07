@@ -203,7 +203,7 @@ function DaySlider({
                               <span className="seat">{a.seat ?? '—'}</span>
                               <span className="who">{req ? '代わりを募集中' : (teacherName(a, names) ?? '講師未定')}</span>
                               <span className="st">
-                                {a.students || '—'}
+                                {a.students || (a.teacher_id || a.teacher_name ? <span className="stu-tbd">生徒は調整中</span> : '—')}
                                 {a.note && <span className="muted">（{a.note}）</span>}
                               </span>
                               {mine && d >= today && a.student_ids.length > 0 && (

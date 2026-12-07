@@ -187,7 +187,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
                             {a.fixed_id && <span className="fixmark" title="毎週固定">固</span>}
                               {teacherName(a, names) ?? <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
                             </b>
-                            {a.students && <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span>}
+                            {a.students ? <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span> : <span className="stu-tbd">生徒未定</span>}
                           </span>
                         ))}
                         {offsAt(d, p.no).map((b) => (
