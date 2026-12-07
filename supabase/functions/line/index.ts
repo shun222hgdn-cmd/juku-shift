@@ -11,6 +11,7 @@ const sb = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_S
 })
 
 const GUIDE = 'シフトアプリの「LINE通知」に出る6桁の番号を、このトークに送ってください。'
+const NOTE = '※このLINEは自動送信です。返信しても誰も見ていません。ご用件はアプリのチャットから運営へ連絡してください。'
 
 async function validSignature(body: string, sig: string): Promise<boolean> {
   if (!CHANNEL_SECRET) return false
@@ -49,7 +50,7 @@ async function handleEvent(ev: any) {
   if (ev.type === 'message' && ev.message?.type === 'text') {
     const code = String(ev.message.text).normalize('NFKC').replace(/\s/g, '')
     if (!/^\d{6}$/.test(code)) {
-      await reply(ev.replyToken, GUIDE)
+      await reply(ev.replyToken, `${GUIDE}\n\n${NOTE}`)
       return
     }
     const { data, error } = await sb.rpc('line_link_by_code', { p_code: code, p_user: user })
@@ -59,7 +60,7 @@ async function handleEvent(ev: any) {
     } else if (!data) {
       await reply(ev.replyToken, '番号が違うか、期限が切れています。アプリで新しい番号を出してください。')
     } else {
-      await reply(ev.replyToken, `${data}さんのLINEとつなぎました。\n勤務の前日18時ごろに、次の日のシフトをお知らせします。`)
+      await reply(ev.replyToken, `${data}さんのLINEとつなぎました。\n勤務の前日18時ごろに、次の日のシフトをお知らせします。\n\n${NOTE}`)
     }
   }
 }
