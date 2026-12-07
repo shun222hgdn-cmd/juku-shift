@@ -186,6 +186,11 @@ export interface FixedAbsence {
   students: string
 }
 
+export interface LineStatus {
+  linked: boolean
+  code: string | null
+}
+
 export interface Api {
   readonly demo: boolean
   /** 運営としてログイン中なら 'admin'、それ以外は 'teacher'（講師はログイン不要） */
@@ -294,6 +299,12 @@ export interface Api {
   /** koma が null なら記録を消す */
   setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null): Promise<void>
   attendanceAdmin(from: ISODate, to: ISODate): Promise<AttendanceData>
+
+  // ---- LINE通知 ----
+  lineStatus(auth: TeacherAuth): Promise<LineStatus>
+  /** 公式アカウントに送る6桁の番号（30分有効） */
+  lineCode(auth: TeacherAuth): Promise<string>
+  lineUnlink(auth: TeacherAuth): Promise<void>
 
   // ---- チャット ----
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>

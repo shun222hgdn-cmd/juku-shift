@@ -34,6 +34,9 @@ interface LessonFixed {
   note: string
 }
 
+/** デモでは LINE とはつながらない（番号を出すところまで） */
+const demoLine = new Map<string, { linked: boolean; code: string | null }>()
+
 interface DB {
   settings: Settings
   teachers: Teacher[]
@@ -952,6 +955,19 @@ export function createDemoApi(): Api {
         db.attendance.push({ teacher_id: me, date, koma })
       }
       await commit()
+    },
+    async lineStatus(auth) {
+      if (!auth.token) return { linked: false, code: null }
+      return demoLine.get(who(auth)) ?? { linked: false, code: null }
+    },
+    async lineCode(auth) {
+      const me = who(auth)
+      const code = String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
+      demoLine.set(me, { linked: false, code })
+      return code
+    },
+    async lineUnlink(auth) {
+      demoLine.delete(who(auth))
     },
     async attendanceAdmin(from, to) {
       requireRole('admin')

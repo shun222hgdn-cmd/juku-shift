@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Api, AttendanceData, FixedAbsence, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
+import type { Api, AttendanceData, FixedAbsence, LineStatus, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
 import type { Settings } from '../lib/dates'
 
 /** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
@@ -353,6 +353,21 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
     async setAttendance(auth, date, koma) {
       const { error } = await sb.rpc('attendance_set', { p_token: needToken(auth), p_date: date, p_koma: koma })
+      fail(error)
+    },
+    async lineStatus(auth) {
+      if (!auth.token) return { linked: false, code: null }
+      const { data, error } = await sb.rpc('line_status', { p_token: auth.token })
+      fail(error)
+      return data as LineStatus
+    },
+    async lineCode(auth) {
+      const { data, error } = await sb.rpc('line_code', { p_token: needToken(auth) })
+      fail(error)
+      return data as string
+    },
+    async lineUnlink(auth) {
+      const { error } = await sb.rpc('line_unlink', { p_token: needToken(auth) })
       fail(error)
     },
     async fixLesson(date, period, items, fixedId) {

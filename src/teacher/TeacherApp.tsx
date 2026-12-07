@@ -11,6 +11,7 @@ import { PublishedSchedule } from './PublishedSchedule'
 import { TeacherRecruits } from './TeacherRecruits'
 import { FeedbackBox } from './FeedbackBox'
 import { TeacherAttendance } from './TeacherAttendance'
+import { LineCard } from './LineCard'
 
 const ME_KEY = 'juku-shift-me'
 const SESSION_KEY = 'juku-shift-session'
@@ -205,7 +206,12 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       />
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
-        {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} auth={auth} onChange={check} />}
+        {tab === 'schedule' && (
+          <>
+            <PublishedSchedule me={me} teachers={data.teachers} auth={auth} onChange={check} />
+            <LineCard auth={auth} />
+          </>
+        )}
         {tab === 'attendance' && <TeacherAttendance auth={auth} />}
         {tab === 'recruit' && <TeacherRecruits auth={auth} onChange={check} />}
         {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
