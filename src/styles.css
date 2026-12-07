@@ -859,22 +859,6 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 .att-head h2 { margin: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .att-sum { font-size: .84rem; color: var(--ink-2); }
 .att-sum b { font-size: 1.05rem; color: var(--ink); margin: 0 1px; }
-.att-all { margin-top: 12px; }
-.att-list { list-style: none; margin: 4px 0 0; padding: 0; }
-.att-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px; border-bottom: 1px solid var(--rule-2); }
-.att-list li.todo { background: #fff7e0; }
-.att-list li.diff .att-n { color: var(--red); }
-.att-day { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.att-day b { font-variant-numeric: tabular-nums; }
-.att-day small { color: var(--muted); font-size: .76rem; }
-.att-step { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.att-step .btn.small { width: 36px; height: 36px; padding: 0; font-size: 1.1rem; }
-.att-step .btn.small.att-ok { width: 48px; height: 36px; padding: 0; font-size: .9rem; }
-.att-n { min-width: 3.2em; text-align: center; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.att-n small { font-size: .66rem; font-weight: 500; color: var(--muted); margin-left: 1px; }
-.att-check { width: 48px; text-align: center; color: var(--green); font-weight: 800; font-size: 1.15rem; }
-.att-add { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .86rem; color: var(--ink-2); cursor: pointer; }
-.att-add input { width: auto; font-size: .86rem; padding: 4px 6px; }
 .att-admin tr.att-row { cursor: pointer; }
 .att-admin tr.att-row:hover td { background: var(--shade); }
 .att-admin tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; font-weight: 700; }
@@ -904,3 +888,24 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 .absence-box li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid #f1c9bf; font-size: .88rem; }
 .absence-box li .link { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .absence-box .ab-st { color: var(--red); font-weight: 600; }
+
+.att-cal { list-style: none; margin: 8px 0 0; padding: 0; }
+.att-cal li { border-bottom: 1px solid var(--rule-2); }
+.att-cal li.d1 { border-top: 1px solid var(--ink-2); }
+.att-cell { width: 100%; display: flex; align-items: center; gap: 12px; padding: 0 10px; min-height: 48px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.att-cell:hover:not(:disabled) { background: var(--shade); }
+.att-cell:disabled { cursor: default; color: #b9b8b2; }
+.att-date { display: inline-flex; align-items: baseline; gap: 6px; width: 3.6em; font-variant-numeric: tabular-nums; }
+.att-date b { font-size: 1.1rem; min-width: 1.3em; text-align: right; }
+.att-date small { font-size: .78rem; color: var(--muted); }
+.att-cal li.d0 .att-date, .att-cal li.d0 .att-date small { color: var(--red); }
+.att-cal li.d6 .att-date, .att-cal li.d6 .att-date small { color: #2b5ea7; }
+.att-cal li.off .att-date, .att-cal li.off .att-date small { opacity: .45; }
+.att-today { font-size: .7rem; font-weight: 700; color: #fff; background: var(--ink); border-radius: 9px; padding: 1px 7px; }
+.att-val { margin-left: auto; display: inline-flex; align-items: baseline; gap: 3px; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.att-val small { font-size: .7rem; font-weight: 500; color: var(--muted); }
+.att-val .zero { color: #c9c8c2; font-weight: 400; font-size: 1rem; }
+.att-cal li.has { background: var(--green-bg); }
+.att-cal li.today { box-shadow: inset 3px 0 0 var(--ink); }
+.att-cell.editing { background: #fff7e0; cursor: default; }
+.att-cell.editing input { width: 3.2em; font-size: 1.2rem; font-weight: 800; text-align: center; padding: 4px; }

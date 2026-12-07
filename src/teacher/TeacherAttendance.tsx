@@ -1,206 +1,176 @@
-import { useEffect, useState } from "react";
-import { api, type TeacherAuth } from "../api";
-import { ErrorBox, Loading, errorMessage, useToast } from "../components/ui";
-import { addDays, formatMD, todayJST, type ISODate } from "../lib/dates";
+import { useEffect, useRef, useState } from 'react'
+import { api, type TeacherAuth } from '../api'
+import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
+import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
 
-const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`;
+const DOW = ['日', '月', '火', '水', '木', '金', '土']
+const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {
-  const [y, m] = start.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return `${start.slice(0, 7)}-${String(last).padStart(2, "0")}`;
+  const [y, m] = start.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return `${start.slice(0, 7)}-${String(last).padStart(2, '0')}`
 }
 function shiftMonth(start: ISODate, n: number): ISODate {
-  const [y, m] = start.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+  const [y, m] = start.split('-').map(Number)
+  const d = new Date(Date.UTC(y, m - 1 + n, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
 }
 
-/** 講師：その日に担当したコマ数を記録する。シフトどおりなら「OK」を押すだけ */
+/** 講師：縦のカレンダー。日付を押して、その日に担当したコマ数を入れる */
 export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
-  const toast = useToast();
-  const today = todayJST();
-  const oldest = addDays(today, -62);
-  const [month, setMonth] = useState(monthStart(today));
-  const [records, setRecords] = useState<Map<ISODate, number> | null>(null);
-  const [shifts, setShifts] = useState<Map<ISODate, number>>(new Map());
-  const [extra, setExtra] = useState<ISODate[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const toast = useToast()
+  const today = todayJST()
+  const oldest = addDays(today, -62)
+  const [month, setMonth] = useState(monthStart(today))
+  const [records, setRecords] = useState<Map<ISODate, number> | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<ISODate | null>(null)
+  const [draft, setDraft] = useState('')
+  const todayRef = useRef<HTMLLIElement>(null)
 
-  const to = monthEnd(month) < today ? monthEnd(month) : today;
+  const end = monthEnd(month)
 
   async function load() {
     try {
-      const d = await api.myAttendance(auth, month, to);
-      setRecords(new Map(d.records.map((r) => [r.date, r.koma])));
-      setShifts(new Map(d.shifts.map((s) => [s.date, s.count])));
-      setError(null);
+      const d = await api.myAttendance(auth, month, end < today ? end : today)
+      setRecords(new Map(d.records.map((r) => [r.date, r.koma])))
+      setError(null)
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e))
     }
   }
   useEffect(() => {
-    setRecords(null);
-    setExtra([]);
-    load();
+    setRecords(null)
+    setEditing(null)
+    load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, auth.token]);
+  }, [month, auth.token])
+  const loaded = records !== null
+  useEffect(() => {
+    if (loaded && month === monthStart(today)) todayRef.current?.scrollIntoView({ block: 'center' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, month])
 
-  async function save(date: ISODate, koma: number | null) {
-    setBusy(date);
+  function open(d: ISODate) {
+    setEditing(d)
+    setDraft(records?.has(d) ? String(records.get(d)) : '')
+  }
+
+  async function commit(d: ISODate, text: string) {
+    setEditing(null)
+    const t = text.trim()
+    const koma = t === '' ? null : Number(t)
+    if (koma != null && (!Number.isInteger(koma) || koma < 0 || koma > 12)) {
+      toast('コマ数は0〜12で入れてください', true)
+      return
+    }
+    if ((records?.get(d) ?? null) === koma) return
+    setRecords((prev) => {
+      const next = new Map(prev)
+      if (koma == null) next.delete(d)
+      else next.set(d, koma)
+      return next
+    })
     try {
-      await api.setAttendance(auth, date, koma);
-      setRecords((prev) => {
-        const next = new Map(prev);
-        if (koma == null) next.delete(date);
-        else next.set(date, koma);
-        return next;
-      });
+      await api.setAttendance(auth, d, koma)
     } catch (e) {
-      toast(errorMessage(e), true);
-    } finally {
-      setBusy(null);
+      toast(errorMessage(e), true)
+      load()
     }
   }
 
-  async function saveAll(dates: ISODate[]) {
-    setBusy("all");
-    try {
-      for (const d of dates)
-        await api.setAttendance(auth, d, shifts.get(d) ?? 0);
-      toast(`${dates.length}日分をシフトどおりに記録しました`);
-      await load();
-    } catch (e) {
-      toast(errorMessage(e), true);
-    } finally {
-      setBusy(null);
-    }
+  if (error && !records) return <ErrorBox message={error} onRetry={load} />
+  if (!records) return <Loading />
+
+  const days: ISODate[] = []
+  for (let d = month; d <= end; d = addDays(d, 1)) days.push(d)
+  let total = 0
+  let workDays = 0
+  for (const [d, k] of records) {
+    if (d < month || d > end) continue
+    total += k
+    if (k > 0) workDays++
   }
-
-  if (error && !records) return <ErrorBox message={error} onRetry={load} />;
-  if (!records) return <Loading />;
-
-  const days = [...new Set([...shifts.keys(), ...records.keys(), ...extra])]
-    .filter((d) => d >= month && d <= to)
-    .sort((a, b) => b.localeCompare(a));
-  const pending = days.filter(
-    (d) => !records.has(d) && (shifts.get(d) ?? 0) > 0 && d >= oldest,
-  );
-  const total = [...records.values()].reduce((a, b) => a + b, 0);
-  const [y, m] = month.split("-").map(Number);
+  const [y, m] = month.split('-').map(Number)
 
   return (
     <section className="card att">
       <div className="att-head">
-        <button
-          className="btn small"
-          onClick={() => setMonth(shiftMonth(month, -1))}
-          disabled={shiftMonth(month, -1) < monthStart(addDays(oldest, -31))}
-          aria-label="前の月"
-        >
+        <button className="btn small" onClick={() => setMonth(shiftMonth(month, -1))} disabled={shiftMonth(month, -1) < monthStart(oldest)} aria-label="前の月">
           ◀
         </button>
         <h2>
           {y}年{m}月
         </h2>
-        <button
-          className="btn small"
-          onClick={() => setMonth(shiftMonth(month, 1))}
-          disabled={month >= monthStart(today)}
-          aria-label="次の月"
-        >
+        <button className="btn small" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= monthStart(today)} aria-label="次の月">
           ▶
         </button>
         <span className="grow" />
         <span className="att-sum">
-          <b>{records.size}</b>日・<b>{total}</b>コマ
+          <b>{workDays}</b>日・<b>{total}</b>コマ
         </span>
       </div>
 
-      {pending.length > 0 && (
-        <button
-          className="btn primary block att-all"
-          disabled={!!busy}
-          onClick={() => saveAll(pending)}
-        >
-          未記録の{pending.length}日をシフトどおりに記録
-        </button>
-      )}
-
-      {days.length === 0 ? (
-        <p className="empty">この月の担当はまだありません</p>
-      ) : (
-        <ul className="att-list">
-          {days.map((d) => {
-            const rec = records.get(d);
-            const sh = shifts.get(d) ?? 0;
-            const val = rec ?? sh;
-            const locked = d < oldest;
-            const dis = busy === d || busy === "all" || locked;
-            return (
-              <li
-                key={d}
-                className={rec == null ? "todo" : rec !== sh ? "diff" : "done"}
-              >
-                <div className="att-day">
-                  <b>{formatMD(d)}</b>
-                  {d === today && <span className="badge">今日</span>}
-                  <small>シフト {sh}コマ</small>
-                </div>
-                <div className="att-step">
-                  <button
-                    className="btn small"
-                    disabled={dis || val <= 0}
-                    onClick={() => save(d, val - 1)}
-                    aria-label="1コマ減らす"
-                  >
-                    −
-                  </button>
-                  <span className="att-n">
-                    {val}
+      <ul className="att-cal">
+        {days.map((d) => {
+          const dow = dayOfWeek(d)
+          const can = d <= today && d >= oldest
+          const v = records.get(d)
+          const day = Number(d.slice(8))
+          const cls = [`d${dow}`, d === today ? 'today' : '', can ? '' : 'off', v ? 'has' : ''].filter(Boolean).join(' ')
+          return (
+            <li key={d} ref={d === today ? todayRef : undefined} className={cls}>
+              {editing === d ? (
+                <div className="att-cell editing">
+                  <span className="att-date">
+                    <b>{day}</b>
+                    <small>{DOW[dow]}</small>
+                  </span>
+                  <span className="att-val">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={12}
+                      autoFocus
+                      value={draft}
+                      placeholder="0"
+                      aria-label={`${m}/${day}のコマ数`}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      onBlur={() => commit(d, draft)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur()
+                        if (e.key === 'Escape') setEditing(null)
+                      }}
+                    />
                     <small>コマ</small>
                   </span>
-                  <button
-                    className="btn small"
-                    disabled={dis || val >= 12}
-                    onClick={() => save(d, val + 1)}
-                    aria-label="1コマ増やす"
-                  >
-                    ＋
-                  </button>
-                  {rec == null ? (
-                    <button
-                      className="btn small primary att-ok"
-                      disabled={dis}
-                      onClick={() => save(d, val)}
-                    >
-                      OK
-                    </button>
-                  ) : (
-                    <span className="att-check" aria-label="記録済み">
-                      ✓
-                    </span>
-                  )}
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <label className="att-add">
-        ＋ ほかの日を記録
-        <input
-          type="date"
-          min={oldest > month ? oldest : month}
-          max={to}
-          value=""
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v) setExtra((xs) => [...new Set([...xs, v])]);
-          }}
-        />
-      </label>
+              ) : (
+                <button type="button" className="att-cell" disabled={!can} onClick={() => open(d)} aria-label={`${m}/${day}(${DOW[dow]}) ${v ?? 0}コマ`}>
+                  <span className="att-date">
+                    <b>{day}</b>
+                    <small>{DOW[dow]}</small>
+                  </span>
+                  {d === today && <span className="att-today">今日</span>}
+                  <span className="att-val">
+                    {can &&
+                      (v ? (
+                        <>
+                          {v}
+                          <small>コマ</small>
+                        </>
+                      ) : (
+                        <span className="zero">—</span>
+                      ))}
+                  </span>
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
     </section>
-  );
+  )
 }
