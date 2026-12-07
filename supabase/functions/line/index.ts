@@ -70,7 +70,7 @@ async function handleEvent(ev: any) {
     } else if (!data) {
       await reply(ev.replyToken, '番号が違うか、期限が切れています。アプリで新しい番号を出してください。')
     } else if (data === '#admin') {
-      await reply(ev.replyToken, '運営としてつなぎました。\n今日の授業に今日「急募」が出たら、すぐにこのLINEでお知らせします。')
+      await reply(ev.replyToken, '運営としてつなぎました。\n前日19時から当日までに急募が出たら、すぐにこのLINEでお知らせします。')
     } else {
       await reply(ev.replyToken, `${data}さんのLINEとつなぎました。\n勤務の前日18時ごろに、次の日のシフトをお知らせします。\n\n${NOTE}`)
     }

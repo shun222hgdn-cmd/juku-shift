@@ -5,7 +5,7 @@ import { errorMessage, useDialog, useToast } from '../components/ui'
 const OA = '@686jwqfp'
 const day = (iso: string) => new Date(iso).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
 
-/** 運営：今日の授業に今日「急募」が出たら、LINEにすぐ届く */
+/** 運営：前日19時から当日までに急募が出たら、LINEにすぐ届く（毎日19時に、明日のまだ埋まっていない急募もまとめて届く） */
 export function AdminLineCard() {
   const toast = useToast()
   const dialog = useDialog()
@@ -67,7 +67,7 @@ export function AdminLineCard() {
           <span className="line-badge" aria-hidden>
             LINE
           </span>
-          当日の急募をすぐ通知
+          直前の急募をすぐ通知
         </h2>
         {!st.code && (
           <button className="btn small line-btn" disabled={busy} onClick={issue}>
@@ -115,6 +115,7 @@ export function AdminLineCard() {
 
       <details className="line-sample">
         <summary>届くメッセージ</summary>
+        <p className="muted small">前日19時から当日までに急募が出たとき／毎日19時に、明日のまだ埋まっていない急募</p>
         <pre>{`【緊急】今日の急募が出ました
 12/8(火) 6限 17:00〜18:25
 出した人：山下先生
