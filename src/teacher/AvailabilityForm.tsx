@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type Teacher, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useScrollToActive, useToast } from '../components/ui'
 import {
   DAY_LABELS,
   PERIODS,
   addDays,
+  dayOfWeek,
   deadlineLabel,
   formatMD,
   isWeekOpen,
@@ -19,6 +20,7 @@ import {
   type Settings,
 } from '../lib/dates'
 import { SubmitRules } from './Guide'
+import { FixedCard } from './FixedCard'
 
 export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: TeacherAuth; settings: Settings }) {
   const toast = useToast()
@@ -28,16 +30,20 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   const to = weeks.length ? addDays(weeks[weeks.length - 1].weekStart, 5) : ''
 
   const { data, error, loading, reload } = useLoad(async () => {
-    if (!from) return { avail: [], subs: [] }
-    const [avail, subs] = await Promise.all([api.getAvailability(from, to), api.getSubmissions(from, to)])
-    return { avail: avail.filter((a) => a.teacher_id === me.id), subs: subs.filter((s) => s.teacher_id === me.id) }
+    if (!from) return { avail: [], subs: [], fixed: [] }
+    const [avail, subs, fixed] = await Promise.all([api.getAvailability(from, to), api.getSubmissions(from, to), api.myFixed(auth).catch(() => [])])
+    return { avail: avail.filter((a) => a.teacher_id === me.id), subs: subs.filter((s) => s.teacher_id === me.id), fixed }
   }, [me.id, from, to])
+  /** 運営が採用した「いつもの授業」の枠（曜日#時限） */
+  const adopted = new Set((data?.fixed ?? []).filter((f) => f.adopted).map((f) => `${f.dow}#${f.period}`))
+  const isFixed = (d: ISODate, p: number) => adopted.has(`${dayOfWeek(d)}#${p}`)
 
   const [sel, setSel] = useState<ISODate | null>(null)
   const [draft, setDraft] = useState<Set<string>>(new Set())
   const [note, setNote] = useState('')
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
+  const keepDraft = useRef<ISODate | null>(null)
   // 開いたまま締切を過ぎたら、その場で入力できなくする
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -56,8 +62,17 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   // 週を切り替えたとき・保存後に、サーバーの内容で下書きを作り直す
   useEffect(() => {
     if (!data || !sel) return
+    // いつもの枠を保存しただけのときは、書きかけの希望を消さない
+    if (keepDraft.current === sel) {
+      keepDraft.current = null
+      return
+    }
     const end = addDays(sel, 5)
-    setDraft(new Set(data.avail.filter((a) => a.slot_date >= sel && a.slot_date <= end).map((a) => slotKey(a.slot_date, a.period))))
+    const submitted = data.subs.some((s) => s.week_start === sel)
+    const keys = data.avail.filter((a) => a.slot_date >= sel && a.slot_date <= end).map((a) => slotKey(a.slot_date, a.period))
+    // まだ出していない週は、いつもの授業が入った状態から始める
+    if (!submitted) for (const f of data.fixed) if (f.adopted) keys.push(slotKey(addDays(sel, f.dow - 1), f.period))
+    setDraft(new Set(keys))
     setNote(data.subs.find((s) => s.week_start === sel)?.note ?? '')
     setDirty(false)
   }, [data, sel])
@@ -196,6 +211,13 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           )}
         </div>
 
+        {adopted.size > 0 && (
+          <div className="avail-legend">
+            <span><i className="fx" />いつもの授業</span>
+            <span><i className="x">×</i>休み</span>
+            <span><i className="o" />追加で入れる</span>
+          </div>
+        )}
         <table className="avail-grid">
           <thead>
             <tr>
@@ -220,16 +242,18 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
                 </th>
                 {days.map((d) => {
                   const on = draft.has(slotKey(d, p.no))
+                  const fx = isFixed(d, p.no)
+                  const cls = fx ? (on ? ' fix' : ' off') : on ? ' on' : ''
                   return (
                     <td key={d}>
                       <button
-                        className={`cell-btn${on ? ' on' : ''}`}
+                        className={`cell-btn${cls}`}
                         disabled={!open}
                         onClick={() => toggle(d, p.no)}
-                        aria-label={`${formatMD(d)} ${p.no}限 ${on ? '入れる' : '入れない'}`}
+                        aria-label={`${formatMD(d)} ${p.no}限 ${fx ? (on ? 'いつもの授業' : '休み') : on ? '入れる' : '入れない'}`}
                         aria-pressed={on}
                       >
-                        {on && <span className="o" />}
+                        {fx ? on ? <span className="fx" /> : <span className="x">×</span> : on && <span className="o" />}
                       </button>
                     </td>
                   )
@@ -259,6 +283,10 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         <div className="actionbar">
           <div className="state">
             〇 <b>{draft.size}</b> コマ
+            {(() => {
+              const offs = days.flatMap((d) => PERIODS.filter((p) => isFixed(d, p.no) && !draft.has(slotKey(d, p.no)))).length
+              return offs > 0 ? <span className="off-n">　休み {offs}</span> : null
+            })()}
             {dirty ? <span className="dirty">　未提出の変更あり</span> : submittedAt && <span>　{submittedAt} に提出済み</span>}
           </div>
           <button className="btn primary" onClick={submit} disabled={busy || (!dirty && !!submission)}>
@@ -267,6 +295,10 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         </div>
       )}
 
+      <FixedCard auth={auth} fixed={data?.fixed ?? []} onSaved={() => {
+          if (dirty) keepDraft.current = sel
+          reload()
+        }} />
       <SubmitRules settings={settings} />
     </>
   )

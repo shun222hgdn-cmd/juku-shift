@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Api, ChatAuth, ChatMessage, ChatThread, Recruit, Role } from './types'
+import type { Api, AttendanceData, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
 import type { Settings } from '../lib/dates'
 
 /** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
@@ -318,6 +318,47 @@ export function createSupabaseApi(url: string, key: string): Api {
     async recruitWithdraw(auth, id) {
       const { error } = await sb.rpc('recruit_withdraw', { p_token: needToken(auth), p_id: id })
       fail(error)
+    },
+
+    async myFixed(auth) {
+      if (!auth.token) return []
+      const { data, error } = await sb.rpc('teacher_fixed_mine', { p_token: auth.token })
+      fail(error)
+      return (data ?? []) as TeacherFixed[]
+    },
+    async setMyFixed(auth, slots) {
+      const { error } = await sb.rpc('teacher_fixed_set', { p_token: needToken(auth), p_slots: slots })
+      fail(error)
+    },
+    async listTeacherFixed() {
+      const { data, error } = await sb.rpc('teacher_fixed_all')
+      fail(error)
+      return (data ?? []) as TeacherFixedRow[]
+    },
+    async adoptTeacherFixed(teacherId, dow, period, adopt) {
+      const { data, error } = await sb.rpc('teacher_fixed_adopt', { p_teacher: teacherId, p_dow: dow, p_period: period, p_adopt: adopt })
+      fail(error)
+      return (data as number) ?? 0
+    },
+    async applyTeacherFixed() {
+      const { data, error } = await sb.rpc('apply_teacher_fixed')
+      fail(error)
+      return (data as number) ?? 0
+    },
+    async myAttendance(auth, from, to) {
+      if (!auth.token) return { records: [], shifts: [] }
+      const { data, error } = await sb.rpc('attendance_mine', { p_token: auth.token, p_from: from, p_to: to })
+      fail(error)
+      return data as AttendanceData
+    },
+    async setAttendance(auth, date, koma) {
+      const { error } = await sb.rpc('attendance_set', { p_token: needToken(auth), p_date: date, p_koma: koma })
+      fail(error)
+    },
+    async attendanceAdmin(from, to) {
+      const { data, error } = await sb.rpc('attendance_admin', { p_from: from, p_to: to })
+      fail(error)
+      return data as AttendanceData
     },
 
     async chatUnread(auth) {

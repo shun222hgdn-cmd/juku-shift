@@ -129,6 +129,21 @@ export interface Recruit {
 }
 
 /** 講師の本人確認。パスワードを入れたときにもらう「この端末用の token」 */
+/** 講師のいつも入れる枠。adopted＝運営が採用（毎週自動で入る） */
+export interface TeacherFixed {
+  dow: number
+  period: number
+  adopted: boolean
+}
+export interface TeacherFixedRow extends TeacherFixed {
+  teacher_id: string
+}
+/** 勤怠：その日の担当コマ数（記録）と、シフト上のコマ数 */
+export interface AttendanceData {
+  records: { teacher_id?: string; date: ISODate; koma: number }[]
+  shifts: { teacher_id?: string; date: ISODate; count: number }[]
+}
+
 export interface TeacherAuth {
   teacherId: string
   token: string | null
@@ -235,6 +250,23 @@ export interface Api {
   recruitRequest(auth: TeacherAuth, assignmentId: string, note: string): Promise<void>
   /** 講師：自分が出した募集を取り下げる（授業は自分に戻る） */
   recruitWithdraw(auth: TeacherAuth, id: string): Promise<void>
+
+  // ---- 講師の固定（いつも入れる曜日・時限） ----
+  myFixed(auth: TeacherAuth): Promise<TeacherFixed[]>
+  /** 置き換える。変わったら運営のチャットに自動で連絡が届く */
+  setMyFixed(auth: TeacherAuth, slots: { dow: number; period: number }[]): Promise<void>
+  /** 運営：全員分 */
+  listTeacherFixed(): Promise<TeacherFixedRow[]>
+  /** 運営：採用する／やめる。採用すると先の週に自動で入る（入れた数を返す） */
+  adoptTeacherFixed(teacherId: string, dow: number, period: number, adopt: boolean): Promise<number>
+  /** 運営：採用された枠を先の週に入れる（入れた数を返す） */
+  applyTeacherFixed(): Promise<number>
+
+  // ---- 勤怠 ----
+  myAttendance(auth: TeacherAuth, from: ISODate, to: ISODate): Promise<AttendanceData>
+  /** koma が null なら記録を消す */
+  setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null): Promise<void>
+  attendanceAdmin(from: ISODate, to: ISODate): Promise<AttendanceData>
 
   // ---- チャット ----
   chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>

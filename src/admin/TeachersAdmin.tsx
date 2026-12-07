@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, type Teacher } from '../api'
+import { FixedAdopt } from './FixedAdopt'
 import { errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 
 export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
@@ -73,6 +74,8 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
 
   return (
     <>
+      <FixedAdopt teachers={teachers} onChanged={onChanged} />
+
       <section className="card">
         <div className="sec-head">
           <h2>講師を追加</h2>

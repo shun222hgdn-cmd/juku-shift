@@ -10,12 +10,13 @@ import { AvailabilityForm } from './AvailabilityForm'
 import { PublishedSchedule } from './PublishedSchedule'
 import { TeacherRecruits } from './TeacherRecruits'
 import { FeedbackBox } from './FeedbackBox'
+import { TeacherAttendance } from './TeacherAttendance'
 
 const ME_KEY = 'juku-shift-me'
 const SESSION_KEY = 'juku-shift-session'
 /** 最後に使った名前（名前えらびの一番上に出す） */
 const LAST_KEY = 'juku-shift-last'
-type Tab = 'submit' | 'schedule' | 'recruit' | 'chat' | 'feedback'
+type Tab = 'submit' | 'schedule' | 'attendance' | 'recruit' | 'chat' | 'feedback'
 
 interface Session {
   teacherId: string
@@ -196,6 +197,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
         items={[
           { id: 'submit', label: '希望を出す', icon: icon('M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4') },
           { id: 'schedule', label: 'シフト表', icon: icon('M4 5h16v15H4zM4 10h16M9 5v15M8 3v4M16 3v4') },
+          { id: 'attendance', label: '勤怠', icon: icon('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2') },
           { id: 'recruit', label: '急募', count: openRecruits, icon: icon('M12 4v9M12 17v.5M4.5 20h15L12 4z') },
           { id: 'chat', label: 'チャット', count: tab === 'chat' ? 0 : unread, icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5') },
           { id: 'feedback', label: '意見箱', icon: icon('M4 20h16M6 20V9h12v11M9 9V5h6v4M11 13h2') },
@@ -204,6 +206,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
         {tab === 'schedule' && <PublishedSchedule me={me} teachers={data.teachers} auth={auth} onChange={check} />}
+        {tab === 'attendance' && <TeacherAttendance auth={auth} />}
         {tab === 'recruit' && <TeacherRecruits auth={auth} onChange={check} />}
         {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
         {tab === 'feedback' && <FeedbackBox />}

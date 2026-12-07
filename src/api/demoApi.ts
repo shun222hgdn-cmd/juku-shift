@@ -1,6 +1,6 @@
 // Supabase 未設定時に使うデモ用 API（ブラウザの localStorage に保存）。
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
-import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher } from './types'
+import type { Api, Assignment, Availability, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -15,7 +15,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v12'
+const KEY = 'juku-shift-demo-v13'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -32,6 +32,10 @@ interface DB {
   feedback: Feedback[]
   chats: (ChatMessage & { teacher_id: string })[]
   recruits: (Recruit & { student_ids: string[]; subjects: Record<string, string>; applicants: { teacher_id: string; at: string }[] })[]
+  teacherFixed: TeacherFixedRow[]
+  /** 「週#講師#曜日#時限」：自動で入れ終わった枠（運営が消しても入れ直さない） */
+  fixedApplied: string[]
+  attendance: { teacher_id: string; date: string; koma: number }[]
   /** デモなので平文。本番はサーバーでハッシュ化している */
   passwords: Record<string, string>
   sessions: Record<string, string>
@@ -93,6 +97,9 @@ function seed(): DB {
     ],
     chats: demoChats(),
     recruits: [],
+    teacherFixed: [],
+    fixedApplied: [],
+    attendance: [],
     passwords: {},
     sessions: {},
   }
@@ -145,7 +152,39 @@ function seed(): DB {
     }
   }
   addShowcase(db, thisWeek)
+  addFixedAndAttendance(db, thisWeek)
   return db
+}
+
+/** 講師の固定（いつも入れる枠）と勤怠の例 */
+function addFixedAndAttendance(db: DB, thisWeek: string) {
+  db.teacherFixed = []
+  db.fixedApplied = []
+  db.attendance = []
+  const fx: [string, number, number, boolean][] = [
+    ['t1', 1, 6, true], ['t1', 1, 7, true], ['t1', 3, 7, true], ['t1', 5, 6, false],
+    ['t2', 2, 5, true], ['t2', 2, 6, true], ['t2', 4, 6, true],
+    ['t3', 6, 1, true], ['t3', 6, 2, true],
+    ['t5', 1, 8, true], ['t5', 3, 8, false],
+    ['t8', 4, 7, false], ['t8', 4, 8, false],
+  ]
+  for (const [t, dow, period, adopted] of fx) db.teacherFixed.push({ teacher_id: t, dow, period, adopted })
+  // 先の週：自動で入れる（希望を出している週で〇のない枠は休み）
+  applyTeacherFixedCore(db)
+  // 勤怠：先週と今週の過去の日を、シフトどおり（一部だけ違う・未記録）に入れておく
+  const today = todayJST()
+  for (let d = addDays(thisWeek, -7); d < today; d = addDays(d, 1)) {
+    if (dayOfWeek(d) === 0) continue
+    const counts = new Map<string, number>()
+    for (const a of db.assignments) if (a.slot_date === d && a.teacher_id) counts.set(a.teacher_id, (counts.get(a.teacher_id) ?? 0) + 1)
+    let k = 0
+    for (const [t, c] of counts) {
+      k++
+      if (t === 't1' && d >= addDays(today, -2)) continue // 佐藤 健は直近が未記録
+      if (k % 9 === 0) continue
+      db.attendance.push({ teacher_id: t, date: d, koma: k % 13 === 0 ? c + 1 : c })
+    }
+  }
 }
 
 /** 新しい機能が分かるように、手入力の講師・生徒と急募の例を入れておく */
@@ -225,6 +264,46 @@ function demoChats(): DB['chats'] {
   ]
 }
 
+const DOW_JA = ['日', '月', '火', '水', '木', '金', '土']
+const slotLabel = (dow: number, period: number) => `${DOW_JA[dow]}${period}`
+const dateLabel = (d: string, period: number) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${DOW_JA[dayOfWeek(d)]})${period}限`
+const emptyLesson = (a: Assignment) => a.student_ids.length === 0 && (a.guests ?? []).length === 0 && !a.note
+
+/** 明日から7週先までの、採用された枠に講師だけの授業を入れる（本番の private.apply_teacher_fixed と同じ） */
+function applyTeacherFixedCore(db: DB, teacherId?: string): number {
+  const today = todayJST()
+  let n = 0
+  for (let i = 1; i <= 49; i++) {
+    const d = addDays(today, i)
+    const dow = dayOfWeek(d)
+    if (dow === 0) continue
+    const ws = weekStartOf(d)
+    for (const f of db.teacherFixed) {
+      if (!f.adopted || f.dow !== dow || (teacherId && f.teacher_id !== teacherId)) continue
+      if (!db.teachers.some((t) => t.id === f.teacher_id && t.active)) continue
+      const key = `${ws}#${f.teacher_id}#${f.dow}#${f.period}`
+      if (db.fixedApplied.includes(key)) continue
+      const submitted = db.submissions.some((s) => s.teacher_id === f.teacher_id && s.week_start === ws)
+      if (submitted && !db.availability.some((a) => a.teacher_id === f.teacher_id && a.slot_date === d && a.period === f.period)) continue
+      if (!db.assignments.some((a) => a.slot_date === d && a.period === f.period && a.teacher_id === f.teacher_id)) {
+        db.assignments.push({ id: uid(), slot_date: d, period: f.period, teacher_id: f.teacher_id, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], students: '', note: '', updated_at: new Date().toISOString() })
+        n++
+      }
+      db.fixedApplied.push(key)
+    }
+  }
+  return n
+}
+function dropFixedLessons(db: DB, teacherId: string, dow: number, period: number) {
+  const today = todayJST()
+  db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.period === period && dayOfWeek(a.slot_date) === dow && a.slot_date > today && emptyLesson(a)))
+  const from = addDays(today, -6)
+  db.fixedApplied = db.fixedApplied.filter((k) => {
+    const [ws, t, w, p] = k.split('#')
+    return !(t === teacherId && Number(w) === dow && Number(p) === period && ws >= from)
+  })
+}
+
 function load(): DB {
   const raw = local.getItem(KEY)
   if (raw) {
@@ -234,6 +313,9 @@ function load(): DB {
       db.fixed ??= []
       db.recruits ??= []
       db.sessions ??= {}
+      db.teacherFixed ??= []
+      db.fixedApplied ??= []
+      db.attendance ??= []
       return db
     } catch {
       /* 壊れていたら作り直す */
@@ -401,10 +483,26 @@ export function createDemoApi(): Api {
       const teacherId = r === 'admin' ? auth.teacherId : who(auth)
       if (r !== 'admin' && !isWeekOpen(weekStart, db.settings)) throw new Error('この週は締切を過ぎているため変更できません')
       const end = addDays(weekStart, 5)
+      const before = db.availability.filter((a) => a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end)
       db.availability = db.availability.filter((a) => !(a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end))
       for (const s of slots) db.availability.push({ teacher_id: teacherId, slot_date: s.date, period: s.period })
+      const had = db.submissions.some((s) => s.teacher_id === teacherId && s.week_start === weekStart)
       db.submissions = db.submissions.filter((s) => !(s.teacher_id === teacherId && s.week_start === weekStart))
       db.submissions.push({ teacher_id: teacherId, week_start: weekStart, note, submitted_at: new Date().toISOString() })
+      // 採用された枠を休みにした：生徒のいない自動の授業は消す。生徒が入っていれば運営に知らせる
+      const today = todayJST()
+      const msgs: string[] = []
+      for (const f of db.teacherFixed) {
+        if (f.teacher_id !== teacherId || !f.adopted) continue
+        const d = addDays(weekStart, f.dow - 1)
+        if (d <= today || slots.some((s) => s.date === d && s.period === f.period)) continue
+        db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.slot_date === d && a.period === f.period && emptyLesson(a)))
+        db.fixedApplied = db.fixedApplied.filter((k) => k !== `${weekStart}#${teacherId}#${f.dow}#${f.period}`)
+        const wasOn = !had || before.some((a) => a.slot_date === d && a.period === f.period)
+        if (wasOn && db.assignments.some((a) => a.teacher_id === teacherId && a.slot_date === d && a.period === f.period)) msgs.push(dateLabel(d, f.period))
+      }
+      if (msgs.length && r !== 'admin') pushChat(teacherId, false, `【お休みの連絡】いつもの授業に入れません\n${msgs.join('\n')}`)
+      applyTeacherFixedCore(db, teacherId)
       await commit()
     },
     async getAssignments(from, to) {
@@ -606,6 +704,82 @@ export function createDemoApi(): Api {
       }
       r.status = 'cancelled'
       await commit()
+    },
+    async myFixed(auth) {
+      if (!auth.token) return []
+      const me = who(auth)
+      return db.teacherFixed.filter((f) => f.teacher_id === me).map(({ dow, period, adopted }) => ({ dow, period, adopted })).sort((a, b) => a.dow - b.dow || a.period - b.period)
+    },
+    async setMyFixed(auth, slots) {
+      const me = who(auth)
+      const mine = db.teacherFixed.filter((f) => f.teacher_id === me).sort((a, b) => a.dow - b.dow || a.period - b.period)
+      const next = [...new Map(slots.map((s) => [`${s.dow}#${s.period}`, s])).values()].sort((a, b) => a.dow - b.dow || a.period - b.period)
+      const label = (xs: { dow: number; period: number }[]) => xs.map((x) => slotLabel(x.dow, x.period)).join('・')
+      const before = label(mine)
+      const after = label(next)
+      if (before === after) return
+      for (const f of mine) {
+        if (next.some((s) => s.dow === f.dow && s.period === f.period)) continue
+        if (f.adopted) dropFixedLessons(db, me, f.dow, f.period)
+      }
+      db.teacherFixed = db.teacherFixed.filter((f) => f.teacher_id !== me || next.some((s) => s.dow === f.dow && s.period === f.period))
+      for (const s of next) if (!mine.some((f) => f.dow === s.dow && f.period === s.period)) db.teacherFixed.push({ teacher_id: me, dow: s.dow, period: s.period, adopted: false })
+      pushChat(me, false, `【いつも入れる曜日・時限を変更しました】\n前：${before || 'なし'}\n今：${after || 'なし'}`)
+      await commit()
+    },
+    async listTeacherFixed() {
+      requireRole('admin')
+      return [...db.teacherFixed].sort((a, b) => a.dow - b.dow || a.period - b.period)
+    },
+    async adoptTeacherFixed(teacherId, dow, period, adopt) {
+      requireRole('admin')
+      const f = db.teacherFixed.find((x) => x.teacher_id === teacherId && x.dow === dow && x.period === period)
+      if (!f) throw new Error('この枠はもう講師が外しています')
+      f.adopted = adopt
+      let n = 0
+      if (adopt) n = applyTeacherFixedCore(db, teacherId)
+      else dropFixedLessons(db, teacherId, dow, period)
+      await commit()
+      return n
+    },
+    async applyTeacherFixed() {
+      requireRole('admin')
+      const n = applyTeacherFixedCore(db)
+      if (n) await commit()
+      return n
+    },
+    async myAttendance(auth, from, to) {
+      if (!auth.token) return { records: [], shifts: [] }
+      const me = who(auth)
+      const counts = new Map<string, number>()
+      for (const a of db.assignments) if (a.teacher_id === me && a.slot_date >= from && a.slot_date <= to && isPublished(a.slot_date)) counts.set(a.slot_date, (counts.get(a.slot_date) ?? 0) + 1)
+      return {
+        records: db.attendance.filter((r) => r.teacher_id === me && r.date >= from && r.date <= to).map(({ date, koma }) => ({ date, koma })),
+        shifts: [...counts].map(([date, count]) => ({ date, count })),
+      }
+    },
+    async setAttendance(auth, date, koma) {
+      const me = who(auth)
+      const today = todayJST()
+      if (date > today || date < addDays(today, -62)) throw new Error('この日は記録できません')
+      db.attendance = db.attendance.filter((r) => !(r.teacher_id === me && r.date === date))
+      if (koma != null) {
+        if (!Number.isInteger(koma) || koma < 0 || koma > 12) throw new Error('コマ数は0〜12で入れてください')
+        db.attendance.push({ teacher_id: me, date, koma })
+      }
+      await commit()
+    },
+    async attendanceAdmin(from, to) {
+      requireRole('admin')
+      const counts = new Map<string, number>()
+      for (const a of db.assignments) if (a.teacher_id && a.slot_date >= from && a.slot_date <= to) counts.set(`${a.teacher_id}#${a.slot_date}`, (counts.get(`${a.teacher_id}#${a.slot_date}`) ?? 0) + 1)
+      return {
+        records: db.attendance.filter((r) => r.date >= from && r.date <= to),
+        shifts: [...counts].map(([k, count]) => {
+          const [teacher_id, date] = k.split('#')
+          return { teacher_id, date, count }
+        }),
+      }
     },
     async chatUnread(auth) {
       purge()

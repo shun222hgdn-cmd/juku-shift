@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { usePolling } from '../components/Chat'
 import { AdminChat } from './AdminChat'
 import { api } from '../api'
@@ -11,8 +11,9 @@ import { TeachersAdmin } from './TeachersAdmin'
 import { StudentsAdmin } from './StudentsAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
 import { RecruitAdmin } from './RecruitAdmin'
+import { AttendanceAdmin } from './AttendanceAdmin'
 
-type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'attendance' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -20,8 +21,8 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const nextWeek = addDays(weekStartOf(todayJST()), 7)
   const [week, setWeek] = useState<ISODate>(nextWeek)
   const base = useLoad(async () => {
-    const [settings, teachers, students, feedback] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback()])
-    return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length }
+    const [settings, teachers, students, feedback, fixed] = await Promise.all([api.getSettings(), api.listTeachers(), api.listStudents(), api.listFeedback(), api.listTeacherFixed().catch(() => [])])
+    return { settings, teachers, students, unread: feedback.filter((f) => f.status === 'new').length, fixedWaiting: fixed.filter((f) => !f.adopted).length }
   }, [])
   // チャットの未読（講師から届いて、まだ開いていないもの）
   const [chatUnread, setChatUnread] = useState(0)
@@ -35,6 +36,10 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     api.recruitAdminList().then((rs) => setRecruitWaiting(rs.filter((r) => r.status === 'open' && (r.applicants ?? []).length > 0).length)).catch(() => {})
   }
   usePolling(refreshRecruit, 20000, [])
+  // 採用済みの「いつもの授業」を先の週まで入れておく（毎日の自動処理の取りこぼし対策）
+  useEffect(() => {
+    api.applyTeacherFixed().catch(() => {})
+  }, [])
 
   const header = (
     <header className="app-header">
@@ -49,7 +54,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
 
   if (base.error) return <>{header}<main><ErrorBox message={base.error} onRetry={base.reload} /></main></>
   if (!base.data) return <>{header}<Loading /></>
-  const { settings, teachers, students, unread } = base.data
+  const { settings, teachers, students, unread, fixedWaiting } = base.data
 
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
     { id: 'board', label: 'シフト作成' },
@@ -58,7 +63,8 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     { id: 'chat', label: 'チャット', count: chatUnread },
     { id: 'feedback', label: '意見箱', count: unread },
     'sep',
-    { id: 'teachers', label: '講師' },
+    { id: 'attendance', label: '勤怠' },
+    { id: 'teachers', label: '講師', count: fixedWaiting },
     { id: 'students', label: '生徒' },
     { id: 'settings', label: '設定' },
   ]
@@ -107,6 +113,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}
+          {tab === 'attendance' && <AttendanceAdmin teachers={teachers} />}
           {tab === 'teachers' && <TeachersAdmin teachers={teachers} onChanged={base.reload} />}
           {tab === 'students' && <StudentsAdmin students={students} onChanged={base.reload} />}
           {tab === 'settings' && <SettingsAdmin settings={settings} onSaved={base.reload} />}
