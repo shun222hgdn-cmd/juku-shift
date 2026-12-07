@@ -6,7 +6,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const CHANNEL_SECRET = Deno.env.get('LINE_CHANNEL_SECRET') ?? ''
 const ACCESS_TOKEN = Deno.env.get('LINE_ACCESS_TOKEN') ?? ''
-const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+const sb = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEY'))!, {
   auth: { persistSession: false },
 })
 
