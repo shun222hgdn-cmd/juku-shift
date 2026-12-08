@@ -73,6 +73,7 @@ interface DB {
 
 const MONTH_MS = 31 * 86400000
 const FEEDBACK_KEEP_MS = 14 * 86400000
+const MAKEUP_KEEP_MS = 7 * 86400000
 
 const NAMES = [
   '佐藤 健', '鈴木 美咲', '高橋 翔', '田中 優花', '伊藤 大輝', '渡辺 彩', '山本 拓海', '中村 葵',
@@ -747,6 +748,7 @@ export function createDemoApi(): Api {
 
     async listMakeups() {
       requireRole('admin')
+      purge()
       return [...db.makeups].sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
     },
     async addMakeups(items) {
@@ -1165,10 +1167,11 @@ export function createDemoApi(): Api {
   /** チャットは送信から1か月、意見箱は対応済みから2週間で消す */
   function purge() {
     const now = Date.now()
-    const before = db.chats.length + db.feedback.length
+    const before = db.chats.length + db.feedback.length + db.makeups.length
     db.chats = db.chats.filter((c) => now - Date.parse(c.created_at) < MONTH_MS)
     db.feedback = db.feedback.filter((f) => !(f.status === 'done' && f.done_at && now - Date.parse(f.done_at) >= FEEDBACK_KEEP_MS))
-    if (db.chats.length + db.feedback.length !== before) save(db)
+    db.makeups = db.makeups.filter((m) => !(m.done && m.done_at && now - Date.parse(m.done_at) >= MAKEUP_KEEP_MS))
+    if (db.chats.length + db.feedback.length + db.makeups.length !== before) save(db)
   }
 }
 

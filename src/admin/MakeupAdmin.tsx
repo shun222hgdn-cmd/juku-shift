@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, type Makeup, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { GradeSelect, SubjectSelect } from '../components/grade'
-import { PERIODS, formatMD, todayJST } from '../lib/dates'
+import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 
 /** 運営：振替リスト。いつ・だれ先生の授業・何の科目が振替になったかを生徒ごとに。振替をしたら「済」 */
@@ -110,7 +110,7 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
                       {x.grade != null && <small>{gradeLabel(x.grade)}</small>}
                     </span>
                     <span className={`mk-subj${x.subject ? '' : ' none'}`}>{x.subject || '科目なし'}</span>
-                    {x.done && x.done_at && <span className="mk-at">{formatMD(x.done_at.slice(0, 10))} 済</span>}
+                    {x.done && x.done_at && <span className="mk-at">{formatMD(x.done_at.slice(0, 10))} 済・{formatMD(addDays(x.done_at.slice(0, 10), 7))}に消えます</span>}
                     <span className="grow" />
                     <button
                       type="button"
@@ -149,7 +149,9 @@ function MakeupForm({
 }) {
   const [date, setDate] = useState(todayJST())
   const [period, setPeriod] = useState(6)
-  const [teacher, setTeacher] = useState('')
+  const [tid, setTid] = useState('')
+  const [teacherFree, setTeacherFree] = useState('')
+  const teacher = tid === '__free' ? teacherFree.trim() : (teachers.find((t) => t.id === tid)?.name ?? '')
   const [sid, setSid] = useState('')
   const [guest, setGuest] = useState('')
   const [guestGrade, setGuestGrade] = useState(7)
@@ -165,8 +167,8 @@ function MakeupForm({
       className="mk-form"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!date || !name) return
-        onAdd({ slot_date: date, period, teacher_name: teacher.trim(), student_id: st?.id ?? null, student_name: name, grade, subject: subject.trim() })
+        if (!date || !name || !teacher) return
+        onAdd({ slot_date: date, period, teacher_name: teacher, student_id: st?.id ?? null, student_name: name, grade, subject: subject.trim() })
       }}
     >
       <label className="field">
@@ -185,12 +187,15 @@ function MakeupForm({
       </label>
       <label className="field">
         先生
-        <input type="text" list="mk-teachers" value={teacher} maxLength={40} onChange={(e) => setTeacher(e.target.value)} placeholder="先生の名前" />
-        <datalist id="mk-teachers">
+        <select value={tid} onChange={(e) => setTid(e.target.value)}>
+          <option value="">選ぶ</option>
           {teachers.filter((t) => t.active).map((t) => (
-            <option key={t.id} value={t.name} />
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
           ))}
-        </datalist>
+          <option value="__free">手入力…</option>
+        </select>
       </label>
       <label className="field">
         生徒
@@ -210,6 +215,11 @@ function MakeupForm({
           <option value="__free">手入力…</option>
         </select>
       </label>
+      {tid === '__free' && (
+        <div className="row">
+          <input type="text" className="grow" value={teacherFree} maxLength={40} onChange={(e) => setTeacherFree(e.target.value)} placeholder="先生の名前" autoFocus />
+        </div>
+      )}
       {typing && (
         <div className="row">
           <input type="text" className="grow" value={guest} maxLength={40} onChange={(e) => setGuest(e.target.value)} placeholder="生徒の名前" autoFocus />
@@ -224,7 +234,7 @@ function MakeupForm({
         <button type="button" className="btn" onClick={onCancel} disabled={busy}>
           やめる
         </button>
-        <button className="btn primary" disabled={busy || !name || !date}>
+        <button className="btn primary" disabled={busy || !name || !date || !teacher}>
           {busy ? '追加中…' : '振替に入れる'}
         </button>
       </div>
