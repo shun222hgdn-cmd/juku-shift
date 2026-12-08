@@ -11,7 +11,7 @@ import { teacherName } from '../lib/teacherName'
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
 
-export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, onWeek, onAbsenceSeen }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings; onWeek: (ws: ISODate) => void; onAbsenceSeen: () => void }) {
+export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, onWeek, onAbsenceSeen, onMakeup }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings; onWeek: (ws: ISODate) => void; onAbsenceSeen: () => void; onMakeup?: () => void }) {
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<OpenSlot | null>(null)
@@ -217,6 +217,7 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
           start={slot.start}
           recruiting={recruitingOf(slot.date, slot.period)}
           focus={slot.focus}
+          onMakeup={onMakeup}
           onClose={() => setSlot(null)}
           onSaved={() => {
             setSlot(null)

@@ -2,7 +2,7 @@
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
 import type { SkillLevel } from '../lib/skills'
 import { SKILL_KEYS } from '../lib/skills'
-import type { AdminLineStatus, Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
+import type { AdminLineStatus, Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, Makeup, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
@@ -17,7 +17,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v16'
+const KEY = 'juku-shift-demo-v17'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -68,6 +68,7 @@ interface DB {
   passwords: Record<string, string>
   skills?: Record<string, { skills: Record<string, SkillLevel>; updated_at: string }>
   sessions: Record<string, string>
+  makeups: Makeup[]
 }
 
 const MONTH_MS = 31 * 86400000
@@ -132,6 +133,13 @@ function seed(): DB {
     lessonFixed: [],
     lessonApplied: [],
     absences: [],
+    // 振替の例（講師が来られなかった授業）
+    makeups: [
+      { id: 'm1', slot_date: addDays(today, -6), period: 6, teacher_name: '伊藤 大輝', student_id: 's3', student_name: '上田', grade: 7, subject: '数', done: false, done_at: null, created_at: new Date().toISOString() },
+      { id: 'm2', slot_date: addDays(today, -6), period: 6, teacher_name: '伊藤 大輝', student_id: 's7', student_name: '北村', grade: 9, subject: '英', done: false, done_at: null, created_at: new Date().toISOString() },
+      { id: 'm3', slot_date: addDays(today, -3), period: 7, teacher_name: '渡辺 彩', student_id: 's10', student_name: '斎藤', grade: 10, subject: '物', done: false, done_at: null, created_at: new Date().toISOString() },
+      { id: 'm4', slot_date: addDays(today, -12), period: 5, teacher_name: '中村 葵', student_id: 's1', student_name: '青木', grade: 5, subject: '算', done: true, done_at: new Date().toISOString(), created_at: new Date().toISOString() },
+    ],
     passwords: {},
     sessions: {},
   }
@@ -456,6 +464,7 @@ function load(): DB {
       db.lessonFixed ??= []
       db.lessonApplied ??= []
       db.absences ??= []
+      db.makeups ??= []
       return db
     } catch {
       /* 壊れていたら作り直す */
@@ -733,6 +742,27 @@ export function createDemoApi(): Api {
     async deleteFeedback(id) {
       requireRole('admin')
       db.feedback = db.feedback.filter((f) => f.id !== id)
+      await commit()
+    },
+
+    async listMakeups() {
+      requireRole('admin')
+      return [...db.makeups].sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
+    },
+    async addMakeups(items) {
+      requireRole('admin')
+      const now = new Date().toISOString()
+      for (const m of items) db.makeups.push({ ...m, id: uid(), done: false, done_at: null, created_at: now })
+      await commit()
+    },
+    async setMakeupDone(id, done) {
+      requireRole('admin')
+      db.makeups = db.makeups.map((m) => (m.id === id ? { ...m, done, done_at: done ? new Date().toISOString() : null } : m))
+      await commit()
+    },
+    async deleteMakeup(id) {
+      requireRole('admin')
+      db.makeups = db.makeups.filter((m) => m.id !== id)
       await commit()
     },
 

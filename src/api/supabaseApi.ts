@@ -233,6 +233,32 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async listMakeups() {
+      const { data, error } = await sb
+        .from('makeups')
+        .select('id, slot_date, period, teacher_name, student_id, student_name, grade, subject, done, done_at, created_at')
+        .order('slot_date')
+        .order('period')
+      fail(error)
+      return data ?? []
+    },
+
+    async addMakeups(items) {
+      if (items.length === 0) return
+      const { error } = await sb.from('makeups').insert(items)
+      fail(error)
+    },
+
+    async setMakeupDone(id, done) {
+      const { error } = await sb.from('makeups').update({ done, done_at: done ? new Date().toISOString() : null }).eq('id', id)
+      fail(error)
+    },
+
+    async deleteMakeup(id) {
+      const { error } = await sb.from('makeups').delete().eq('id', id)
+      fail(error)
+    },
+
     // ---- 講師のパスワード ----
     async teacherHasPassword(teacherId) {
       const { data, error } = await sb.rpc('teacher_has_password', { p_teacher: teacherId })

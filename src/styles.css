@@ -494,7 +494,7 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 /* ---------- コマ編集：授業 ---------- */
 .lessons { display: grid; gap: 10px; }
 .lesson { border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: var(--r); padding: 10px; display: grid; gap: 8px; background: var(--paper); }
-.lesson-top { display: flex; align-items: center; gap: 6px; }
+.lesson-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .lesson-top select { width: auto; padding: 6px 8px; font-size: .92rem; }
 .lesson-top .sel-teacher { font-weight: 700; min-width: 9.5em; }
 .lesson-top select.tbd { color: var(--muted); font-weight: 400; }
@@ -1015,3 +1015,31 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .line-sample { margin-top: 12px; font-size: .84rem; }
 .line-sample summary { cursor: pointer; color: var(--ink-2); }
 .line-sample pre { margin: 8px 0 0; padding: 10px 12px; background: var(--shade); border-radius: 8px; white-space: pre-wrap; font: inherit; font-size: .84rem; line-height: 1.6; }
+
+/* ---------- 振替 ---------- */
+.mk .sec-head { align-items: center; }
+.mk .sec-head .grow { flex: 1; }
+.mk-pills { margin: 14px 0 4px; }
+.mk-empty { padding: 18px 0 6px; }
+.mk-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.mk-group { border-bottom: 1px solid var(--rule); padding: 12px 0 10px; }
+.mk-when { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.mk-when b { font-size: 1.02rem; }
+.mk-when span { font-size: .88rem; color: var(--ink-2); }
+.mk-when .mk-teacher { font-weight: 700; color: var(--ink); }
+.mk-row { display: flex; align-items: center; gap: 10px; padding: 5px 0 5px 4px; }
+.mk-check { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 2px solid var(--rule); background: #fff; cursor: pointer; font-size: .74rem; font-weight: 700; color: #fff; padding: 0; }
+.mk-check:hover { border-color: var(--ink); }
+.mk-check.on { background: var(--ink); border-color: var(--ink); }
+.mk-name { font-weight: 700; min-width: 7em; }
+.mk-name small { margin-left: 6px; font-weight: 400; font-size: .78rem; color: var(--muted); }
+.mk-subj { font-size: .82rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--shade); }
+.mk-subj.none { font-weight: 400; color: var(--muted); }
+.mk-at { font-size: .78rem; color: var(--muted); }
+.mk-row .grow { flex: 1; }
+.mk-row.is-done .mk-name, .mk-row.is-done .mk-subj { opacity: .55; }
+.mk-del { font-size: .78rem; color: var(--muted); }
+.mk-del:hover { color: var(--red); }
+.mk-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; padding: 14px 0 6px; border-bottom: 1px solid var(--rule); align-items: end; }
+.mk-form > .row, .mk-form-foot { grid-column: 1 / -1; }
+.mk-form-foot { justify-content: flex-end; gap: 8px; }

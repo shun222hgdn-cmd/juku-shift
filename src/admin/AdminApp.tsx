@@ -13,8 +13,9 @@ import { SettingsAdmin } from './SettingsAdmin'
 import { RecruitAdmin } from './RecruitAdmin'
 import { SkillsAdmin } from './SkillsAdmin'
 import { AttendanceAdmin } from './AttendanceAdmin'
+import { MakeupAdmin } from './MakeupAdmin'
 
-type Tab = 'board' | 'recruit' | 'status' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'recruit' | 'makeup' | 'status' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -43,6 +44,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     api.listAbsences().then((bs) => setAbsWaiting(bs.filter((b) => !b.seen).length)).catch(() => {})
   }
   usePolling(refreshAbs, 20000, [])
+  // 振替：まだ済んでいない生徒の数
+  const [makeupLeft, setMakeupLeft] = useState(0)
+  const refreshMakeup = () => {
+    api.listMakeups().then((ms) => setMakeupLeft(ms.filter((m) => !m.done).length)).catch(() => {})
+  }
+  usePolling(refreshMakeup, 60000, [])
   // 採用済みの「いつもの授業」を先の週まで入れておく（毎日の自動処理の取りこぼし対策）
   useEffect(() => {
     api.applyTeacherFixed().catch(() => {})
@@ -66,6 +73,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
     { id: 'board', label: 'シフト作成', count: absWaiting },
     { id: 'recruit', label: '急募', count: recruitWaiting },
+    { id: 'makeup', label: '振替', count: makeupLeft },
     { id: 'status', label: '提出状況' },
     { id: 'chat', label: 'チャット', count: chatUnread },
     { id: 'feedback', label: '意見箱', count: unread },
@@ -116,8 +124,9 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           )}
         </nav>
         <main>
-          {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} onWeek={setWeek} onAbsenceSeen={refreshAbs} />}
+          {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} onWeek={setWeek} onAbsenceSeen={refreshAbs} onMakeup={refreshMakeup} />}
           {tab === 'recruit' && <RecruitAdmin teachers={teachers} onChanged={refreshRecruit} />}
+          {tab === 'makeup' && <MakeupAdmin teachers={teachers} students={students} onChanged={refreshMakeup} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}

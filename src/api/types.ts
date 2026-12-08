@@ -196,6 +196,22 @@ export interface LineStatus {
   code: string | null
 }
 
+/** 振替になった生徒。いつ・だれ先生の授業・何の科目か */
+export interface Makeup {
+  id: string
+  slot_date: ISODate
+  period: number
+  teacher_name: string
+  student_id: string | null
+  student_name: string
+  grade: number | null
+  subject: string
+  done: boolean
+  done_at: string | null
+  created_at: string
+}
+export type NewMakeup = Pick<Makeup, 'slot_date' | 'period' | 'teacher_name' | 'student_id' | 'student_name' | 'grade' | 'subject'>
+
 /** 運営：当日の急募をLINEで受け取る人 */
 export interface AdminLineStatus {
   links: { id: string; name: string; linked_at: string }[]
@@ -253,6 +269,12 @@ export interface Api {
   sendFeedback(category: FeedbackCategory, body: string): Promise<void>
   updateFeedback(id: string, patch: Partial<Pick<Feedback, 'status' | 'reply' | 'is_public'>>): Promise<void>
   deleteFeedback(id: string): Promise<void>
+
+  /** 振替リスト（運営のみ） */
+  listMakeups(): Promise<Makeup[]>
+  addMakeups(items: NewMakeup[]): Promise<void>
+  setMakeupDone(id: string, done: boolean): Promise<void>
+  deleteMakeup(id: string): Promise<void>
 
   // ---- 講師のパスワード（ID なし。名前を選んでパスワードだけ） ----
   teacherHasPassword(teacherId: string): Promise<boolean>

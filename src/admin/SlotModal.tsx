@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type Assignment, type Guest, type Student, type Teacher } from '../api'
+import { api, type Assignment, type Guest, type NewMakeup, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useDialog, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
 import { DAY_LABELS, dayOfWeek, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
@@ -46,8 +46,10 @@ export function SlotModal(props: {
   focus?: { seat?: number; teacher_id?: string }
   onClose: () => void
   onSaved: () => void
+  /** 振替リストに入れたとき */
+  onMakeup?: () => void
 }) {
-  const { date, period, teachers, students, stats, available, assignments, start, focus, recruiting = [], onClose, onSaved } = props
+  const { onMakeup, date, period, teachers, students, stats, available, assignments, start, focus, recruiting = [], onClose, onSaved } = props
   const toast = useToast()
   const dialog = useDialog()
   const today = todayJST()
@@ -179,6 +181,35 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
     }
   }
 
+  /** この授業の生徒を振替リストに入れる（同じ日・時限・生徒がすでにあれば入れない） */
+  async function toMakeup(l: Lesson) {
+    const teacher = l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '') : l.teacher_name.trim()
+    const items: NewMakeup[] = [
+      ...l.student_ids
+        .map((sid) => studentById.get(sid))
+        .filter((s): s is Student => !!s)
+        .map((s) => ({ slot_date: date, period, teacher_name: teacher, student_id: s.id, student_name: s.name, grade: s.grade, subject: (l.subjects[s.id] ?? '').trim() })),
+      ...l.guests
+        .filter((g) => g.name.trim())
+        .map((g) => ({ slot_date: date, period, teacher_name: teacher, student_id: null, student_name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })),
+    ]
+    if (items.length === 0) return
+    const who = items.map((m) => `${m.student_name}（${[m.grade ? gradeLabel(m.grade) : '', m.subject].filter(Boolean).join('・') || '科目なし'}）`).join('\n')
+    if (!(await dialog.confirm(`${formatMD(date)} ${period}限・${teacher ? `${teacher} 先生` : '講師未定'}の授業\n\n${who}\n\nを振替リストに入れます。`, { ok: '振替に入れる' }))) return
+    setBusy(true)
+    try {
+      const have = await api.listMakeups()
+      const fresh = items.filter((m) => !have.some((h) => h.slot_date === m.slot_date && h.period === m.period && h.student_name === m.student_name && (h.student_id ?? null) === m.student_id))
+      await api.addMakeups(fresh)
+      onMakeup?.()
+      toast(fresh.length ? `振替リストに${fresh.length}人入れました` : 'すでに振替リストに入っています')
+    } catch (e) {
+      toast(errorMessage(e), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const takenFor = (key: string) => {
     const m = new Map<string, string>()
     for (const l of lessons) if (l.key !== key) for (const sid of l.student_ids) m.set(sid, label(l))
@@ -221,6 +252,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             onRemove={() => remove(l.key)}
             busy={busy}
             onFix={() => (l.fixed_id ? unfix(l) : fix(l))}
+            onMakeup={l.student_ids.length > 0 || l.guests.some((g) => g.name.trim()) ? () => toMakeup(l) : undefined}
             recruitOpen={l.student_ids.length > 0 && recruiting.some((ids) => ids.some((id) => l.student_ids.includes(id)))}
             canRecruit={l.student_ids.length > 0 && assignments.some((a) => l.student_ids.every((id) => (a.student_ids ?? []).includes(id)))}
             onRecruit={async (note) => {
@@ -277,8 +309,9 @@ function LessonRow(props: {
   onRecruit: (note: string) => Promise<void>
   busy: boolean
   onFix: () => void
+  onMakeup?: () => void
 }) {
-  const { busy, onFix, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
+  const { busy, onFix, onMakeup, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
   const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
@@ -368,6 +401,11 @@ function LessonRow(props: {
           canRecruit && recruiting === null && (
             <button type="button" className="btn small" onClick={() => setRecruiting('')}>代理を募集</button>
           )
+        )}
+        {onMakeup && (
+          <button type="button" className="btn small" disabled={busy} onClick={onMakeup} title="この授業の生徒を振替リストに入れる">
+            振替へ
+          </button>
         )}
         <button type="button" className="del" onClick={onRemove}>
           <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
