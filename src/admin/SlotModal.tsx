@@ -385,47 +385,35 @@ function LessonRow(props: {
   return (
     <div ref={ref} className={`lesson${target ? ' target' : ''}`}>
       <div className="lesson-top">
-        {typing ? (
-          <span className="t-free-wrap">
-            <input
-              type="text"
-              className="t-free"
-              value={l.teacher_name}
-              maxLength={20}
-              placeholder="講師名"
-              autoFocus={!l.teacher_name}
-              onChange={(e) => onChange({ teacher_name: e.target.value })}
-              aria-label="講師名"
-            />
-            <button
-              type="button"
-              className="subj-back"
-              onClick={() => {
-                setTyping(false)
-                onChange({ teacher_name: '' })
-              }}
-              aria-label="候補から選ぶ"
-              title="候補から選ぶ"
-            >
-              ▾
-            </button>
-          </span>
-        ) : (
-          <select
-            value={l.teacher_id ?? ''}
-            onChange={(e) => {
-              if (e.target.value === '__free') {
-                setTyping(true)
-                onChange({ teacher_id: null, teacher_name: '' })
-              } else onChange({ teacher_id: e.target.value || null, teacher_name: '' })
-            }}
-            className={`sel-teacher${l.teacher_id ? '' : ' tbd'}`}
-            aria-label="講師"
-          >
-            <option value="">講師未定</option>
-            {primary.map(option)}
-            <option value="__free">手入力…</option>
-          </select>
+        <select
+          value={typing ? '__free' : (l.teacher_id ?? '')}
+          onChange={(e) => {
+            if (e.target.value === '__free') {
+              setTyping(true)
+              onChange({ teacher_id: null })
+            } else {
+              setTyping(false)
+              onChange({ teacher_id: e.target.value || null, teacher_name: '' })
+            }
+          }}
+          className={`sel-teacher${l.teacher_id || typing ? '' : ' tbd'}`}
+          aria-label="講師"
+        >
+          <option value="">講師未定</option>
+          {primary.map(option)}
+          <option value="__free">手入力…</option>
+        </select>
+        {typing && (
+          <input
+            type="text"
+            className="t-free"
+            value={l.teacher_name}
+            maxLength={20}
+            placeholder="講師名"
+            autoFocus={!l.teacher_name}
+            onChange={(e) => onChange({ teacher_name: e.target.value })}
+            aria-label="講師名"
+          />
         )}
         <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`sel-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
           <option value="">席 —</option>

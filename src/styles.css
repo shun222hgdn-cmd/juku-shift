@@ -1111,3 +1111,13 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .late-warn li.add { color: #1e7848; }
 .late-warn li.rm { color: #b8301f; }
 .late-warn .late-q { font-weight: 800; }
+
+/* 授業の行：講師・手入力・席・生徒ボタンの高さをそろえる */
+.lesson-top { gap: 6px 8px; }
+.lesson-top select, .lesson-top .t-free { height: 36px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .92rem; background-color: #fff; }
+.lesson-top .t-free { width: 9em; }
+.lesson-top .btn.small, .lesson-top .del { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; }
+.stu-list { gap: 6px; }
+.stu, .stu-add { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; line-height: 1; }
+.stu-add { padding: 0 12px; }
+.lesson-top input.t-free { width: 9em; flex: none; }
