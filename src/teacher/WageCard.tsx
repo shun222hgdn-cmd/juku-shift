@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { local } from '../lib/storage'
+import { useToast } from '../components/ui'
 import { fmtMin } from './TeacherAttendance'
 
 /** 講師の給与設定。この端末にだけ保存し、サーバー（運営）には送らない */
@@ -29,12 +30,21 @@ const num = (v: string) => {
 
 /** 勤怠：コマ給・事務の時給を入れると、この月の給与の目安を出す（計算は端末の中だけ） */
 export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: number; jimu: number }) {
+  const toast = useToast()
+  // 保存した設定。変えるまでこのまま使う
   const [w, setW] = useState<Wage>(() => loadWage(teacherId))
-  const [open, setOpen] = useState(() => loadWage(teacherId).koma === null && loadWage(teacherId).jimu === null)
-  const set = (p: Partial<Wage>) => {
-    const next = { ...w, ...p }
-    setW(next)
-    local.setItem(keyOf(teacherId), JSON.stringify(next))
+  // 変更中の入力（null＝変更していない）
+  const [draft, setDraft] = useState<Wage | null>(() => {
+    const saved = loadWage(teacherId)
+    return saved.koma === null && saved.jimu === null ? saved : null
+  })
+
+  function save() {
+    if (!draft) return
+    local.setItem(keyOf(teacherId), JSON.stringify(draft))
+    setW(draft)
+    setDraft(null)
+    toast('給料の設定を保存しました')
   }
 
   const lessonPay = w.koma ? koma * w.koma : 0
@@ -43,12 +53,12 @@ export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: n
 
   return (
     <section className="wage">
-      <button type="button" className="wage-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <div className="wage-head">
         <span className="wage-title">
           給与の目安<small>自分だけに表示</small>
         </span>
-        <span className="wage-sum">{any ? <b>{yen(lessonPay + jimuPay)}</b> : <em>給料を入れる</em>}</span>
-      </button>
+        <span className="wage-sum">{any ? <b>{yen(lessonPay + jimuPay)}</b> : <em>未設定</em>}</span>
+      </div>
       {any && (
         <dl className="wage-break">
           {!!w.koma && (
@@ -69,24 +79,35 @@ export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: n
           )}
         </dl>
       )}
-      {open && (
+      {draft ? (
         <div className="wage-form">
           <label>
             授業のコマ給
             <span className="wage-in">
-              <input type="text" inputMode="numeric" value={w.koma ?? ''} placeholder="未設定" onChange={(e) => set({ koma: num(e.target.value) })} />円
+              <input type="text" inputMode="numeric" value={draft.koma ?? ''} placeholder="未設定" onChange={(e) => setDraft({ ...draft, koma: num(e.target.value) })} />円
             </span>
           </label>
           <label>
             事務の時給
             <span className="wage-in">
-              <input type="text" inputMode="numeric" value={w.jimu ?? ''} placeholder="未設定" onChange={(e) => set({ jimu: num(e.target.value) })} />円
+              <input type="text" inputMode="numeric" value={draft.jimu ?? ''} placeholder="未設定" onChange={(e) => setDraft({ ...draft, jimu: num(e.target.value) })} />円
             </span>
           </label>
-          <button type="button" className="btn small" onClick={() => setOpen(false)}>
-            閉じる
-          </button>
+          <div className="wage-actions">
+            {any && (
+              <button type="button" className="btn small" onClick={() => setDraft(null)}>
+                やめる
+              </button>
+            )}
+            <button type="button" className="btn small primary" disabled={draft.koma === w.koma && draft.jimu === w.jimu} onClick={save}>
+              保存
+            </button>
+          </div>
         </div>
+      ) : (
+        <button type="button" className="link wage-edit" onClick={() => setDraft(w)}>
+          コマ給・時給を変える
+        </button>
       )}
     </section>
   )
