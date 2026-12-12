@@ -2,17 +2,15 @@ import { useState } from 'react'
 import { local } from '../lib/storage'
 import { fmtMin } from './TeacherAttendance'
 
-/** 講師の時給。この端末にだけ保存し、サーバー（運営）には送らない */
+/** 講師の給与設定。この端末にだけ保存し、サーバー（運営）には送らない */
 interface Wage {
-  /** 授業の時給（円） */
-  lesson: number | null
-  /** 1コマの長さ（分） */
-  komaMin: number
+  /** 授業の1コマの給料（円） */
+  koma: number | null
   /** 事務の時給（円） */
   jimu: number | null
 }
-const DEFAULT: Wage = { lesson: null, komaMin: 85, jimu: null }
-const keyOf = (teacherId: string) => `juku-shift-wage:${teacherId}`
+const DEFAULT: Wage = { koma: null, jimu: null }
+const keyOf = (teacherId: string) => `juku-shift-pay:${teacherId}`
 
 function loadWage(teacherId: string): Wage {
   try {
@@ -29,19 +27,19 @@ const num = (v: string) => {
   return v.trim() === '' || !Number.isFinite(n) ? null : n
 }
 
-/** 勤怠：時給を入れると、この月の給与の目安を出す（計算は端末の中だけ） */
+/** 勤怠：コマ給・事務の時給を入れると、この月の給与の目安を出す（計算は端末の中だけ） */
 export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: number; jimu: number }) {
   const [w, setW] = useState<Wage>(() => loadWage(teacherId))
-  const [open, setOpen] = useState(() => loadWage(teacherId).lesson === null && loadWage(teacherId).jimu === null)
+  const [open, setOpen] = useState(() => loadWage(teacherId).koma === null && loadWage(teacherId).jimu === null)
   const set = (p: Partial<Wage>) => {
     const next = { ...w, ...p }
     setW(next)
     local.setItem(keyOf(teacherId), JSON.stringify(next))
   }
 
-  const lessonPay = w.lesson ? (koma * w.komaMin * w.lesson) / 60 : 0
+  const lessonPay = w.koma ? koma * w.koma : 0
   const jimuPay = w.jimu ? (jimu * w.jimu) / 60 : 0
-  const any = !!w.lesson || !!w.jimu
+  const any = !!w.koma || !!w.jimu
 
   return (
     <section className="wage">
@@ -49,15 +47,15 @@ export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: n
         <span className="wage-title">
           給与の目安<small>自分だけに表示</small>
         </span>
-        <span className="wage-sum">{any ? <b>{yen(lessonPay + jimuPay)}</b> : <em>時給を入れる</em>}</span>
+        <span className="wage-sum">{any ? <b>{yen(lessonPay + jimuPay)}</b> : <em>給料を入れる</em>}</span>
       </button>
       {any && (
         <dl className="wage-break">
-          {!!w.lesson && (
+          {!!w.koma && (
             <div>
               <dt>授業</dt>
               <dd>
-                {koma}コマ × {w.komaMin}分 × {yen(w.lesson)}/時 = <b>{yen(lessonPay)}</b>
+                {koma}コマ × {yen(w.koma)} = <b>{yen(lessonPay)}</b>
               </dd>
             </div>
           )}
@@ -74,15 +72,9 @@ export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: n
       {open && (
         <div className="wage-form">
           <label>
-            授業の時給
+            授業のコマ給
             <span className="wage-in">
-              <input type="text" inputMode="numeric" value={w.lesson ?? ''} placeholder="未設定" onChange={(e) => set({ lesson: num(e.target.value) })} />円
-            </span>
-          </label>
-          <label>
-            1コマの長さ
-            <span className="wage-in">
-              <input type="text" inputMode="numeric" value={w.komaMin} onChange={(e) => set({ komaMin: num(e.target.value) ?? 0 })} />分
+              <input type="text" inputMode="numeric" value={w.koma ?? ''} placeholder="未設定" onChange={(e) => set({ koma: num(e.target.value) })} />円
             </span>
           </label>
           <label>
