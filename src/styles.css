@@ -1101,3 +1101,13 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .cell-btn .fx { font-size: .84rem; }
 .avail-legend i.lg { width: 36px; height: 24px; }
 @media (max-width: 420px) { .cell-btn .fx { font-size: .66rem; } }
+
+/* 直前の講師変更の確認 */
+.late-warn { white-space: normal; display: grid; gap: 10px; }
+.late-warn .late-head { margin: -2px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(217, 58, 43, .1); border: 1.5px solid rgba(217, 58, 43, .55); color: #b8301f; font-weight: 800; font-size: 1.05rem; }
+.late-warn p { margin: 0; }
+.late-warn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.late-warn li { font-weight: 700; padding: 6px 10px; border-radius: 6px; background: var(--shade); }
+.late-warn li.add { color: #1e7848; }
+.late-warn li.rm { color: #b8301f; }
+.late-warn .late-q { font-weight: 800; }

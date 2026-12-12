@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Guest, type NewMakeup, type Student, type Teacher } from '../api'
 import { Modal, errorMessage, useDialog, useToast } from '../components/ui'
 import { isNeglected, rankCandidates, type TeacherStat } from '../lib/fairness'
-import { DAY_LABELS, dayOfWeek, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
+import { DAY_LABELS, dayOfWeek, diffDays, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 import { SubjectSelect } from '../components/grade'
 import { StudentPicker } from './StudentPicker'
 
+/** この日数以内の授業で講師を変えるときは、直前の変更として確認する */
+const SHORT_NOTICE_DAYS = 5
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
 const GRADES = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -131,10 +133,53 @@ export function SlotModal(props: {
         }))
   }
 
+  /** 講師の顔ぶれの変化（追加・外す）。生徒や席だけの変更は含めない */
+  function teacherChanges(items: ReturnType<typeof buildItems>) {
+    const nameOf = (id: string | null, typed?: string) => (id ? (byId.get(id)?.name ?? '講師') : (typed ?? '').trim())
+    const before = assignments.map((a) => nameOf(a.teacher_id, a.teacher_name)).filter(Boolean)
+    const after = items.map((i) => nameOf(i.teacher_id, i.teacher_name)).filter(Boolean)
+    const minus = (xs: string[], ys: string[]) => {
+      const rest = [...ys]
+      return xs.filter((x) => {
+        const i = rest.indexOf(x)
+        if (i < 0) return true
+        rest.splice(i, 1)
+        return false
+      })
+    }
+    return { added: minus(after, before), removed: minus(before, after) }
+  }
+
   async function save() {
+    const items = buildItems(lessons)
+    const daysLeft = diffDays(date, today)
+    if (daysLeft >= 0 && daysLeft <= SHORT_NOTICE_DAYS) {
+      const { added, removed } = teacherChanges(items)
+      if (added.length || removed.length) {
+        const ok = await dialog.confirm(
+          <div className="late-warn">
+            <p className="late-head">⚠ 直前の変更です</p>
+            <p>
+              {formatMD(date)} {period}限は{daysLeft === 0 ? '今日' : daysLeft === 1 ? '明日' : `${daysLeft}日後`}の授業です。
+            </p>
+            <ul>
+              {added.map((n, i) => (
+                <li key={`a${i}`} className="add">＋ {n} 先生を入れる</li>
+              ))}
+              {removed.map((n, i) => (
+                <li key={`r${i}`} className="rm">− {n} 先生を外す</li>
+              ))}
+            </ul>
+            <p className="late-q">直前の変更ですが、先生側には許可をとりましたか？</p>
+          </div>,
+          { ok: '許可をとった・保存する', danger: true },
+        )
+        if (!ok) return
+      }
+    }
     setBusy(true)
     try {
-      await api.saveSlot(date, period, buildItems(lessons))
+      await api.saveSlot(date, period, items)
       toast('保存しました')
       onSaved()
     } catch (e) {
