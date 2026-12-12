@@ -263,23 +263,23 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           </tbody>
         </table>
         {open && <p className="hint">曜日や時限の見出しを押すと、その列・行をまとめて〇にできます。</p>}
+        {open && (
+          <div className="actionbar in-card">
+            <div className="state">
+              〇 <b>{draft.size}</b> コマ
+              {(() => {
+                const offs = days.flatMap((d) => PERIODS.filter((p) => isFixed(d, p.no) && !draft.has(slotKey(d, p.no)))).length
+                return offs > 0 ? <span className="off-n">　休み {offs}</span> : null
+              })()}
+              {dirty ? <span className="dirty">　未提出の変更あり</span> : submittedAt && <span>　{submittedAt} に提出済み</span>}
+            </div>
+            <button className="btn primary" onClick={submit} disabled={busy || (!dirty && !!submission)}>
+              {busy ? '送信中…' : draft.size === 0 ? 'この週は入れない' : submission ? 'この内容で更新' : 'この内容で提出'}
+            </button>
+          </div>
+        )}
       </section>
 
-      {open && (
-        <div className="actionbar">
-          <div className="state">
-            〇 <b>{draft.size}</b> コマ
-            {(() => {
-              const offs = days.flatMap((d) => PERIODS.filter((p) => isFixed(d, p.no) && !draft.has(slotKey(d, p.no)))).length
-              return offs > 0 ? <span className="off-n">　休み {offs}</span> : null
-            })()}
-            {dirty ? <span className="dirty">　未提出の変更あり</span> : submittedAt && <span>　{submittedAt} に提出済み</span>}
-          </div>
-          <button className="btn primary" onClick={submit} disabled={busy || (!dirty && !!submission)}>
-            {busy ? '送信中…' : draft.size === 0 ? 'この週は入れない' : submission ? 'この内容で更新' : 'この内容で提出'}
-          </button>
-        </div>
-      )}
 
       <FixedCard auth={auth} fixed={data?.fixed ?? []} onSaved={() => {
           if (dirty) keepDraft.current = sel

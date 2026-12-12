@@ -1074,3 +1074,8 @@ thead .sk-who, thead .sk-at { z-index: 3; }
   .cell-btn { border-radius: 6px; }
   .cell-btn .fx { font-size: .64rem; letter-spacing: 0; }
 }
+.actionbar.in-card { margin: 12px 0 0; border-radius: 0; border: 0; border-top: 2px solid var(--ink); padding: 10px 2px; }
+.avail-grid + .hint { margin-top: 6px; }
+@media (max-width: 520px) {
+  .has-tnav .actionbar.in-card { margin: 12px -14px -14px; padding-inline: 14px; }
+}
