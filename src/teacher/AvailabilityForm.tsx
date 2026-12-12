@@ -209,13 +209,15 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           )}
         </div>
 
-        {adopted.size > 0 && (
-          <div className="avail-legend">
-            <span><i className="fx" />いつもの授業</span>
-            <span><i className="x">×</i>休み</span>
-            <span><i className="o" />追加で入れる</span>
-          </div>
-        )}
+        <div className="avail-legend">
+          {adopted.size > 0 && (
+            <>
+              <span><i className="lg fix">授業</i>いつもの授業</span>
+              <span><i className="lg off">休</i>休みにする</span>
+            </>
+          )}
+          <span><i className="lg on"><span className="o" /></i>{adopted.size > 0 ? '追加で入れる' : '入れる'}</span>
+        </div>
         <table className="avail-grid">
           <thead>
             <tr>
@@ -251,7 +253,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
                         aria-label={`${formatMD(d)} ${p.no}限 ${fx ? (on ? 'いつもの授業' : '休み') : on ? '入れる' : '入れない'}`}
                         aria-pressed={on}
                       >
-                        {fx ? on ? <span className="fx" /> : <span className="x">×</span> : on && <span className="o" />}
+                        {fx ? on ? <span className="fx">授業</span> : <span className="x">休</span> : on && <span className="o" />}
                       </button>
                     </td>
                   )

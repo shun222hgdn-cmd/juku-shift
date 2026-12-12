@@ -58,7 +58,7 @@ interface DB {
   teacherFixed: TeacherFixedRow[]
   /** 「週#講師#曜日#時限」：自動で入れ終わった枠（運営が消しても入れ直さない） */
   fixedApplied: string[]
-  attendance: { teacher_id: string; date: string; koma: number }[]
+  attendance: { teacher_id: string; date: string; koma: number; jimu?: number }[]
   /** 毎週固定の授業 */
   lessonFixed: LessonFixed[]
   /** 「週#固定id」：入れ終わった週（運営が消しても入れ直さない） */
@@ -262,7 +262,7 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
       k++
       if (t === 't1' && d >= addDays(today, -2)) continue // 佐藤 健は直近が未記録
       if (k % 9 === 0) continue
-      db.attendance.push({ teacher_id: t, date: d, koma: k % 13 === 0 ? c + 1 : c })
+      db.attendance.push({ teacher_id: t, date: d, koma: k % 13 === 0 ? c + 1 : c, jimu: k % 4 === 0 ? 30 : 0 })
     }
   }
 }
@@ -1006,18 +1006,19 @@ export function createDemoApi(): Api {
       const counts = new Map<string, number>()
       for (const a of db.assignments) if (a.teacher_id === me && a.slot_date >= from && a.slot_date <= to && isPublished(a.slot_date)) counts.set(a.slot_date, (counts.get(a.slot_date) ?? 0) + 1)
       return {
-        records: db.attendance.filter((r) => r.teacher_id === me && r.date >= from && r.date <= to).map(({ date, koma }) => ({ date, koma })),
+        records: db.attendance.filter((r) => r.teacher_id === me && r.date >= from && r.date <= to).map(({ date, koma, jimu }) => ({ date, koma, jimu: jimu ?? 0 })),
         shifts: [...counts].map(([date, count]) => ({ date, count })),
       }
     },
-    async setAttendance(auth, date, koma) {
+    async setAttendance(auth, date, koma, jimu = 0) {
       const me = who(auth)
       const today = todayJST()
       if (date > today || date < addDays(today, -62)) throw new Error('この日は記録できません')
       db.attendance = db.attendance.filter((r) => !(r.teacher_id === me && r.date === date))
       if (koma != null) {
         if (!Number.isInteger(koma) || koma < 0 || koma > 12) throw new Error('コマ数は0〜12で入れてください')
-        db.attendance.push({ teacher_id: me, date, koma })
+        if (!Number.isInteger(jimu) || jimu < 0 || jimu > 720) throw new Error('事務作業は0〜720分で入れてください')
+        db.attendance.push({ teacher_id: me, date, koma, jimu })
       }
       await commit()
     },

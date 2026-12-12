@@ -383,8 +383,8 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
       return data as AttendanceData
     },
-    async setAttendance(auth, date, koma) {
-      const { error } = await sb.rpc('attendance_set', { p_token: needToken(auth), p_date: date, p_koma: koma })
+    async setAttendance(auth, date, koma, jimu = 0) {
+      const { error } = await sb.rpc('attendance_set', { p_token: needToken(auth), p_date: date, p_koma: koma, p_jimu: jimu })
       fail(error)
     },
     async mySkills(auth) {

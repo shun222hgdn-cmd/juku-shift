@@ -1043,3 +1043,34 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .mk-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 14px; padding: 14px 0 6px; border-bottom: 1px solid var(--rule); align-items: end; }
 .mk-form > .row, .mk-form-foot { grid-column: 1 / -1; }
 .mk-form-foot { justify-content: flex-end; gap: 8px; }
+
+/* ---------- 希望表：正方形のマス・色と文字で区別 ---------- */
+.avail-grid { max-width: 560px; margin-inline: auto; border-collapse: separate; border-spacing: 4px; }
+.avail-grid td { border: 0; }
+.avail-grid tbody tr:nth-child(5) td, .avail-grid tbody tr:nth-child(5) th { padding-top: 10px; }
+.cell-btn { aspect-ratio: 1; height: auto; border-radius: 8px; border: 1.5px solid var(--rule); background: #fff; }
+.cell-btn:hover:not(:disabled) { background: #f4f4f1; border-color: var(--ink-2); }
+.cell-btn .o { width: 46%; height: 46%; border-width: 3px; }
+.cell-btn.on { background: #e2f3e8; border-color: #2e8b57; }
+.cell-btn.on:hover:not(:disabled) { background: #d4ecdd; border-color: #2e8b57; }
+.cell-btn.fix { background: #2f62c9; border-color: #2f62c9; box-shadow: none; }
+.cell-btn.fix:hover:not(:disabled) { background: #2754ad; border-color: #2754ad; }
+.cell-btn .fx { width: auto; height: auto; background: none; box-shadow: none; border-radius: 0; color: #fff; font-size: .74rem; font-weight: 800; letter-spacing: .04em; }
+.cell-btn.off { background: #fdecea; border-color: #d93a2b; border-style: dashed; box-shadow: none; }
+.cell-btn.off:hover:not(:disabled) { background: #fadcd8; border-color: #d93a2b; }
+.cell-btn .x { color: #d93a2b; font-size: .95rem; font-weight: 800; }
+.cell-btn:disabled { background: var(--shade); border-color: var(--rule); }
+.cell-btn.fix:disabled { background: #8fa8dc; border-color: #8fa8dc; }
+.cell-btn.fix:disabled .fx { opacity: 1; }
+.cell-btn.on:disabled { background: #e2f3e8; }
+.avail-legend { justify-content: center; }
+.avail-legend i.lg { width: 34px; height: 26px; border-radius: 6px; border: 1.5px solid var(--rule); font-style: normal; font-weight: 800; font-size: .66rem; }
+.avail-legend i.lg.fix { background: #2f62c9; border-color: #2f62c9; color: #fff; }
+.avail-legend i.lg.off { background: #fdecea; border-color: #d93a2b; border-style: dashed; color: #d93a2b; font-size: .78rem; }
+.avail-legend i.lg.on { background: #e2f3e8; border-color: #2e8b57; }
+.avail-legend i.lg.on .o { width: 12px; height: 12px; border: 2.5px solid var(--green); border-radius: 50%; }
+@media (max-width: 420px) {
+  .avail-grid { border-spacing: 3px; }
+  .cell-btn { border-radius: 6px; }
+  .cell-btn .fx { font-size: .64rem; letter-spacing: 0; }
+}

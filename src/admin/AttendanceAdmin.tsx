@@ -1,3 +1,4 @@
+import { fmtMin } from '../teacher/TeacherAttendance'
 import { Fragment, useState } from 'react'
 import { api, type Teacher } from '../api'
 import { ErrorBox, Loading, useLoad, useToast } from '../components/ui'
@@ -53,21 +54,21 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
       </section>
     )
 
-  const rec = new Map<string, { d: ISODate; koma: number }[]>()
-  for (const r of data.records) if (r.koma > 0) (rec.get(r.teacher_id!) ?? rec.set(r.teacher_id!, []).get(r.teacher_id!)!).push({ d: r.date, koma: r.koma })
+  const rec = new Map<string, { d: ISODate; koma: number; jimu: number }[]>()
+  for (const r of data.records) if (r.koma > 0 || (r.jimu ?? 0) > 0) (rec.get(r.teacher_id!) ?? rec.set(r.teacher_id!, []).get(r.teacher_id!)!).push({ d: r.date, koma: r.koma, jimu: r.jimu ?? 0 })
 
   const rows = teachers
     .filter((t) => t.active || rec.has(t.id))
     .map((t) => {
       const days = (rec.get(t.id) ?? []).sort((a, b) => a.d.localeCompare(b.d))
-      return { t, days, koma: days.reduce((a, x) => a + x.koma, 0) }
+      return { t, days, koma: days.reduce((a, x) => a + x.koma, 0), jimu: days.reduce((a, x) => a + x.jimu, 0) }
     })
 
   function copy() {
-    const lines = [['講師', '出勤日数', 'コマ合計'].join(',')]
-    for (const x of rows) lines.push([x.t.name, x.days.length, x.koma].join(','))
-    lines.push('', ['講師', '日付', 'コマ'].join(','))
-    for (const x of rows) for (const d of x.days) lines.push([x.t.name, d.d, d.koma].join(','))
+    const lines = [['講師', '出勤日数', 'コマ合計', '事務（分）'].join(',')]
+    for (const x of rows) lines.push([x.t.name, x.days.length, x.koma, x.jimu].join(','))
+    lines.push('', ['講師', '日付', 'コマ', '事務（分）'].join(','))
+    for (const x of rows) for (const d of x.days) lines.push([x.t.name, d.d, d.koma, d.jimu].join(','))
     navigator.clipboard.writeText(lines.join('\n')).then(
       () => toast('CSVをコピーしました'),
       () => toast('コピーできませんでした', true),
@@ -83,12 +84,13 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
             <th>講師</th>
             <th className="num">出勤日</th>
             <th className="num">コマ</th>
+            <th className="num">事務</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((x) => (
             <Fragment key={x.t.id}>
-              <tr className={`att-row${x.koma === 0 ? ' dim' : ''}`} onClick={() => setOpen(open === x.t.id ? null : x.t.id)}>
+              <tr className={`att-row${x.koma === 0 && x.jimu === 0 ? ' dim' : ''}`} onClick={() => setOpen(open === x.t.id ? null : x.t.id)}>
                 <td>
                   <button type="button" className={`att-name${open === x.t.id ? ' on' : ''}`} aria-expanded={open === x.t.id}>
                     {x.t.name}
@@ -98,10 +100,11 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
                 <td className="num">
                   <b>{x.koma}</b>
                 </td>
+                <td className="num">{x.jimu ? fmtMin(x.jimu) : '—'}</td>
               </tr>
               {open === x.t.id && (
                 <tr className="att-detail">
-                  <td colSpan={3}>
+                  <td colSpan={4}>
                     <MonthCalendar month={month} end={end} today={today} koma={new Map(x.days.map((d) => [d.d, d.koma]))} />
                   </td>
                 </tr>
@@ -116,6 +119,7 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
             <td className="num">
               <b>{rows.reduce((a, x) => a + x.koma, 0)}</b>
             </td>
+            <td className="num">{fmtMin(rows.reduce((a, x) => a + x.jimu, 0))}</td>
           </tr>
         </tfoot>
       </table>

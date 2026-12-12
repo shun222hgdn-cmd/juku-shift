@@ -144,7 +144,8 @@ export interface TeacherFixedRow extends TeacherFixed {
 }
 /** 勤怠：その日の担当コマ数（記録）と、シフト上のコマ数 */
 export interface AttendanceData {
-  records: { teacher_id?: string; date: ISODate; koma: number }[]
+  /** jimu：事務作業の分数 */
+  records: { teacher_id?: string; date: ISODate; koma: number; jimu?: number }[]
   shifts: { teacher_id?: string; date: ISODate; count: number }[]
 }
 
@@ -331,7 +332,8 @@ export interface Api {
   // ---- 勤怠 ----
   myAttendance(auth: TeacherAuth, from: ISODate, to: ISODate): Promise<AttendanceData>
   /** koma が null なら記録を消す */
-  setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null): Promise<void>
+  /** koma が null ならその日を未記録に戻す。jimu は事務作業の分数 */
+  setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null, jimu?: number): Promise<void>
   attendanceAdmin(from: ISODate, to: ISODate): Promise<AttendanceData>
 
   // ---- 教えられる科目 ----

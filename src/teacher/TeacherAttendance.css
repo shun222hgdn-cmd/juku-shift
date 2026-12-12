@@ -37,3 +37,23 @@
   .card.tap-att { padding: 16px 12px; }
   .tap-att-picker { padding-inline: 4px; }
 }
+.tap-att-jimu-total { margin-left: 10px; font-weight: 700; white-space: nowrap; }
+.tap-att-sub { margin: 16px 0 8px; font-size: .85rem; color: var(--ink-2); }
+.tap-att-stepper.jimu button { height: 56px; font-size: 1.6rem; }
+.tap-att-stepper.jimu output { font-size: 1.7rem; }
+.wage { margin-top: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.wage-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border: 0; background: none; cursor: pointer; text-align: left; }
+.wage-title { font-weight: 700; font-size: .92rem; }
+.wage-title small { margin-left: 8px; font-weight: 400; font-size: .72rem; color: var(--ink-2); }
+.wage-sum b { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.wage-sum em { font-style: normal; font-size: .85rem; color: var(--ink-2); text-decoration: underline; }
+.wage-break { margin: 0; padding: 0 14px 10px; font-size: .8rem; color: var(--ink-2); }
+.wage-break div { display: flex; gap: 8px; padding: 2px 0; }
+.wage-break dt { font-weight: 700; min-width: 2.5em; }
+.wage-break dd { margin: 0; font-variant-numeric: tabular-nums; }
+.wage-break b { color: var(--ink); }
+.wage-form { display: grid; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid var(--rule); }
+.wage-form label { white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .88rem; }
+.wage-in { display: inline-flex; align-items: center; gap: 6px; }
+.wage-in input { width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.wage-form .btn { justify-self: end; }
