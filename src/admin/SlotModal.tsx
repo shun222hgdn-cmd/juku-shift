@@ -364,6 +364,11 @@ function LessonRow(props: {
     if (target) ref.current?.scrollIntoView({ block: 'center' })
   }, [target])
 
+  // 〇を出していない講師（もともと入っていた講師など）も選べるようにする
+  const others = [...byId.values()]
+    .filter((t) => (t.active || t.id === l.teacher_id) && !primary.includes(t.id))
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((t) => t.id)
   const option = (id: string) => {
     const t = byId.get(id)
     if (!t) return null
@@ -400,7 +405,8 @@ function LessonRow(props: {
           aria-label="講師"
         >
           <option value="">講師未定</option>
-          {primary.map(option)}
+          {primary.length > 0 && <optgroup label="〇の講師・入っている講師">{primary.map(option)}</optgroup>}
+          {others.length > 0 && <optgroup label="ほかの講師">{others.map(option)}</optgroup>}
           <option value="__free">手入力…</option>
         </select>
         {typing && (
