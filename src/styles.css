@@ -1079,3 +1079,25 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 @media (max-width: 520px) {
   .has-tnav .actionbar.in-card { margin: 12px -14px -14px; padding-inline: 14px; }
 }
+
+/* 希望表：透ける色に統一（マスと凡例） */
+.cell-btn, .avail-legend i.lg { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.cell-btn.fix, .avail-legend i.lg.fix { background: rgba(47, 98, 201, .14); border: 1.5px solid rgba(47, 98, 201, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6); color: #2f62c9; }
+.cell-btn.fix:hover:not(:disabled) { background: rgba(47, 98, 201, .22); border-color: rgba(47, 98, 201, .8); }
+.cell-btn .fx { color: #2f62c9; }
+.cell-btn.off, .avail-legend i.lg.off { background: rgba(217, 58, 43, .08); border: 1.5px dashed rgba(217, 58, 43, .6); color: #c8372a; }
+.cell-btn.off:hover:not(:disabled) { background: rgba(217, 58, 43, .14); border-color: rgba(217, 58, 43, .85); }
+.cell-btn .x { color: #c8372a; opacity: .9; }
+.cell-btn.on, .avail-legend i.lg.on { background: rgba(46, 139, 87, .12); border: 1.5px solid rgba(46, 139, 87, .55); }
+.cell-btn.on:hover:not(:disabled) { background: rgba(46, 139, 87, .2); border-color: rgba(46, 139, 87, .8); }
+.cell-btn .o { border-color: rgba(30, 120, 72, .85); }
+.cell-btn.fix:disabled { background: rgba(47, 98, 201, .08); border-color: rgba(47, 98, 201, .3); }
+.cell-btn.fix:disabled .fx { opacity: .6; }
+.cell-btn.on:disabled { background: rgba(46, 139, 87, .07); }
+.avail-legend { gap: 8px 10px; }
+.avail-legend > span { padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(0, 0, 0, .03); border: 1px solid rgba(0, 0, 0, .06); }
+.avail-legend i.lg { width: 30px; height: 24px; border-radius: 999px; }
+.avail-legend i.lg.on .o { border-color: rgba(30, 120, 72, .85); }
+.cell-btn .fx { font-size: .84rem; }
+.avail-legend i.lg { width: 36px; height: 24px; }
+@media (max-width: 420px) { .cell-btn .fx { font-size: .66rem; } }

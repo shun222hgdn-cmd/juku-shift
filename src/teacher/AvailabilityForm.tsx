@@ -213,7 +213,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           {adopted.size > 0 && (
             <>
               <span><i className="lg fix">授業</i>いつもの授業</span>
-              <span><i className="lg off">休</i>休みにする</span>
+              <span><i className="lg off">休</i>いつもの授業を休みにする</span>
             </>
           )}
           <span><i className="lg on"><span className="o" /></i>{adopted.size > 0 ? '追加で入れる' : '入れる'}</span>
