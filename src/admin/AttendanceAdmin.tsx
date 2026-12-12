@@ -1,8 +1,7 @@
-import { fmtMin } from '../teacher/TeacherAttendance'
 import { Fragment, useState } from 'react'
 import { api, type Teacher } from '../api'
 import { ErrorBox, Loading, useLoad, useToast } from '../components/ui'
-import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
+import { addDays, dayOfWeek, fmtMin, todayJST, type ISODate } from '../lib/dates'
 
 const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { local } from '../lib/storage'
 import { useToast } from '../components/ui'
-import { fmtMin } from './TeacherAttendance'
+import { fmtMin } from '../lib/dates'
 
 /** 講師の給与設定。この端末にだけ保存し、サーバー（運営）には送らない */
 interface Wage {

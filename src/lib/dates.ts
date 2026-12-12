@@ -149,3 +149,10 @@ export function remainingLabel(deadline: Date, now: Date = new Date()): string {
 export function slotKey(date: ISODate, period: number): string {
   return `${date}#${period}`
 }
+
+/** 90 → 「1時間30分」 */
+export function fmtMin(m: number): string {
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return h ? `${h}時間${r ? `${r}分` : ''}` : `${r}分`
+}

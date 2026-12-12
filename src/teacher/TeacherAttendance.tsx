@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
-import { addDays, dayOfWeek, todayJST, type ISODate } from '../lib/dates'
+import { addDays, dayOfWeek, fmtMin, todayJST, type ISODate } from '../lib/dates'
 import { WageCard } from './WageCard'
 import './TeacherAttendance.css'
 
@@ -9,12 +9,6 @@ const MAX_KOMA = 6
 const JIMU_STEP = 15
 const MAX_JIMU = 720
 type Rec = { koma: number; jimu: number }
-/** 90 → 「1時間30分」 */
-export function fmtMin(m: number) {
-  const h = Math.floor(m / 60)
-  const r = m % 60
-  return h ? `${h}時間${r ? `${r}分` : ''}` : `${r}分`
-}
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
 const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
 function monthEnd(start: ISODate): ISODate {

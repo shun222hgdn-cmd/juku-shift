@@ -1121,3 +1121,8 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .stu, .stu-add { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; line-height: 1; }
 .stu-add { padding: 0 12px; }
 .lesson-top input.t-free { width: 9em; flex: none; }
+
+/* 1日ずつ組む の座席表は幅が広いので、広い画面でも枠の中で横スクロール */
+@media (min-width: 1200px) {
+  .board-wrap:has(.day-grid) { overflow-x: auto; }
+}
