@@ -1189,3 +1189,14 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 /* 週の表：行の高さがそろわないとき、マスの色がセルの下まで届くように */
 .board td { height: 1px; }
 .board td > .slot { height: 100%; }
+
+/* 運営の急募：シンプルに */
+.rc-why { margin: 0; font-size: .86rem; color: var(--ink-2); }
+.rc-why b { color: var(--ink); }
+.rc-apps:has(> .rc-pick) { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-pick { display: inline-flex; align-items: baseline; gap: 4px; height: 36px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); color: var(--ink); font-weight: 700; font-size: .92rem; cursor: pointer; align-items: center; }
+.rc-pick small { font-weight: 400; font-size: .76rem; color: var(--ink-2); }
+.rc-pick:hover { background: var(--ink); color: #fff; }
+.rc-pick:hover small { color: #fff; }
+.rc-foot { justify-content: space-between; }
+.link.danger { color: var(--red); }

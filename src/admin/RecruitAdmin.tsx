@@ -4,7 +4,7 @@ import { usePolling } from '../components/Chat'
 import { AdminLineCard } from './AdminLineCard'
 import { ErrorBox, Loading, errorMessage, useDialog, useToast } from '../components/ui'
 import { APP_URL } from '../lib/appUrl'
-import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
+import { PERIODS, formatMD } from '../lib/dates'
 
 /** 「12/9(水) 6限 18:30〜19:55」 */
 export function recruitWhen(r: Pick<Recruit, 'slot_date' | 'period'>) {
@@ -28,18 +28,12 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
   const dialog = useDialog()
   const [list, setList] = useState<Recruit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [recent, setRecent] = useState<Map<string, number>>(new Map())
   const [busy, setBusy] = useState(false)
   const names = new Map(teachers.map((t) => [t.id, t.name]))
 
   async function load() {
     try {
-      const today = todayJST()
-      const [rs, as] = await Promise.all([api.recruitAdminList(), api.getAssignments(addDays(today, -27), today)])
-      const m = new Map<string, number>()
-      for (const a of as) if (a.teacher_id) m.set(a.teacher_id, (m.get(a.teacher_id) ?? 0) + 1)
-      setRecent(m)
-      setList(rs)
+      setList(await api.recruitAdminList())
       setError(null)
     } catch (e) {
       setError(errorMessage(e))
@@ -90,40 +84,40 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
           {open.map((r) => (
             <div key={r.id} className="rc">
               <div className="rc-head">
-                <b>{recruitWhen(r)}</b>
-                {r.seat != null && <span className="seatno">{r.seat}</span>}
+                <b>{formatMD(r.slot_date)} {r.period}限</b>
                 <span className="rc-st">{r.students}</span>
               </div>
-              {r.requested_by && <p className="rc-by">{names.get(r.requested_by) ?? '（削除済み）'}が出した募集</p>}
-              {r.note && <p className="rc-note">{r.note}</p>}
+              {(r.requested_by || r.note) && (
+                <p className="rc-why">
+                  {r.requested_by && <b>{names.get(r.requested_by) ?? '（削除済み）'}</b>}
+                  {r.requested_by && r.note && '：'}
+                  {r.note}
+                </p>
+              )}
               <div className="rc-apps">
                 {(r.applicants ?? []).length === 0 ? (
-                  <span className="muted small">まだ手を挙げた講師はいません</span>
+                  <span className="muted small">手を挙げた人はまだいません</span>
                 ) : (
                   (r.applicants ?? []).map((a) => (
-                    <div key={a.teacher_id} className="rc-app">
-                      <b>{names.get(a.teacher_id) ?? '（削除済み）'}</b>
-                      <span className="muted small">最近4週 {recent.get(a.teacher_id) ?? 0}コマ</span>
-                      <span className="grow" />
-                      <button
-                        className="btn small primary"
-                        disabled={busy}
-                        onClick={async () =>
-                          (await dialog.confirm(`${names.get(a.teacher_id)}に決めますか？\n${recruitWhen(r)} の授業に入ります。`, { ok: '決める' })) &&
-                          act(() => api.recruitChoose(r.id, a.teacher_id), `${names.get(a.teacher_id)}に決めました`)
-                        }
-                      >
-                        この人に決める
-                      </button>
-                    </div>
+                    <button
+                      key={a.teacher_id}
+                      className="rc-pick"
+                      disabled={busy}
+                      onClick={async () =>
+                        (await dialog.confirm(`${names.get(a.teacher_id)}に決めますか？\n${recruitWhen(r)} の授業に入ります。`, { ok: '決める' })) &&
+                        act(() => api.recruitChoose(r.id, a.teacher_id), `${names.get(a.teacher_id)}に決めました`)
+                      }
+                    >
+                      {names.get(a.teacher_id) ?? '（削除済み）'}
+                      <small>に決める</small>
+                    </button>
                   ))
                 )}
               </div>
               <div className="rc-foot">
-                <button className="btn small" onClick={() => copy(r)}>LINE用の連絡文をコピー</button>
-                <span className="grow" />
+                <button className="link" onClick={() => copy(r)}>LINE用の文をコピー</button>
                 <button
-                  className="btn small danger"
+                  className="link danger"
                   disabled={busy}
                   onClick={async () =>
                     (await dialog.confirm('この募集をやめますか？（授業は講師未定のまま残ります）', { ok: 'やめる', danger: true })) && act(() => api.recruitCancel(r.id), '募集をやめました')
