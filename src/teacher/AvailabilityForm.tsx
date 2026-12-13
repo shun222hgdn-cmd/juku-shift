@@ -181,7 +181,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           const state = !w.open
             ? { t: sub ? '締切・提出済み' : '締切済み', c: '' }
             : sub
-              ? { t: '提出済み', c: 'ok' }
+              ? { t: `提出済み・${remainingLabel(w.deadline)}`, c: 'ok' }
               : { t: `未提出・${remainingLabel(w.deadline)}`, c: 'red' }
           return (
             <button
