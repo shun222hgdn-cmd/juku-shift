@@ -270,6 +270,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
   return (
     <Modal
       title={`${formatMD(date)} ${periodLabel(period)}`}
+      wide
       onClose={onClose}
       footer={
         <>
@@ -286,6 +287,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             lesson={l}
             target={init.target === l.key}
             primary={primary}
+            avail={availSet}
             byId={byId}
             usedTeachers={usedTeachers}
             students={students}
@@ -340,6 +342,7 @@ function LessonRow(props: {
   lesson: Lesson
   target: boolean
   primary: string[]
+  avail: Set<string>
   byId: Map<string, Teacher>
   usedTeachers: Set<string>
   students: Student[]
@@ -356,7 +359,7 @@ function LessonRow(props: {
   onFix: () => void
   onMakeup?: () => void
 }) {
-  const { busy, onFix, onMakeup, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
+  const { busy, onFix, onMakeup, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, avail, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
   const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
@@ -364,21 +367,23 @@ function LessonRow(props: {
     if (target) ref.current?.scrollIntoView({ block: 'center' })
   }, [target])
 
-  // 〇を出していない講師（もともと入っていた講師など）も選べるようにする
-  const others = [...byId.values()]
-    .filter((t) => (t.active || t.id === l.teacher_id) && !primary.includes(t.id))
+  // 〇の講師と、〇を出していない講師（入れると無理をさせる）を分けて出す
+  const okIds = primary.filter((id) => avail.has(id))
+  const ngIds = [...byId.values()]
+    .filter((t) => (t.active || t.id === l.teacher_id) && !avail.has(t.id))
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((t) => t.id)
-  const option = (id: string) => {
+  const option = (id: string, ng = false) => {
     const t = byId.get(id)
     if (!t) return null
     const taken = usedTeachers.has(id) && id !== l.teacher_id
     return (
-      <option key={id} value={id} disabled={taken}>
-        {t.name}
+      <option key={id} value={id} disabled={taken} className={ng ? 'opt-ng' : undefined}>
+        {ng ? `⚠ ${t.name}（〇なし）` : t.name}
       </option>
     )
   }
+  const ng = !!l.teacher_id && !avail.has(l.teacher_id)
   const picked = l.student_ids
     .map((sid) => studentById.get(sid))
     .filter((x): x is Student => !!x)
@@ -389,7 +394,7 @@ function LessonRow(props: {
 
   return (
     <div ref={ref} className={`lesson${target ? ' target' : ''}`}>
-      <div className="lesson-top">
+      <div className="ls-head">
         <select
           value={typing ? '__free' : (l.teacher_id ?? '')}
           onChange={(e) => {
@@ -401,18 +406,18 @@ function LessonRow(props: {
               onChange({ teacher_id: e.target.value || null, teacher_name: '' })
             }
           }}
-          className={`sel-teacher${l.teacher_id || typing ? '' : ' tbd'}`}
+          className={`ls-teacher${l.teacher_id || typing ? '' : ' tbd'}${ng ? ' ng' : ''}`}
           aria-label="講師"
         >
           <option value="">講師未定</option>
-          {primary.length > 0 && <optgroup label="〇の講師・入っている講師">{primary.map(option)}</optgroup>}
-          {others.length > 0 && <optgroup label="ほかの講師">{others.map(option)}</optgroup>}
           <option value="__free">手入力…</option>
+          {okIds.length > 0 && <optgroup label="〇の講師">{okIds.map((id) => option(id))}</optgroup>}
+          {ngIds.length > 0 && <optgroup label="⚠ 〇を出していない講師">{ngIds.map((id) => option(id, true))}</optgroup>}
         </select>
         {typing && (
           <input
             type="text"
-            className="t-free"
+            className="ls-free"
             value={l.teacher_name}
             maxLength={20}
             placeholder="講師名"
@@ -421,7 +426,7 @@ function LessonRow(props: {
             aria-label="講師名"
           />
         )}
-        <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`sel-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
+        <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`ls-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
           <option value="">席 —</option>
           {SEATS.map((n) => (
             <option key={n} value={n} disabled={seatsTaken.has(n)}>
@@ -430,24 +435,77 @@ function LessonRow(props: {
             </option>
           ))}
         </select>
-        <span className="grow" />
-        <button type="button" className={`btn small fix-btn${l.fixed_id ? ' on' : ''}`} disabled={busy} onClick={onFix} aria-pressed={!!l.fixed_id} title={l.fixed_id ? '毎週の固定をやめる' : '毎週この授業を入れる'}>
-          {l.fixed_id ? '毎週固定中' : '毎週固定'}
+      </div>
+      {ng && <p className="ls-ng">⚠ この講師はこの時間に〇を出していません</p>}
+
+      <div className="ls-stus">
+        {picked.map((st) => (
+          <div key={st.id} className="ls-stu">
+            <span className="nm">
+              <b>{st.name}</b>
+              <small>{gradeLabel(st.grade)}</small>
+            </span>
+            <SubjectSelect grade={st.grade} value={l.subjects[st.id] ?? ''} onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })} label={`${st.name} の科目`} />
+            <button type="button" className="rm" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>×</button>
+          </div>
+        ))}
+        {l.guests.map((g, i) => {
+          const set = (p: Partial<Guest>) => onChange({ guests: l.guests.map((x, j) => (j === i ? { ...x, ...p } : x)) })
+          return (
+            <div key={i} className="ls-stu guest">
+              <span className="nm">
+                <input type="text" className="g-name" value={g.name} maxLength={20} placeholder="名前" autoFocus={!g.name} onChange={(e) => set({ name: e.target.value })} aria-label="生徒の名前" />
+                <select className={`g-grade${g.grade ? '' : ' empty'}`} value={g.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })} aria-label="学年">
+                  <option value="">学年</option>
+                  {GRADES.map((n) => (
+                    <option key={n} value={n}>
+                      {gradeLabel(n)}
+                    </option>
+                  ))}
+                </select>
+              </span>
+              {g.grade ? (
+                <SubjectSelect key={g.grade} grade={g.grade} value={g.subject} onChange={(v) => set({ subject: v })} label="科目" />
+              ) : (
+                <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
+              )}
+              <button type="button" className="rm" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">×</button>
+            </div>
+          )
+        })}
+        <div className="ls-add">
+          <button type="button" className={picking ? 'on' : ''} onClick={() => setPicking((v) => !v)}>
+            {picking ? '閉じる' : '＋ 生徒を入れる'}
+          </button>
+          {l.guests.length < 8 && (
+            <button type="button" onClick={() => onChange({ guests: [...l.guests, { name: '', grade: null, subject: '' }] })}>
+              ＋ 名前を手入力
+            </button>
+          )}
+        </div>
+      </div>
+      {picking && <StudentPicker students={students} selected={l.student_ids} taken={studentsTaken} onToggle={toggle} />}
+
+      <input type="text" className="memo" placeholder="メモ" value={l.note} maxLength={200} onChange={(e) => onChange({ note: e.target.value })} />
+
+      <div className="ls-acts">
+        <button type="button" className={l.fixed_id ? 'on' : ''} disabled={busy} onClick={onFix} aria-pressed={!!l.fixed_id}>
+          {l.fixed_id ? '✓ 毎週固定中' : '毎週固定'}
         </button>
         {recruitOpen ? (
           <span className="rc-tag">募集中</span>
         ) : (
           canRecruit && recruiting === null && (
-            <button type="button" className="btn small" onClick={() => setRecruiting('')}>代理を募集</button>
+            <button type="button" onClick={() => setRecruiting('')}>代理を募集</button>
           )
         )}
         {onMakeup && (
-          <button type="button" className="btn small" disabled={busy} onClick={onMakeup} title="この授業の生徒を振替リストに入れる">
+          <button type="button" disabled={busy} onClick={onMakeup}>
             振替へ
           </button>
         )}
+        <span className="grow" />
         <button type="button" className="del" onClick={onRemove}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
           授業を削除
         </button>
       </div>
@@ -472,50 +530,6 @@ function LessonRow(props: {
           </div>
         </div>
       )}
-
-      <div className="stu-list">
-        {picked.map((st) => (
-          <span key={st.id} className="stu">
-            <b>{st.name}</b>
-            <small>{gradeLabel(st.grade)}</small>
-            <SubjectSelect grade={st.grade} value={l.subjects[st.id] ?? ''} onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })} label={`${st.name} の科目`} />
-            <button type="button" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>×</button>
-          </span>
-        ))}
-        {l.guests.map((g, i) => {
-          const set = (p: Partial<Guest>) => onChange({ guests: l.guests.map((x, j) => (j === i ? { ...x, ...p } : x)) })
-          return (
-            <span key={i} className="stu guest">
-              <input type="text" className="g-name" value={g.name} maxLength={20} placeholder="名前" autoFocus={!g.name} onChange={(e) => set({ name: e.target.value })} aria-label="生徒の名前" />
-              <select className={`g-grade${g.grade ? '' : ' empty'}`} value={g.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })} aria-label="学年">
-                <option value="">学年</option>
-                {GRADES.map((n) => (
-                  <option key={n} value={n}>
-                    {gradeLabel(n)}
-                  </option>
-                ))}
-              </select>
-              {g.grade ? (
-                <SubjectSelect key={g.grade} grade={g.grade} value={g.subject} onChange={(v) => set({ subject: v })} label="科目" />
-              ) : (
-                <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
-              )}
-              <button type="button" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">×</button>
-            </span>
-          )
-        })}
-        <button type="button" className={`stu-add${picking ? ' on' : ''}`} onClick={() => setPicking((v) => !v)}>
-          {picking ? '閉じる' : '＋ 生徒'}
-        </button>
-        {l.guests.length < 8 && (
-          <button type="button" className="stu-add" onClick={() => onChange({ guests: [...l.guests, { name: '', grade: null, subject: '' }] })}>
-            ＋ 手入力
-          </button>
-        )}
-      </div>
-      {picking && <StudentPicker students={students} selected={l.student_ids} taken={studentsTaken} onToggle={toggle} />}
-
-      <input type="text" className="memo" placeholder="メモ" value={l.note} maxLength={200} onChange={(e) => onChange({ note: e.target.value })} />
     </div>
   )
 }

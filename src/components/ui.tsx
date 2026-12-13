@@ -51,7 +51,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload }
 }
 
-export function Modal({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Modal({ title, onClose, children, footer, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -65,7 +65,7 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
   // 画面のどこから開いても一番手前に出るよう、body の直下に出す
   return createPortal(
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true">
+      <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true">
         <header>
           <h2>{title}</h2>
           <button className="link" onClick={onClose}>閉じる</button>

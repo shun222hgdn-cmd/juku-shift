@@ -1227,3 +1227,45 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .mk-target .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .mk-target.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fafaf6; }
 .err { color: var(--red); font-size: .88rem; font-weight: 700; margin: 4px 0; }
+
+/* 授業の編集（大きく・シンプルに） */
+@media (min-width: 720px) { .modal.wide { max-width: 860px; } }
+.modal.wide .lessons { gap: 14px; }
+.modal.wide .lesson { padding: 16px; gap: 12px; border-left-width: 4px; }
+.ls-head { display: flex; gap: 10px; flex-wrap: wrap; }
+.ls-head select, .ls-head .ls-free { height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--r); background-color: #fff; font-size: 1.05rem; margin: 0; }
+.ls-head .ls-teacher { flex: 1 1 14em; min-width: 12em; font-weight: 700; }
+.ls-head .ls-free { flex: 1 1 10em; width: auto; }
+.ls-head .ls-seat { flex: 0 0 7.5em; }
+.ls-head select.tbd { color: var(--muted); font-weight: 400; }
+.ls-head .ls-teacher.ng { border: 2px solid var(--red); background-color: var(--red-bg); color: var(--red); }
+.ls-head option { color: var(--ink); font-weight: 400; }
+.ls-head option.opt-ng { color: var(--red); }
+.ls-ng { margin: -4px 0 0; color: var(--red); font-weight: 700; font-size: .9rem; }
+.ls-stus { display: grid; gap: 8px; }
+.ls-stu { display: grid; grid-template-columns: 1fr 9em 44px; align-items: center; gap: 10px; min-height: 48px; padding: 0 0 0 14px; border: 1px solid var(--rule); border-radius: var(--r); background: #fff; }
+.ls-stu .nm { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ls-stu .nm b { font-size: 1.05rem; }
+.ls-stu .nm small { color: var(--muted); font-size: .85rem; }
+.ls-stu select, .ls-stu input { height: 38px; box-sizing: border-box; margin: 0 !important; font-size: .95rem; }
+.ls-stu.guest .nm { align-items: center; }
+.ls-stu.guest .g-name { width: 9em !important; }
+.ls-stu.guest .g-grade { width: 6em; }
+.ls-stu .g-subj { width: 100% !important; }
+.ls-stu .rm { width: 44px; height: 46px; border: 0; background: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+.ls-stu .rm:hover { color: var(--red); }
+.ls-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ls-add button { height: 46px; border: 1px dashed var(--muted); border-radius: var(--r); background: none; font-size: .98rem; color: var(--ink); cursor: pointer; }
+.ls-add button:hover, .ls-add button.on { border-style: solid; border-color: var(--ink); background: var(--shade); }
+.modal.wide .lesson .memo { height: 42px; font-size: .95rem; margin: 0; }
+.ls-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--rule); }
+.ls-acts button { height: 36px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 18px; background: #fff; font-size: .88rem; color: var(--ink-2); cursor: pointer; }
+.ls-acts button:hover:not(:disabled) { border-color: var(--ink); color: var(--ink); }
+.ls-acts button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ls-acts .del { border-color: transparent; color: var(--red); }
+.ls-acts .del:hover:not(:disabled) { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+.modal.wide .add-lesson { height: 52px; font-size: 1rem; }
+@media (max-width: 560px) {
+  .ls-stu { grid-template-columns: 1fr 7em 40px; padding-left: 10px; }
+  .ls-add { grid-template-columns: 1fr; }
+}
