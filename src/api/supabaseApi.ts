@@ -456,6 +456,30 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async groupList(auth, markRead) {
+      const { data, error } = await sb.rpc('group_list', { p_token: needToken(auth), p_mark_read: markRead })
+      fail(error)
+      return ((data ?? []) as { id: string; teacher_id: string; sender: string; body: string; created_at: string; unsent: boolean }[]).map((m) => ({
+        ...m,
+        from_admin: false,
+        read_at: null,
+      }))
+    },
+    async groupUnread(auth) {
+      if (!auth.token) return 0
+      const { data, error } = await sb.rpc('group_unread', { p_token: auth.token })
+      fail(error)
+      return (data as number) ?? 0
+    },
+    async groupSend(auth, body) {
+      const { error } = await sb.rpc('group_send', { p_token: needToken(auth), p_body: body })
+      fail(error)
+    },
+    async groupUnsend(auth, id) {
+      const { error } = await sb.rpc('group_unsend', { p_token: needToken(auth), p_id: id })
+      fail(error)
+    },
+
     async chatThreads() {
       const { data, error } = await sb.rpc('chat_admin_threads')
       fail(error)

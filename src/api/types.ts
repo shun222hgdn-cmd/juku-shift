@@ -83,6 +83,10 @@ export interface ChatMessage {
   read_at: string | null
   /** 送信取り消し済み（本文は消えている） */
   unsent: boolean
+  /** 講師グループ：送った講師 */
+  teacher_id?: string
+  /** 講師グループ：送った講師の名前 */
+  sender?: string
 }
 
 export interface ChatThread {
@@ -344,6 +348,11 @@ export interface Api {
   chatUnread(auth: ChatAuth): Promise<number>
   chatSend(auth: ChatAuth, body: string): Promise<void>
   chatUnsend(auth: ChatAuth, id: string): Promise<void>
+  /** 講師だけのグループ（運営は読めない）。送信から1か月で消える */
+  groupList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
+  groupUnread(auth: ChatAuth): Promise<number>
+  groupSend(auth: ChatAuth, body: string): Promise<void>
+  groupUnsend(auth: ChatAuth, id: string): Promise<void>
   /** 運営：講師ごとの最新メッセージと未読数 */
   chatThreads(): Promise<ChatThread[]>
   chatAdminList(teacherId: string, markRead: boolean): Promise<ChatMessage[]>

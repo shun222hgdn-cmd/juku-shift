@@ -73,6 +73,10 @@ interface DB {
   published: PublishedWeek[]
   feedback: Feedback[]
   chats: (ChatMessage & { teacher_id: string })[]
+  /** 講師だけのグループ */
+  group: { id: string; teacher_id: string; body: string; created_at: string; unsent: boolean }[]
+  /** 講師ごとにグループをどこまで読んだか */
+  groupRead: Record<string, string>
   recruits: (Recruit & { student_ids: string[]; subjects: Record<string, string>; applicants: { teacher_id: string; at: string }[] })[]
   teacherFixed: TeacherFixedRow[]
   /** 「週#講師#曜日#時限」：自動で入れ終わった枠（運営が消しても入れ直さない） */
@@ -221,6 +225,8 @@ function seed(): DB {
       },
     ],
     chats: demoChats(),
+    group: demoGroup(),
+    groupRead: {},
     recruits: [],
     teacherFixed: [],
     fixedApplied: [],
@@ -586,6 +592,17 @@ function demoChats(): DB['chats'] {
   ]
 }
 
+function demoGroup(): DB['group'] {
+  const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString()
+  const m = (teacher_id: string, body: string, min: number) => ({ id: uid(), teacher_id, body, created_at: ago(min), unsent: false })
+  return [
+    m('t4', '冬期講習の中3英語、長文のプリントってどこにありますか？', 60 * 30),
+    m('t8', '職員室の右の棚の2段目にあります！', 60 * 29),
+    m('t4', 'ありがとうございます！', 60 * 29 - 5),
+    m('t11', '12/26(土)の2限、だれか代わってもらえる人いませんか？急募にも出しておきます。', 90),
+  ]
+}
+
 const DOW_JA = ['日', '月', '火', '水', '木', '金', '土']
 const slotLabel = (dow: number, period: number) => `${DOW_JA[dow]}${period}`
 const dateLabel = (d: string, period: number) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}(${DOW_JA[dayOfWeek(d)]})${period}限`
@@ -756,6 +773,8 @@ function load(): DB {
       db.lessonApplied ??= []
       db.absences ??= []
       db.makeups ??= []
+      db.group ??= demoGroup()
+      db.groupRead ??= {}
       return db
     } catch {
       /* 壊れていたら作り直す */
@@ -827,6 +846,7 @@ export function createDemoApi(): Api {
       db.submissions = db.submissions.filter((s) => s.teacher_id !== id)
       db.assignments = db.assignments.filter((a) => a.teacher_id !== id)
       db.chats = db.chats.filter((c) => c.teacher_id !== id)
+      db.group = db.group.filter((g) => g.teacher_id !== id)
       db.recruits = db.recruits.map((r) => ({ ...r, applicants: r.applicants.filter((a) => a.teacher_id !== id) }))
       delete db.passwords[id]
       for (const [k, v] of Object.entries(db.sessions)) if (v === id) delete db.sessions[k]
@@ -1496,6 +1516,42 @@ export function createDemoApi(): Api {
       db.chats = db.chats.map((c) => (c.id === id && c.teacher_id === t && !c.from_admin ? { ...c, unsent: true, body: '' } : c))
       await commit()
     },
+    // ---- 講師だけのグループ（運営の画面からは呼ばない） ----
+    async groupList(auth, markRead) {
+      requireRole()
+      purge()
+      const id = who(auth)
+      if (markRead) {
+        db.groupRead[id] = new Date().toISOString()
+        save(db)
+      }
+      const names = new Map(db.teachers.map((t) => [t.id, t.name]))
+      return [...db.group]
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((g) => ({ ...g, sender: names.get(g.teacher_id) ?? '', from_admin: false, read_at: null }))
+    },
+    async groupUnread(auth) {
+      purge()
+      const id = who(auth)
+      const since = db.groupRead[id] ?? ''
+      return db.group.filter((g) => g.teacher_id !== id && !g.unsent && g.created_at > since).length
+    },
+    async groupSend(auth, body) {
+      requireRole()
+      const id = who(auth)
+      const b = body.trim()
+      if (b.length < 1 || b.length > 1000) throw new Error('メッセージは1〜1000文字で入力してください')
+      const now = new Date().toISOString()
+      db.group.push({ id: uid(), teacher_id: id, body: b, created_at: now, unsent: false })
+      db.groupRead[id] = now
+      await commit()
+    },
+    async groupUnsend(auth, id) {
+      requireRole()
+      const t = who(auth)
+      db.group = db.group.map((g) => (g.id === id && g.teacher_id === t ? { ...g, unsent: true, body: '' } : g))
+      await commit()
+    },
     async chatThreads() {
       requireRole('admin')
       purge()
@@ -1570,11 +1626,12 @@ export function createDemoApi(): Api {
   /** チャットは送信から1か月、意見箱は対応済みから2週間で消す */
   function purge() {
     const now = Date.now()
-    const before = db.chats.length + db.feedback.length + db.makeups.length
+    const before = db.chats.length + db.group.length + db.feedback.length + db.makeups.length
     db.chats = db.chats.filter((c) => now - Date.parse(c.created_at) < MONTH_MS)
+    db.group = db.group.filter((g) => now - Date.parse(g.created_at) < MONTH_MS)
     db.feedback = db.feedback.filter((f) => !(f.status === 'done' && f.done_at && now - Date.parse(f.done_at) >= FEEDBACK_KEEP_MS))
     db.makeups = db.makeups.filter((m) => !(m.done && m.done_at && now - Date.parse(m.done_at) >= MAKEUP_KEEP_MS))
-    if (db.chats.length + db.feedback.length + db.makeups.length !== before) save(db)
+    if (db.chats.length + db.group.length + db.feedback.length + db.makeups.length !== before) save(db)
   }
 }
 

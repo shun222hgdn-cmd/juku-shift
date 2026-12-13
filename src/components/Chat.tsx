@@ -110,7 +110,7 @@ export function ChatView({
                 </div>
               )}
               {m.unsent ? (
-                <div className="chat-note">{me ? 'メッセージの送信を取り消しました' : `${otherName}がメッセージの送信を取り消しました`}</div>
+                <div className="chat-note">{me ? 'メッセージの送信を取り消しました' : `${m.sender ?? otherName}がメッセージの送信を取り消しました`}</div>
               ) : (
                 <div className={`msg ${me ? 'me' : 'them'}`}>
                   {me && (
@@ -120,6 +120,7 @@ export function ChatView({
                     </span>
                   )}
                   <div className="msg-col">
+                    {!me && m.sender && <span className="msg-from">{m.sender}</span>}
                     <button
                       type="button"
                       className="bubble"

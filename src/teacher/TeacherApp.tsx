@@ -55,6 +55,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   const toast = useToast()
   const dialog = useDialog()
   const [unread, setUnread] = useState(0)
+  const [groupUnread, setGroupUnread] = useState(0)
   /** まだ答えていない急募の数 */
   const [openRecruits, setOpenRecruits] = useState(0)
 
@@ -85,6 +86,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   const check = useCallback(() => {
     if (!loggedIn || !session) {
       setOpenRecruits(0)
+      setGroupUnread(0)
       return setUnread(0)
     }
     api
@@ -99,6 +101,10 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
         api
           .recruitList(a)
           .then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied && !r.mine).length))
+          .catch(() => {})
+        api
+          .groupUnread(a)
+          .then(setGroupUnread)
           .catch(() => {})
         return api.chatUnread(a).then(setUnread)
       })
@@ -233,7 +239,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           {
             id: 'chat',
             label: 'チャット',
-            count: tab === 'chat' ? 0 : unread,
+            count: tab === 'chat' ? 0 : unread + groupUnread,
             icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5'),
           },
           { id: 'more', label: '科目・意見', icon: icon('M4 6h16M4 12h16M4 18h16') },
@@ -250,7 +256,15 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
         )}
         {tab === 'attendance' && <TeacherAttendance auth={auth} />}
         {tab === 'recruit' && <TeacherRecruits auth={auth} onChange={check} />}
-        {tab === 'chat' && <TeacherChat auth={auth} onRead={() => setUnread(0)} />}
+        {tab === 'chat' && (
+          <TeacherChat
+            auth={auth}
+            onCounts={(a, g) => {
+              setUnread(a)
+              setGroupUnread(g)
+            }}
+          />
+        )}
         {tab === 'more' && (
           <>
             <div className="more-seg" role="tablist">
