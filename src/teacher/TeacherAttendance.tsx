@@ -24,7 +24,7 @@ function shiftMonth(start: ISODate, n: number): ISODate {
 export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const toast = useToast()
   const today = todayJST()
-  const oldest = addDays(today, -62)
+  const oldest = shiftMonth(monthStart(today), -5)
   const [month, setMonth] = useState(monthStart(today))
   const [records, setRecords] = useState<Map<ISODate, Rec> | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -160,7 +160,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
           )
         })}
       </ul>
-      <p className="tap-att-hint">過去62日前まで変更できます。未来の日付は表示されません。</p>
+      <p className="tap-att-hint">5か月前の月まで変更できます。未来の日付は表示されません。</p>
     </section>
   )
 }

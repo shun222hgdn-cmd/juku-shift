@@ -1034,7 +1034,7 @@ export function createDemoApi(): Api {
     async setAttendance(auth, date, koma, jimu = 0) {
       const me = who(auth)
       const today = todayJST()
-      if (date > today || date < addDays(today, -62)) throw new Error('この日は記録できません')
+      if (date > today || date < (() => { const d = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 6, 1)); return d.toISOString().slice(0, 10) })()) throw new Error('この日は記録できません')
       db.attendance = db.attendance.filter((r) => !(r.teacher_id === me && r.date === date))
       if (koma != null) {
         if (!Number.isInteger(koma) || koma < 0 || koma > 12) throw new Error('コマ数は0〜12で入れてください')
