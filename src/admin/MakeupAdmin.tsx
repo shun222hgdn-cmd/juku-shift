@@ -172,12 +172,12 @@ const toItem = (a: Assignment): SlotItem => ({
 function ScheduleModal({ m, teachers, students, onClose, onDone }: { m: Makeup; teachers: Teacher[]; students: Student[]; onClose: () => void; onDone: () => void }) {
   const toast = useToast()
   const today = todayJST()
-  const [date, setDate] = useState<ISODate>(() => (dayOfWeek(addDays(today, 1)) === 0 ? addDays(today, 2) : addDays(today, 1)))
-  const [period, setPeriod] = useState(m.period)
+  const [date, setDate] = useState<ISODate | ''>('')
+  const [period, setPeriod] = useState(0)
   const [target, setTarget] = useState<number | 'new' | null>(null)
   const [saving, setSaving] = useState(false)
   const sunday = !!date && dayOfWeek(date) === 0
-  const slot = useLoad(async () => (date && !sunday ? (await api.getAssignments(date, date)).filter((a) => a.period === period) : []), [date, period])
+  const slot = useLoad(async () => (date && period && !sunday ? (await api.getAssignments(date, date)).filter((a) => a.period === period) : []), [date, period])
   const names = new Map(teachers.map((t) => [t.id, t.name]))
   const student = m.student_id ? students.find((s) => s.id === m.student_id) : undefined
   const lessons = slot.data ?? []
@@ -186,7 +186,7 @@ function ScheduleModal({ m, teachers, students, onClose, onDone }: { m: Makeup; 
   const freeSeat = Array.from({ length: 12 }, (_, i) => i + 1).find((n) => !seatsUsed.has(n)) ?? null
 
   async function save() {
-    if (target === null || !date) return
+    if (target === null || !date || !period) return
     setSaving(true)
     try {
       const items = lessons.map(toItem)
@@ -233,12 +233,13 @@ function ScheduleModal({ m, teachers, students, onClose, onDone }: { m: Makeup; 
       <div className="mk-sched-when">
         <input type="date" value={date} min={today} onChange={(e) => { setDate(e.target.value); setTarget(null) }} aria-label="振替の日" />
         <select value={period} onChange={(e) => { setPeriod(Number(e.target.value)); setTarget(null) }} aria-label="時限">
+          <option value={0} disabled>時限</option>
           {PERIODS.map((p) => (
             <option key={p.no} value={p.no}>{periodLabel(p.no)}</option>
           ))}
         </select>
       </div>
-      {sunday ? (
+      {!date || !period ? null : sunday ? (
         <p className="err">日曜は授業がありません</p>
       ) : slot.loading && !slot.data ? (
         <Loading />
