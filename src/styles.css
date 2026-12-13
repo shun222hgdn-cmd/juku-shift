@@ -1176,12 +1176,9 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .fa-slot button:hover { border-color: var(--ink-2); background: rgba(120, 120, 120, .14); }
 .fa-slot button > span { font-size: .72rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; line-height: 1.3; }
 .fa-slot .fa-wait { border-width: 1px; }
-.fa-slot .fa-plus { color: var(--ink-2); font-weight: 400; opacity: 0; margin-left: auto; }
-.fa-slot button:hover .fa-plus, .fa-slot button:focus-visible .fa-plus { opacity: 1; }
+.fa-slot .fa-empty { min-height: 58px; border-radius: 6px; background: rgba(120, 120, 120, .08); }
 .fa-list { list-style: none; margin: 0 0 14px; padding: 0; }
 .fa-list li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
-.fa-add { display: flex; gap: 8px; }
-.fa-add select { flex: 1; height: 38px; }
 .fa-slot .fa-more { background: var(--paper); border: 1px solid var(--ink-2); color: var(--ink); font-weight: 700; }
 .fa-slot .fa-more.wait { border: 1px dashed var(--red); color: var(--red); }
 .fa-list { max-height: 50vh; overflow-y: auto; }

@@ -6,7 +6,7 @@ import { DAY_LABELS, PERIODS, periodLabel } from '../lib/dates'
 /** 1マスに名前を出す人数（それより多いと「ほか◯人」にまとめる） */
 const MAX_SHOW = 4
 
-/** 運営：講師の「固定で入れる曜日・時限」を1枚の週カレンダーで。マスを押すと採用・追加できる */
+/** 運営：講師の「固定で入れる曜日・時限」を1枚の週カレンダーで。マスを押すと採用できる（講師の追加は講師本人だけ） */
 export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
   const toast = useToast()
   const { data, error, reload } = useLoad(() => api.listTeacherFixed(), [])
@@ -30,7 +30,6 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (!data) return <Loading />
 
-  const active = teachers.filter((t) => t.active)
   const byId = new Map(teachers.map((t) => [t.id, t]))
   const order = new Map(teachers.map((t, i) => [t.id, i]))
   const rows = data.filter((f) => byId.get(f.teacher_id)?.active)
@@ -40,7 +39,6 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
       .sort((a, b) => Number(b.adopted) - Number(a.adopted) || (order.get(a.teacher_id) ?? 0) - (order.get(b.teacher_id) ?? 0))
   const waiting = rows.filter((f) => !f.adopted).length
   const cell = open ? at(open.dow, open.period) : []
-  const addable = open ? active.filter((t) => !cell.some((f) => f.teacher_id === t.id)) : []
 
   return (
     <section className="card">
@@ -72,6 +70,9 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
                   const list = at(i + 1, p.no)
                   return (
                     <td key={d} className="fa-slot">
+                      {list.length === 0 ? (
+                        <div className="fa-empty" />
+                      ) : (
                       <button onClick={() => setOpen({ dow: i + 1, period: p.no })} aria-label={`${d}曜${p.no}限 ${list.length}人`}>
                         {list.slice(0, list.length > MAX_SHOW ? MAX_SHOW - 1 : MAX_SHOW).map((f) => (
                           <span key={f.teacher_id} className={f.adopted ? 'fa-on' : 'fa-wait'}>
@@ -83,8 +84,8 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
                             ほか{list.length - MAX_SHOW + 1}人
                           </span>
                         )}
-                        <span className="fa-plus">＋</span>
                       </button>
+                      )}
                     </td>
                   )
                 })}
@@ -110,56 +111,18 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
                       const was = f.adopted
                       run(
                         () => api.adoptTeacherFixed(f.teacher_id, f.dow, f.period, !was),
-                        (n) => (was ? (f.by_admin ? '外しました' : '採用をやめました') : `採用しました${n ? `（シフト表に${n}コマ追加）` : ''}`),
+                        (n) => (was ? '採用をやめました' : `採用しました${n ? `（シフト表に${n}コマ追加）` : ''}`),
                       )
                     }}
                   >
-                    {f.adopted ? (f.by_admin ? '外す' : '採用をやめる') : '採用する'}
+                    {f.adopted ? '採用をやめる' : '採用する'}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          {addable.length > 0 && (
-            <AddTeacher
-              teachers={addable}
-              busy={busy}
-              onAdd={(id) =>
-                run(
-                  () => api.addTeacherFixed(id, open.dow, open.period),
-                  (n) => `追加しました${n ? `（シフト表に${n}コマ追加）` : ''}`,
-                )
-              }
-            />
-          )}
         </Modal>
       )}
     </section>
-  )
-}
-
-function AddTeacher({ teachers, busy, onAdd }: { teachers: Teacher[]; busy: boolean; onAdd: (id: string) => void }) {
-  const [id, setId] = useState('')
-  return (
-    <div className="fa-add">
-      <select value={id} onChange={(e) => setId(e.target.value)} aria-label="追加する講師">
-        <option value="">講師を選ぶ</option>
-        {teachers.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </select>
-      <button
-        className="btn primary"
-        disabled={!id || busy}
-        onClick={() => {
-          onAdd(id)
-          setId('')
-        }}
-      >
-        ＋ 追加
-      </button>
-    </div>
   )
 }
