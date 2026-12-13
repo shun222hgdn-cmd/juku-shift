@@ -15,11 +15,13 @@ import { RecruitAdmin } from './RecruitAdmin'
 import { SkillsAdmin } from './SkillsAdmin'
 import { AttendanceAdmin } from './AttendanceAdmin'
 import { MakeupAdmin } from './MakeupAdmin'
+import { AdminHowTo } from './AdminGuide'
 
 type Tab = 'board' | 'recruit' | 'makeup' | 'status' | 'calendar' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
+  const [help, setHelp] = useState(false)
   // 既定は「来週」（＝これから公開する週）
   const nextWeek = addDays(weekStartOf(todayJST()), 7)
   const [week, setWeek] = useState<ISODate>(nextWeek)
@@ -75,6 +77,12 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
         <span>運営</span>
       </div>
       <div className="spacer" />
+      {base.data && (
+        <button className="hbtn help" onClick={() => setHelp(true)}>
+          <i aria-hidden>?</i>使い方
+        </button>
+      )}
+      {help && base.data && <AdminHowTo settings={base.data.settings} onClose={() => setHelp(false)} />}
       <button className="hbtn" onClick={onLogout}>
         ログアウト
       </button>

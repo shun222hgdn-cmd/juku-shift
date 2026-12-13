@@ -32,7 +32,7 @@ export function SubmitRules({ settings }: { settings: Settings }) {
 }
 
 /** 講師向けの使い方。項目ごとに開いて読む */
-const HOWTO: { title: string; steps: ReactNode[] }[] = [
+const HOWTO: GuideSection[] = [
   {
     title: '希望を出す',
     steps: [
@@ -118,16 +118,15 @@ const HOWTO: { title: string; steps: ReactNode[] }[] = [
   },
 ]
 
-export function HowTo({ settings, onClose }: { settings: Settings; onClose: () => void }) {
-  const example = addDays(weekStartOf(todayJST()), 21)
+export type GuideSection = { title: string; steps: ReactNode[] }
+
+/** 使い方のモーダル（講師・運営で共通）。項目ごとに開いて読む */
+export function GuideModal({ lead, sections, onClose }: { lead: ReactNode; sections: GuideSection[]; onClose: () => void }) {
   return (
     <Modal title="使い方" onClose={onClose}>
-      <p className="howto-lead">
-        毎週、締切までに入れる時限を出します。締切は対象週の月曜の{settings.deadline_days}日前です（{weekLabel(example)} の週なら{' '}
-        {deadlineLabel(example, settings)}）。
-      </p>
+      <p className="howto-lead">{lead}</p>
       <div className="howto">
-        {HOWTO.map((s, i) => (
+        {sections.map((s, i) => (
           <details key={s.title} className="rules" open={i === 0}>
             <summary>{s.title}</summary>
             <ol className="rules-body howto-steps">
@@ -139,5 +138,16 @@ export function HowTo({ settings, onClose }: { settings: Settings; onClose: () =
         ))}
       </div>
     </Modal>
+  )
+}
+
+export function HowTo({ settings, onClose }: { settings: Settings; onClose: () => void }) {
+  const example = addDays(weekStartOf(todayJST()), 21)
+  return (
+    <GuideModal
+      lead={`毎週、締切までに入れる時限を出します。締切は対象週の月曜の${settings.deadline_days}日前です（${weekLabel(example)} の週なら ${deadlineLabel(example, settings)}）。`}
+      sections={HOWTO}
+      onClose={onClose}
+    />
   )
 }
