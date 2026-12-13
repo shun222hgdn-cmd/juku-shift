@@ -1151,8 +1151,43 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .mk-pick:hover { border-color: var(--ink); }
 .mk-pick.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .mk-pick.on small { color: #ddd; }
-.howto-lead { margin: 0 0 12px; font-size: .9rem; color: var(--ink-2); }
-.howto { display: grid; gap: 8px; }
-.howto-steps { margin: 0; padding-left: 38px; display: grid; gap: 6px; line-height: 1.6; }
 .hbtn.help { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; }
 .hbtn.help i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-style: normal; font-size: .75rem; font-weight: 700; }
+
+/* ---------- 使い方 ---------- */
+.modal.guide-modal { height: 92vh; }
+.guide-modal .body { padding: 0; display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
+.guide-lead { margin: 0; padding: 12px 18px; background: var(--shade); border-bottom: 1px solid var(--rule-2); font-size: .9rem; color: var(--ink-2); line-height: 1.7; }
+.guide { flex: 1; min-height: 0; display: flex; }
+.guide-nav { display: none; }
+.guide-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 10px 14px 28px; }
+.guide .n { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--rule); display: inline-grid; place-items: center; font-size: .78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--paper); }
+.guide-sec { border-bottom: 1px solid var(--rule-2); }
+.guide-head { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; background: none; border: 0; text-align: left; cursor: pointer; font-weight: 700; font-size: 1rem; }
+.guide-head .t { flex: 1; }
+.guide-head::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 8px 0 0; transition: transform .15s; }
+.guide-sec.open .guide-head::after { transform: rotate(-135deg); margin-top: 4px; }
+.guide-sec.open .guide-head .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+.guide-sec:not(.open) .guide-steps { display: none; }
+.guide-steps { list-style: none; counter-reset: st; margin: 0; padding: 2px 4px 18px; display: grid; gap: 12px; }
+.guide-steps li { counter-increment: st; position: relative; padding-left: 30px; font-size: .95rem; line-height: 1.75; }
+.guide-steps li::before { content: counter(st); position: absolute; left: 0; top: .2em; width: 20px; height: 20px; border-radius: 50%; background: var(--shade); border: 1px solid var(--rule); font-size: .72rem; font-weight: 700; color: var(--ink-2); display: grid; place-items: center; }
+@media (min-width: 700px) {
+  .modal.guide-modal { height: min(760px, 88vh); }
+  .guide-lead { padding: 14px 24px; font-size: .95rem; }
+  .guide-nav { display: flex; flex-direction: column; gap: 2px; width: 240px; flex: none; overflow-y: auto; padding: 12px 10px; border-right: 1px solid var(--rule-2); background: var(--shade); }
+  .guide-nav button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 10px; border: 0; border-radius: var(--r); background: none; text-align: left; cursor: pointer; font-size: .92rem; color: var(--ink-2); line-height: 1.4; }
+  .guide-nav button:hover { background: var(--rule-2); }
+  .guide-nav button.on { background: var(--paper); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--ink); }
+  .guide-nav button.on .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .guide-body { padding: 20px 28px 32px; }
+  .guide-sec { display: none; border: 0; }
+  .guide-sec.shown { display: block; }
+  .guide-sec.shown .guide-steps { display: grid; }
+  .guide-head { pointer-events: none; min-height: 0; padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--ink); font-size: 1.15rem; }
+  .guide-head::after { display: none; }
+  .guide-head .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .guide-steps { gap: 16px; padding: 0; }
+  .guide-steps li { font-size: 1rem; padding-left: 34px; }
+  .guide-steps li::before { width: 22px; height: 22px; font-size: .78rem; }
+}

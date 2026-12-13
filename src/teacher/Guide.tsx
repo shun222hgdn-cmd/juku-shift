@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Modal } from '../components/ui'
 import { addDays, deadlineLabel, weekLabel, weekStartOf, todayJST, type Settings } from '../lib/dates'
 
@@ -120,22 +120,48 @@ const HOWTO: GuideSection[] = [
 
 export type GuideSection = { title: string; steps: ReactNode[] }
 
-/** 使い方のモーダル（講師・運営で共通）。項目ごとに開いて読む */
+/**
+ * 使い方のモーダル（講師・運営で共通）
+ * スマホ：項目を押して開く（1つずつ）。iPad・PC：左に目次、右に中身
+ */
 export function GuideModal({ lead, sections, onClose }: { lead: ReactNode; sections: GuideSection[]; onClose: () => void }) {
+  const [sel, setSel] = useState(0)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const pick = (i: number, toggle: boolean) => {
+    setSel(toggle && sel === i ? -1 : i)
+    // 開いた項目の頭が見えるようにする
+    requestAnimationFrame(() => bodyRef.current?.querySelector(`[data-sec="${i}"]`)?.scrollIntoView({ block: 'nearest' }))
+  }
+  const shown = (i: number) => i === sel || (sel < 0 && i === 0)
   return (
-    <Modal title="使い方" onClose={onClose}>
-      <p className="howto-lead">{lead}</p>
-      <div className="howto">
-        {sections.map((s, i) => (
-          <details key={s.title} className="rules" open={i === 0}>
-            <summary>{s.title}</summary>
-            <ol className="rules-body howto-steps">
-              {s.steps.map((x, j) => (
-                <li key={j}>{x}</li>
-              ))}
-            </ol>
-          </details>
-        ))}
+    <Modal title="使い方" onClose={onClose} wide className="guide-modal">
+      <p className="guide-lead">{lead}</p>
+      <div className="guide">
+        <nav className="guide-nav" aria-label="項目">
+          {sections.map((s, i) => (
+            <button key={s.title} type="button" className={shown(i) ? 'on' : ''} aria-current={shown(i)} onClick={() => pick(i, false)}>
+              <span className="n">{i + 1}</span>
+              {s.title}
+            </button>
+          ))}
+        </nav>
+        <div className="guide-body" ref={bodyRef}>
+          {sections.map((s, i) => (
+            <section key={s.title} data-sec={i} className={`guide-sec${i === sel ? ' open' : ''}${shown(i) ? ' shown' : ''}`}>
+              <button type="button" className="guide-head" aria-expanded={i === sel} onClick={() => pick(i, true)}>
+                <span className="n">{i + 1}</span>
+                <span className="t">{s.title}</span>
+              </button>
+              {shown(i) && (
+                <ol className="guide-steps">
+                  {s.steps.map((x, j) => (
+                    <li key={j}>{x}</li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          ))}
+        </div>
       </div>
     </Modal>
   )
