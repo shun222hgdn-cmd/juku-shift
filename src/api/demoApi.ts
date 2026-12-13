@@ -759,6 +759,11 @@ export function createDemoApi(): Api {
 
     async listMakeups() {
       requireRole('admin')
+      const today = todayJST()
+      const now = new Date().toISOString()
+      let changed = false
+      for (const m of db.makeups) if (!m.done && m.to_date && m.to_date < today) Object.assign(m, { done: true, done_at: now }), (changed = true)
+      if (changed) await commit()
       purge()
       return [...db.makeups].sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
     },
@@ -771,6 +776,11 @@ export function createDemoApi(): Api {
     async setMakeupDone(id, done) {
       requireRole('admin')
       db.makeups = db.makeups.map((m) => (m.id === id ? { ...m, done, done_at: done ? new Date().toISOString() : null } : m))
+      await commit()
+    },
+    async setMakeupSchedule(id, date, period) {
+      requireRole('admin')
+      db.makeups = db.makeups.map((m) => (m.id === id ? { ...m, to_date: date, to_period: period } : m))
       await commit()
     },
     async deleteMakeup(id) {

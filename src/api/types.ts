@@ -210,6 +210,9 @@ export interface Makeup {
   done: boolean
   done_at: string | null
   created_at: string
+  /** 振替先の日時（決めたら入る。この日が過ぎると「済」になる） */
+  to_date?: ISODate | null
+  to_period?: number | null
 }
 export type NewMakeup = Pick<Makeup, 'slot_date' | 'period' | 'teacher_name' | 'student_id' | 'student_name' | 'grade' | 'subject'>
 
@@ -276,6 +279,8 @@ export interface Api {
   addMakeups(items: NewMakeup[]): Promise<void>
   setMakeupDone(id: string, done: boolean): Promise<void>
   deleteMakeup(id: string): Promise<void>
+  /** 振替先の日時を記録する（授業への追加は saveSlot で別に行う） */
+  setMakeupSchedule(id: string, date: ISODate, period: number): Promise<void>
 
   // ---- 講師のパスワード（ID なし。名前を選んでパスワードだけ） ----
   teacherHasPassword(teacherId: string): Promise<boolean>

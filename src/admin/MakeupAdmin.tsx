@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { api, type Makeup, type Student, type Teacher } from '../api'
-import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
+import { api, type Assignment, type Makeup, type SlotItem, type Student, type Teacher } from '../api'
+import { ErrorBox, Loading, Modal, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { GradeSelect, SubjectSelect } from '../components/grade'
-import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
+import { PERIODS, addDays, dayOfWeek, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 
 /** 運営：振替リスト。いつ・だれ先生の授業・何の科目が振替になったかを生徒ごとに。振替をしたら「済」 */
@@ -13,6 +13,7 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
   const [view, setView] = useState<'todo' | 'done'>('todo')
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  const [scheduling, setScheduling] = useState<Makeup | null>(null)
 
   async function run(id: string, fn: () => Promise<void>, msg: string) {
     setBusy(id)
@@ -110,6 +111,15 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
                       {x.grade != null && <small>{gradeLabel(x.grade)}</small>}
                     </span>
                     <span className={`mk-subj${x.subject ? '' : ' none'}`}>{x.subject || '科目なし'}</span>
+                    {x.to_date && x.to_period ? (
+                      <span className="mk-to">→ {formatMD(x.to_date)} {x.to_period}限</span>
+                    ) : (
+                      !x.done && (
+                        <button type="button" className="btn small mk-sched" disabled={busy === x.id} onClick={() => setScheduling(x)}>
+                          日時を決める
+                        </button>
+                      )
+                    )}
                     {x.done && x.done_at && <span className="mk-at">{formatMD(x.done_at.slice(0, 10))} 済・{formatMD(addDays(x.done_at.slice(0, 10), 7))}に消えます</span>}
                     <span className="grow" />
                     <button
@@ -130,7 +140,126 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
           </ul>
         )}
       </section>
+      {scheduling && (
+        <ScheduleModal
+          m={scheduling}
+          teachers={teachers}
+          students={students}
+          onClose={() => setScheduling(null)}
+          onDone={() => {
+            setScheduling(null)
+            list.reload()
+            onChanged()
+          }}
+        />
+      )}
     </>
+  )
+}
+
+const toItem = (a: Assignment): SlotItem => ({
+  teacher_id: a.teacher_id,
+  teacher_name: a.teacher_name ?? '',
+  guests: a.guests ?? [],
+  seat: a.seat,
+  student_ids: a.student_ids,
+  subjects: a.subjects ?? {},
+  note: a.note ?? '',
+  fixed_id: a.fixed_id ?? null,
+})
+
+/** 振替の日時を決める：日・時限を選び、入れる授業を選ぶと、その授業に生徒が入る */
+function ScheduleModal({ m, teachers, students, onClose, onDone }: { m: Makeup; teachers: Teacher[]; students: Student[]; onClose: () => void; onDone: () => void }) {
+  const toast = useToast()
+  const today = todayJST()
+  const [date, setDate] = useState<ISODate>(() => (dayOfWeek(addDays(today, 1)) === 0 ? addDays(today, 2) : addDays(today, 1)))
+  const [period, setPeriod] = useState(m.period)
+  const [target, setTarget] = useState<number | 'new' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const sunday = !!date && dayOfWeek(date) === 0
+  const slot = useLoad(async () => (date && !sunday ? (await api.getAssignments(date, date)).filter((a) => a.period === period) : []), [date, period])
+  const names = new Map(teachers.map((t) => [t.id, t.name]))
+  const student = m.student_id ? students.find((s) => s.id === m.student_id) : undefined
+  const lessons = slot.data ?? []
+  const already = lessons.some((a) => (m.student_id && a.student_ids.includes(m.student_id)) || (a.guests ?? []).some((g) => g.name === m.student_name))
+  const seatsUsed = new Set(lessons.map((a) => a.seat).filter((n) => n != null))
+  const freeSeat = Array.from({ length: 12 }, (_, i) => i + 1).find((n) => !seatsUsed.has(n)) ?? null
+
+  async function save() {
+    if (target === null || !date) return
+    setSaving(true)
+    try {
+      const items = lessons.map(toItem)
+      const add = (it: SlotItem) => {
+        if (student) {
+          it.student_ids = [...it.student_ids, student.id]
+          if (m.subject) it.subjects = { ...it.subjects, [student.id]: m.subject }
+        } else {
+          it.guests = [...(it.guests ?? []), { name: m.student_name, grade: m.grade, subject: m.subject }]
+        }
+      }
+      if (target === 'new') {
+        const it: SlotItem = { teacher_id: null, teacher_name: '', guests: [], seat: freeSeat, student_ids: [], subjects: {}, note: '', fixed_id: null }
+        add(it)
+        items.push(it)
+      } else add(items[target])
+      await api.saveSlot(date, period, items)
+      await api.setMakeupSchedule(m.id, date, period)
+      toast(`${m.student_name}を ${formatMD(date)} ${period}限に入れました`)
+      onDone()
+    } catch (e) {
+      toast(errorMessage(e), true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal
+      title={`${m.student_name}の振替`}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>キャンセル</button>
+          <button className="btn primary" disabled={target === null || saving || already || sunday} onClick={save}>
+            {saving ? '保存中…' : 'この授業に入れる'}
+          </button>
+        </>
+      }
+    >
+      <p className="muted small mk-from">
+        {formatMD(m.slot_date)} {m.period}限{m.teacher_name ? `・${m.teacher_name}` : ''}{m.subject ? `・${m.subject}` : ''} の分
+      </p>
+      <div className="mk-sched-when">
+        <input type="date" value={date} min={today} onChange={(e) => { setDate(e.target.value); setTarget(null) }} aria-label="振替の日" />
+        <select value={period} onChange={(e) => { setPeriod(Number(e.target.value)); setTarget(null) }} aria-label="時限">
+          {PERIODS.map((p) => (
+            <option key={p.no} value={p.no}>{periodLabel(p.no)}</option>
+          ))}
+        </select>
+      </div>
+      {sunday ? (
+        <p className="err">日曜は授業がありません</p>
+      ) : slot.loading && !slot.data ? (
+        <Loading />
+      ) : already ? (
+        <p className="err">{m.student_name}はこの時限にもう入っています</p>
+      ) : (
+        <div className="mk-targets" role="radiogroup" aria-label="入れる授業">
+          {lessons.map((a, i) => (
+            <button key={a.id} type="button" role="radio" aria-checked={target === i} className={`mk-target${target === i ? ' on' : ''}`} onClick={() => setTarget(i)}>
+              <b>{a.teacher_id ? names.get(a.teacher_id) ?? '（削除済み）' : a.teacher_name || '講師未定'}</b>
+              <span>{a.seat != null ? `席${a.seat}` : '席—'}</span>
+              <span className="muted">{a.students || '生徒なし'}</span>
+            </button>
+          ))}
+          <button type="button" role="radio" aria-checked={target === 'new'} className={`mk-target${target === 'new' ? ' on' : ''}`} onClick={() => setTarget('new')}>
+            <b>＋ 新しい授業</b>
+            <span className="muted">講師未定{freeSeat ? `・席${freeSeat}` : ''}</span>
+          </button>
+        </div>
+      )}
+    </Modal>
   )
 }
 

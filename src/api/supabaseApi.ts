@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { AdminLineStatus, Api, AttendanceData, FixedAbsence, LineStatus, SkillSheet, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
-import type { Settings } from '../lib/dates'
+import { todayJST, type Settings } from '../lib/dates'
 
 /** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
 export const ID_DOMAIN = 'juku-shift.invalid'
@@ -234,9 +234,12 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async listMakeups() {
+      // 振替の日が過ぎたものは「済」にしてから読む
+      const done = await sb.from('makeups').update({ done: true, done_at: new Date().toISOString() }).eq('done', false).lt('to_date', todayJST())
+      fail(done.error)
       const { data, error } = await sb
         .from('makeups')
-        .select('id, slot_date, period, teacher_name, student_id, student_name, grade, subject, done, done_at, created_at')
+        .select('id, slot_date, period, teacher_name, student_id, student_name, grade, subject, done, done_at, created_at, to_date, to_period')
         .order('slot_date')
         .order('period')
       fail(error)
@@ -251,6 +254,11 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     async setMakeupDone(id, done) {
       const { error } = await sb.from('makeups').update({ done, done_at: done ? new Date().toISOString() : null }).eq('id', id)
+      fail(error)
+    },
+
+    async setMakeupSchedule(id, date, period) {
+      const { error } = await sb.from('makeups').update({ to_date: date, to_period: period }).eq('id', id)
       fail(error)
     },
 

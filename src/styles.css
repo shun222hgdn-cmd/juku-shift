@@ -1214,3 +1214,16 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .ss-name { padding: 5px 12px; border-radius: 999px; background: var(--shade); font-size: .9rem; color: var(--ink-2); }
 .ss-name.miss { background: var(--red-bg); color: var(--red); font-weight: 700; }
 .ss-all { margin: 0; font-weight: 700; color: var(--green); }
+
+/* 振替の日時を決める */
+.mk-sched { white-space: nowrap; }
+.mk-to { font-size: .8rem; font-weight: 700; color: var(--green); white-space: nowrap; }
+.mk-from { margin: 0 0 10px; }
+.mk-sched-when { display: flex; gap: 8px; margin-bottom: 12px; }
+.mk-sched-when input, .mk-sched-when select { height: 40px; }
+.mk-sched-when input { flex: 1; }
+.mk-targets { display: grid; gap: 6px; }
+.mk-target { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); cursor: pointer; font-size: .9rem; }
+.mk-target .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mk-target.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fafaf6; }
+.err { color: var(--red); font-size: .88rem; font-weight: 700; margin: 4px 0; }
