@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { api, type FixedAbsence, type Student, type Teacher } from '../api'
+import { api, type FixedAbsence, type Student, type Teacher, type TeacherFixedRow } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
 import { computeStats } from '../lib/fairness'
@@ -7,6 +7,7 @@ import {
   DAY_LABELS,
   PERIODS,
   addDays,
+  dayOfWeek,
   deadlineLabel,
   formatMD,
   isWeekOpen,
@@ -54,15 +55,17 @@ export function ShiftBoard({
   const to = addDays(weekStart, 5)
 
   const { data, error, loading, reload } = useLoad(async () => {
-    const [avail, assignments, subs, pubs, recruits, absences] = await Promise.all([
+    const [avail, assignments, subs, pubs, recruits, absences, fixed] = await Promise.all([
       api.getAvailability(from, to),
       api.getAssignments(from, to),
       api.getSubmissions(weekStart, weekStart),
       api.listPublished(),
       api.recruitAdminList().catch(() => []),
       api.listAbsences().catch((): FixedAbsence[] => []),
+      api.listTeacherFixed().catch((): TeacherFixedRow[] => []),
     ])
     return {
+      fixed: fixed.filter((f) => f.adopted),
       absences,
       recruits: recruits.filter((r) => r.status === 'open'),
       avail,
@@ -92,6 +95,16 @@ export function ShiftBoard({
     recruitingOf(a.slot_date, a.period).some((ids) => ids.some((id) => (a.student_ids ?? []).includes(id)))
   const unseen = data.absences.filter((b) => !b.seen)
   const offsAt = (d: string, p: number) => data.absences.filter((b) => b.slot_date === d && b.period === p)
+  /** その時限に入れる講師：〇を出した講師と、毎週固定の講師（休みにした日は除く） */
+  const okAt = (d: ISODate, p: number) => {
+    const off = new Set(offsAt(d, p).map((b) => b.teacher_id))
+    const ids = [
+      ...weekAvail.filter((a) => a.slot_date === d && a.period === p).map((a) => a.teacher_id),
+      ...data.fixed.filter((f) => f.dow === dayOfWeek(d) && f.period === p).map((f) => f.teacher_id),
+      ...weekAssign.filter((a) => a.slot_date === d && a.period === p && a.fixed_id && a.teacher_id).map((a) => a.teacher_id!),
+    ]
+    return [...new Set(ids)].filter((id) => !off.has(id))
+  }
 
   async function seeAbsence(b?: FixedAbsence) {
     try {
@@ -230,7 +243,7 @@ export function ShiftBoard({
                     </th>
                     {days.map((d) => {
                       const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
-                      const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
+                      const availCount = okAt(d, p.no).length
                       return (
                         <td key={d}>
                           <button
@@ -277,7 +290,7 @@ export function ShiftBoard({
           teachers={teachers}
           students={students}
           stats={stats}
-          available={weekAvail.filter((a) => a.slot_date === slot.date && a.period === slot.period).map((a) => a.teacher_id)}
+          available={okAt(slot.date, slot.period)}
           assignments={weekAssign.filter((a) => a.slot_date === slot.date && a.period === slot.period)}
           start={slot.start}
           recruiting={recruitingOf(slot.date, slot.period)}
