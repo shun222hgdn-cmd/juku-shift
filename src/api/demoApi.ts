@@ -17,7 +17,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v17'
+const KEY = 'juku-shift-demo-v18'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -209,6 +209,17 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
     ['t5', 1, 8, true], ['t5', 3, 8, false],
     ['t8', 4, 7, false], ['t8', 4, 8, false],
   ]
+  // 固定の希望が集まりすぎた枠（未採用で講師があふれている例）
+  const crowd: [number, number, number[]][] = [
+    [1, 6, [6, 7, 9, 10, 11, 12, 13, 14, 15]],
+    [1, 7, [6, 9, 12, 16, 18]],
+    [2, 7, [4, 6, 7, 9, 10, 11, 12]],
+    [3, 7, [10, 11, 13, 14, 16, 17, 19]],
+    [4, 6, [6, 7, 12, 15, 20]],
+    [5, 7, [9, 11, 13, 14, 16, 18, 19, 20]],
+    [6, 4, [4, 7, 10, 12, 17, 18]],
+  ]
+  for (const [dow, period, ts] of crowd) for (const n of ts) fx.push([`t${n}`, dow, period, false])
   for (const [t, dow, period, adopted] of fx) db.teacherFixed.push({ teacher_id: t, dow, period, adopted })
   // 授業そのものの固定：来週の授業をいくつか毎週固定にする
   db.lessonFixed = []
