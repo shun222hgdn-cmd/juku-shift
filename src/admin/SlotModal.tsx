@@ -378,7 +378,7 @@ function LessonRow(props: {
     if (!t) return null
     const taken = usedTeachers.has(id) && id !== l.teacher_id
     return (
-      <option key={id} value={id} disabled={taken} className={ng ? 'opt-ng' : undefined}>
+      <option key={id} value={id} disabled={taken} className={ng ? 'opt-ng' : 'opt-ok'}>
         {ng ? `⚠ ${t.name}（〇なし）` : t.name}
       </option>
     )
@@ -406,12 +406,12 @@ function LessonRow(props: {
               onChange({ teacher_id: e.target.value || null, teacher_name: '' })
             }
           }}
-          className={`ls-teacher${l.teacher_id || typing ? '' : ' tbd'}${ng ? ' ng' : ''}`}
+          className={`ls-teacher${l.teacher_id || typing ? '' : ' tbd'}${ng ? ' ng' : l.teacher_id ? ' ok' : ''}`}
           aria-label="講師"
         >
           <option value="">講師未定</option>
-          <option value="__free">手入力…</option>
           {okIds.length > 0 && <optgroup label="〇の講師">{okIds.map((id) => option(id))}</optgroup>}
+          <option value="__free">手入力…</option>
           {ngIds.length > 0 && <optgroup label="⚠ 〇を出していない講師">{ngIds.map((id) => option(id, true))}</optgroup>}
         </select>
         {typing && (

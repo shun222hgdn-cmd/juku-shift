@@ -1269,3 +1269,41 @@ thead .sk-who, thead .sk-at { z-index: 3; }
   .ls-stu { grid-template-columns: 1fr 7em 40px; padding-left: 10px; }
   .ls-add { grid-template-columns: 1fr; }
 }
+
+/* 〇の講師は青 */
+.ls-head option.opt-ok { color: #1f5fbf; font-weight: 700; }
+.ls-head .ls-teacher.ok { color: #1f5fbf; }
+
+/* 振替を追加：日付・時限をタップで */
+.mk-when { grid-column: 1 / -1; display: grid; gap: 10px; }
+.mk-days { position: relative; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.mk-day { flex: 0 0 auto; width: 58px; height: 58px; display: grid; place-content: center; gap: 2px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; cursor: pointer; scroll-snap-align: center; color: var(--ink); }
+.mk-day small { font-size: .72rem; color: var(--muted); }
+.mk-day b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.mk-day.past { background: var(--shade); }
+.mk-day.sat small { color: #1f5fbf; }
+.mk-day.today { border-color: var(--ink); }
+.mk-day.today small { color: var(--ink); font-weight: 700; }
+.mk-day.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mk-day.on small { color: #fff; }
+.mk-day.other b { color: var(--muted); }
+.mk-other { max-width: 12em; height: 42px; }
+.mk-periods { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.mk-period { height: 52px; display: grid; place-content: center; gap: 1px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; cursor: pointer; color: var(--ink); }
+.mk-period b { font-size: .95rem; }
+.mk-period small { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mk-period.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mk-period.on small { color: #ddd; }
+.mk-lessons { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk-lesson { display: grid; gap: 2px; text-align: left; padding: 8px 12px; border: 1px dashed var(--muted); border-radius: 8px; background: #fff; cursor: pointer; color: var(--ink); max-width: 100%; }
+.mk-lesson b { font-size: .9rem; }
+.mk-lesson span { font-size: .78rem; color: var(--ink-2); }
+.mk-lesson.on { border: 2px solid var(--ink); background: var(--shade); }
+@media (max-width: 560px) { .mk-periods { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.mk-lesson { cursor: default; border-style: solid; border-color: var(--rule); }
+.mk-lesson-stus { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mk-pick { height: 38px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 19px; background: #fff; cursor: pointer; font-size: .9rem; font-weight: 700; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.mk-pick small { font-weight: 400; color: var(--muted); font-size: .75rem; }
+.mk-pick:hover { border-color: var(--ink); }
+.mk-pick.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.mk-pick.on small { color: #ddd; }

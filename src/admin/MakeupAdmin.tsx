@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type Makeup, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { GradeSelect, SubjectSelect } from '../components/grade'
-import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
+import { DAY_LABELS, PERIODS, addDays, dayOfWeek, formatMD, todayJST, type ISODate } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 
 /** 運営：振替リスト。いつ・だれ先生の授業・何の科目が振替になったかを生徒ごとに。振替をしたら「済」 */
@@ -147,8 +147,20 @@ function MakeupForm({
   onAdd: (m: { slot_date: string; period: number; teacher_name: string; student_id: string | null; student_name: string; grade: number | null; subject: string }) => void
   onCancel: () => void
 }) {
-  const [date, setDate] = useState(todayJST())
+  const today = todayJST()
+  const [date, setDate] = useState<ISODate>(dayOfWeek(today) === 0 ? addDays(today, -1) : today)
   const [period, setPeriod] = useState(6)
+  const [otherDay, setOtherDay] = useState(false)
+  // 1週間前〜2週間後（日曜なし）
+  const days = Array.from({ length: 21 }, (_, i) => addDays(today, i - 7)).filter((d) => dayOfWeek(d) !== 0)
+  const slot = useLoad(async () => (await api.getAssignments(date, date)).filter((a) => a.period === period && (a.student_ids.length > 0 || (a.guests ?? []).length > 0)), [date, period])
+  const tName = new Map(teachers.map((t) => [t.id, t.name]))
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = strip.current
+    const t = el?.querySelector<HTMLElement>('.mk-day.on')
+    if (el && t) el.scrollLeft = t.offsetLeft - el.clientWidth / 2 + t.clientWidth / 2
+  }, [])
   const [tid, setTid] = useState('')
   const [teacherFree, setTeacherFree] = useState('')
   const teacher = tid === '__free' ? teacherFree.trim() : (teachers.find((t) => t.id === tid)?.name ?? '')
@@ -171,20 +183,62 @@ function MakeupForm({
         onAdd({ slot_date: date, period, teacher_name: teacher, student_id: st?.id ?? null, student_name: name, grade, subject: subject.trim() })
       }}
     >
-      <label className="field">
-        日付
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-      </label>
-      <label className="field">
-        時限
-        <select value={period} onChange={(e) => setPeriod(Number(e.target.value))}>
-          {PERIODS.map((p) => (
-            <option key={p.no} value={p.no}>
-              {p.no}限 {p.start}〜
-            </option>
+      <div className="mk-when">
+        <div ref={strip} className="mk-days" role="radiogroup" aria-label="日付">
+          {days.map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={d === date} className={`mk-day${d === date ? ' on' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}${dayOfWeek(d) === 6 ? ' sat' : ''}`} onClick={() => { setDate(d); setOtherDay(false) }}>
+              <small>{d === today ? '今日' : DAY_LABELS[dayOfWeek(d) - 1]}</small>
+              <b>{Number(d.slice(5, 7))}/{Number(d.slice(8))}</b>
+            </button>
           ))}
-        </select>
-      </label>
+          <button type="button" className={`mk-day other${otherDay || !days.includes(date) ? ' on' : ''}`} onClick={() => setOtherDay(true)}>
+            <small>ほかの日</small>
+            <b>…</b>
+          </button>
+        </div>
+        {(otherDay || !days.includes(date)) && <input type="date" className="mk-other" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="日付" />}
+        <div className="mk-periods" role="radiogroup" aria-label="時限">
+          {PERIODS.map((p) => (
+            <button key={p.no} type="button" role="radio" aria-checked={p.no === period} className={`mk-period${p.no === period ? ' on' : ''}`} onClick={() => setPeriod(p.no)}>
+              <b>{p.no}限</b>
+              <small>{p.start}</small>
+            </button>
+          ))}
+        </div>
+        {slot.data && slot.data.length > 0 && (
+          <div className="mk-lessons">
+            {slot.data.map((a) => {
+              const tn = a.teacher_id ? tName.get(a.teacher_id) ?? '' : a.teacher_name ?? ''
+              const pickTeacher = () => {
+                if (a.teacher_id) setTid(a.teacher_id)
+                else if (a.teacher_name) { setTid('__free'); setTeacherFree(a.teacher_name) }
+              }
+              return (
+                <div key={a.id} className="mk-lesson">
+                  <b>{tn || '講師未定'}</b>
+                  <div className="mk-lesson-stus">
+                    {a.student_ids.map((id) => {
+                      const x = students.find((y) => y.id === id)
+                      if (!x) return null
+                      const subj = a.subjects?.[id] ?? ''
+                      return (
+                        <button key={id} type="button" className={`mk-pick${sid === id && teacher === tn ? ' on' : ''}`} onClick={() => { pickTeacher(); setSid(id); setSubject(subj) }}>
+                          {x.name}<small>{gradeLabel(x.grade)}{subj ? `・${subj}` : ''}</small>
+                        </button>
+                      )
+                    })}
+                    {(a.guests ?? []).filter((g) => g.name.trim()).map((g, i) => (
+                      <button key={`g${i}`} type="button" className={`mk-pick${typing && guest === g.name && teacher === tn ? ' on' : ''}`} onClick={() => { pickTeacher(); setSid('__free'); setGuest(g.name); if (g.grade) setGuestGrade(g.grade); setSubject(g.subject ?? '') }}>
+                        {g.name}<small>{g.grade ? gradeLabel(g.grade) : ''}{g.subject ? `・${g.subject}` : ''}</small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
       <label className="field">
         先生
         <select value={tid} onChange={(e) => setTid(e.target.value)}>
