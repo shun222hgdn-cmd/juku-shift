@@ -297,7 +297,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             onRemove={() => remove(l.key)}
             busy={busy}
             onFix={() => (l.fixed_id ? unfix(l) : fix(l))}
-            onMakeup={l.student_ids.length > 0 || l.guests.some((g) => g.name.trim()) ? () => toMakeup(l) : undefined}
+            onMakeup={diffDays(date, today) >= -7 && (l.student_ids.length > 0 || l.guests.some((g) => g.name.trim())) ? () => toMakeup(l) : undefined}
             recruitOpen={l.student_ids.length > 0 && recruiting.some((ids) => ids.some((id) => l.student_ids.includes(id)))}
             canRecruit={l.student_ids.length > 0 && assignments.some((a) => l.student_ids.every((id) => (a.student_ids ?? []).includes(id)))}
             onRecruit={async (note) => {
