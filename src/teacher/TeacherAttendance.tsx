@@ -6,7 +6,7 @@ import { WageCard } from './WageCard'
 import './TeacherAttendance.css'
 
 const MAX_KOMA = 6
-const JIMU_STEP = 15
+const JIMU_STEP = 5
 const MAX_JIMU = 720
 type Rec = { koma: number; jimu: number }
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
@@ -198,7 +198,12 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                     </div>
                     <p className="tap-att-sub">事務作業</p>
                     <div className="tap-att-stepper jimu">
-                      <button type="button" aria-label="事務を15分減らす" disabled={jimu <= 0} onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}>
+                      <button
+                        type="button"
+                        aria-label={`事務を${JIMU_STEP}分減らす`}
+                        disabled={jimu <= 0}
+                        onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}
+                      >
                         −
                       </button>
                       <output aria-live="polite" className={jimu === 0 ? 'empty' : ''}>
@@ -206,7 +211,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                       </output>
                       <button
                         type="button"
-                        aria-label="事務を15分増やす"
+                        aria-label={`事務を${JIMU_STEP}分増やす`}
                         disabled={jimu >= MAX_JIMU}
                         onClick={() => setJimu(Math.min(MAX_JIMU, jimu + JIMU_STEP))}
                       >
