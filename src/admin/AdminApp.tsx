@@ -5,6 +5,7 @@ import { api } from '../api'
 import { ErrorBox, Loading, useLoad } from '../components/ui'
 import { addDays, todayJST, weekLabel, weekStartOf, type ISODate } from '../lib/dates'
 import { ShiftBoard } from './ShiftBoard'
+import { TeacherCalendar } from './TeacherCalendar'
 import { SubmissionStatus } from './SubmissionStatus'
 import { FeedbackInbox } from './FeedbackInbox'
 import { TeachersAdmin } from './TeachersAdmin'
@@ -15,7 +16,7 @@ import { SkillsAdmin } from './SkillsAdmin'
 import { AttendanceAdmin } from './AttendanceAdmin'
 import { MakeupAdmin } from './MakeupAdmin'
 
-type Tab = 'board' | 'recruit' | 'makeup' | 'status' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
+type Tab = 'board' | 'recruit' | 'makeup' | 'status' | 'calendar' | 'chat' | 'feedback' | 'attendance' | 'skills' | 'teachers' | 'students' | 'settings'
 
 export function AdminApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>('board')
@@ -75,6 +76,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
     { id: 'recruit', label: '急募', count: recruitWaiting },
     { id: 'makeup', label: '振替', count: makeupLeft },
     { id: 'status', label: '提出状況' },
+    { id: 'calendar', label: '講師の予定' },
     { id: 'chat', label: 'チャット', count: chatUnread },
     { id: 'feedback', label: '意見箱', count: unread },
     'sep',
@@ -128,6 +130,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           {tab === 'recruit' && <RecruitAdmin teachers={teachers} onChanged={refreshRecruit} />}
           {tab === 'makeup' && <MakeupAdmin teachers={teachers} students={students} onChanged={refreshMakeup} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}
+          {tab === 'calendar' && <TeacherCalendar teachers={teachers} />}
           {tab === 'chat' && <AdminChat teachers={teachers} onRead={refreshChat} />}
           {tab === 'feedback' && <FeedbackInbox onChanged={base.reload} />}
           {tab === 'attendance' && <AttendanceAdmin teachers={teachers} />}

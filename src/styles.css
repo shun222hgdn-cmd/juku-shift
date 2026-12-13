@@ -1126,3 +1126,29 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 @media (min-width: 1200px) {
   .board-wrap:has(.day-grid) { overflow-x: auto; }
 }
+
+/* 講師の予定（講師ごとの1か月表） */
+.tc-names { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tc-names button { border: 1px solid var(--rule); background: var(--paper); border-radius: 999px; padding: 6px 14px; font-size: .9rem; cursor: pointer; color: var(--ink); }
+.tc-names button.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.tc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .84rem; color: var(--ink-2); margin: 4px 0 12px; }
+.tc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tc-k { display: inline-grid; place-items: center; width: 34px; height: 22px; border-radius: 4px; font-style: normal; font-size: .72rem; font-weight: 700; }
+.tc-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+.tc-week { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--r); padding: 12px; }
+.tc-week header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .92rem; }
+.tc-grid { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+.tc-grid thead th { font-size: .8rem; font-weight: 700; padding: 2px 0; line-height: 1.15; }
+.tc-grid thead th small { display: block; font-weight: 400; color: var(--ink-3, #888); font-size: .7rem; }
+.tc-grid thead th.today span, .tc-grid thead th.today small { color: var(--red); }
+.tc-grid tbody th { font-size: .72rem; font-weight: 400; color: var(--ink-2); text-align: right; padding-right: 4px; width: 40px; white-space: nowrap; }
+.tc-grid td { height: 26px; border-radius: 4px; text-align: center; font-size: .74rem; font-weight: 700; }
+.tc-grid td.no, .tc-k.no { background: rgba(120, 120, 120, .16); }
+.tc-grid td.ok, .tc-k.ok { background: rgba(46, 160, 90, .16); color: #1f7a45; box-shadow: inset 0 0 0 1px rgba(46, 160, 90, .35); }
+.tc-grid td.as, .tc-k.as { background: rgba(40, 100, 200, .85); color: #fff; }
+.tc-grid td.ns, .tc-k.ns { background: repeating-linear-gradient(45deg, rgba(200, 80, 60, .07) 0 5px, transparent 5px 10px); box-shadow: inset 0 0 0 1px rgba(200, 80, 60, .2); color: rgba(200, 80, 60, .8); }
+.tc-grid td.past { opacity: .4; }
+@media (max-width: 560px) {
+  .tc-weeks { grid-template-columns: 1fr; }
+  .tc-week { padding: 10px 8px; }
+}
