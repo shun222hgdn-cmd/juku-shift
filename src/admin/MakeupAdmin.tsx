@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, type Makeup, type Student, type Teacher } from '../api'
-import { ErrorBox, Loading, Modal, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
+import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { GradeSelect, SubjectSelect } from '../components/grade'
-import { PERIODS, addDays, dayOfWeek, formatMD, periodLabel, todayJST, type ISODate } from '../lib/dates'
+import { PERIODS, addDays, formatMD, todayJST } from '../lib/dates'
 import { compareStudents, gradeLabel } from '../lib/grades'
 
 /** 運営：振替リスト。いつ・だれ先生の授業・何の科目が振替になったかを生徒ごとに。振替をしたら「済」 */
@@ -13,7 +13,6 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
   const [view, setView] = useState<'todo' | 'done'>('todo')
   const [adding, setAdding] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
-  const [scheduling, setScheduling] = useState<Makeup | null>(null)
 
   async function run(id: string, fn: () => Promise<void>, msg: string) {
     setBusy(id)
@@ -111,21 +110,6 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
                       {x.grade != null && <small>{gradeLabel(x.grade)}</small>}
                     </span>
                     <span className={`mk-subj${x.subject ? '' : ' none'}`}>{x.subject || '科目なし'}</span>
-                    {x.to_date && x.to_period ? (
-                      x.done ? (
-                        <span className="mk-to">→ {formatMD(x.to_date)} {x.to_period}限</span>
-                      ) : (
-                        <button type="button" className="link mk-to" disabled={busy === x.id} onClick={() => setScheduling(x)}>
-                          → {formatMD(x.to_date)} {x.to_period}限
-                        </button>
-                      )
-                    ) : (
-                      !x.done && (
-                        <button type="button" className="btn small mk-sched" disabled={busy === x.id} onClick={() => setScheduling(x)}>
-                          日時を決める
-                        </button>
-                      )
-                    )}
                     {x.done && x.done_at && <span className="mk-at">{formatMD(x.done_at.slice(0, 10))} 済・{formatMD(addDays(x.done_at.slice(0, 10), 7))}に消えます</span>}
                     <span className="grow" />
                     <button
@@ -146,71 +130,7 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
           </ul>
         )}
       </section>
-      {scheduling && (
-        <ScheduleModal
-          m={scheduling}
-          onClose={() => setScheduling(null)}
-          onDone={() => {
-            setScheduling(null)
-            list.reload()
-            onChanged()
-          }}
-        />
-      )}
     </>
-  )
-}
-
-/** 振替の日時を決める（シフト表とは連携しない、メモとして記録） */
-function ScheduleModal({ m, onClose, onDone }: { m: Makeup; onClose: () => void; onDone: () => void }) {
-  const toast = useToast()
-  const today = todayJST()
-  const [date, setDate] = useState<ISODate | ''>(m.to_date ?? '')
-  const [period, setPeriod] = useState(m.to_period ?? 0)
-  const [saving, setSaving] = useState(false)
-  const sunday = !!date && dayOfWeek(date) === 0
-
-  async function save() {
-    if (!date || !period) return
-    setSaving(true)
-    try {
-      await api.setMakeupSchedule(m.id, date, period)
-      toast(`${m.student_name}の振替を ${formatMD(date)} ${period}限にしました`)
-      onDone()
-    } catch (e) {
-      toast(errorMessage(e), true)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <Modal
-      title={`${m.student_name}の振替`}
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn" onClick={onClose}>キャンセル</button>
-          <button className="btn primary" disabled={!date || !period || saving || sunday} onClick={save}>
-            {saving ? '保存中…' : '決める'}
-          </button>
-        </>
-      }
-    >
-      <p className="muted small mk-from">
-        {formatMD(m.slot_date)} {m.period}限{m.teacher_name ? `・${m.teacher_name}` : ''}{m.subject ? `・${m.subject}` : ''} の分
-      </p>
-      <div className="mk-sched-when">
-        <input type="date" value={date} min={today} onChange={(e) => setDate(e.target.value)} aria-label="振替の日" />
-        <select value={period} onChange={(e) => setPeriod(Number(e.target.value))} aria-label="時限">
-          <option value={0} disabled>時限</option>
-          {PERIODS.map((p) => (
-            <option key={p.no} value={p.no}>{periodLabel(p.no)}</option>
-          ))}
-        </select>
-      </div>
-      {sunday && <p className="err">日曜は授業がありません</p>}
-    </Modal>
   )
 }
 
