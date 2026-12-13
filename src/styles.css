@@ -1152,3 +1152,5 @@ thead .sk-who, thead .sk-at { z-index: 3; }
   .tc-weeks { grid-template-columns: 1fr; }
   .tc-week { padding: 10px 8px; }
 }
+.tc-k { width: auto; min-width: 34px; padding: 0 6px; }
+.tc-grid td.as { font-size: .64rem; white-space: nowrap; overflow: hidden; letter-spacing: -.02em; }

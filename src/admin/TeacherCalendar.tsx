@@ -55,7 +55,7 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
       {data && t && (
         <>
           <div className="tc-legend">
-            <span><i className="tc-k as">授業</i>授業が入っている</span>
+            <span><i className="tc-k as">固定授業</i></span>
             <span><i className="tc-k ok">〇</i>入れる</span>
             <span><i className="tc-k no" />入れない</span>
             <span><i className="tc-k ns">未</i>未提出</span>
@@ -77,10 +77,10 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
                     </b>
                     {submitted ? (
                       <span className="muted">
-                        〇 {okCount}・授業 {lessons.size}
+                        〇 {okCount}・固定授業 {lessons.size}
                       </span>
                     ) : (
-                      <span className="badge warn">未提出{lessons.size ? `・授業 ${lessons.size}` : ''}</span>
+                      <span className="badge warn">未提出{lessons.size ? `・固定授業 ${lessons.size}` : ''}</span>
                     )}
                   </header>
                   <table className="tc-grid">
@@ -105,8 +105,8 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
                             const past = d < today
                             const cls = l ? 'as' : !submitted ? 'ns' : ok.has(k) ? 'ok' : 'no'
                             return (
-                              <td key={d} className={`${cls}${past ? ' past' : ''}`} title={l ? l.students || '授業（生徒未定）' : undefined}>
-                                {l ? '授業' : cls === 'ok' ? '〇' : ''}
+                              <td key={d} className={`${cls}${past ? ' past' : ''}`} title={l ? l.students || '固定授業（生徒未定）' : undefined}>
+                                {l ? '固定授業' : cls === 'ok' ? '〇' : ''}
                               </td>
                             )
                           })}
