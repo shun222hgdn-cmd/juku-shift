@@ -1182,3 +1182,6 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .fa-list li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 .fa-add { display: flex; gap: 8px; }
 .fa-add select { flex: 1; height: 38px; }
+.fa-slot .fa-more { background: var(--paper); border: 1px solid var(--ink-2); color: var(--ink); font-weight: 700; }
+.fa-slot .fa-more.wait { border: 1px dashed var(--red); color: var(--red); }
+.fa-list { max-height: 50vh; overflow-y: auto; }

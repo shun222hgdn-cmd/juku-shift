@@ -3,6 +3,9 @@ import { api, type Teacher, type TeacherFixedRow } from '../api'
 import { ErrorBox, Loading, Modal, errorMessage, useLoad, useToast } from '../components/ui'
 import { DAY_LABELS, PERIODS, periodLabel } from '../lib/dates'
 
+/** 1マスに名前を出す人数（それより多いと「ほか◯人」にまとめる） */
+const MAX_SHOW = 4
+
 /** 運営：講師の「固定で入れる曜日・時限」を1枚の週カレンダーで。マスを押すと採用・追加できる */
 export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
   const toast = useToast()
@@ -70,11 +73,16 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
                   return (
                     <td key={d} className="fa-slot">
                       <button onClick={() => setOpen({ dow: i + 1, period: p.no })} aria-label={`${d}曜${p.no}限 ${list.length}人`}>
-                        {list.map((f) => (
+                        {list.slice(0, list.length > MAX_SHOW ? MAX_SHOW - 1 : MAX_SHOW).map((f) => (
                           <span key={f.teacher_id} className={f.adopted ? 'fa-on' : 'fa-wait'}>
                             {byId.get(f.teacher_id)?.name.replace(/先生$/, '')}
                           </span>
                         ))}
+                        {list.length > MAX_SHOW && (
+                          <span className={`fa-more${list.slice(MAX_SHOW - 1).some((f) => !f.adopted) ? ' wait' : ''}`}>
+                            ほか{list.length - MAX_SHOW + 1}人
+                          </span>
+                        )}
                         <span className="fa-plus">＋</span>
                       </button>
                     </td>
@@ -87,7 +95,7 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
       </div>
 
       {open && (
-        <Modal title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}`} onClose={() => setOpen(null)}>
+        <Modal title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}${cell.length ? `（${cell.length}人）` : ''}`} onClose={() => setOpen(null)}>
           {cell.length > 0 && (
             <ul className="fa-list">
               {cell.map((f: TeacherFixedRow) => (
