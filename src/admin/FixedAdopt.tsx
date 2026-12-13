@@ -12,6 +12,7 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
   const { data, error, reload } = useLoad(() => api.listTeacherFixed(), [])
   const [open, setOpen] = useState<{ dow: number; period: number } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<'all' | 'teacher'>('all')
 
   async function run(fn: () => Promise<number>, msg: (n: number) => string) {
     setBusy(true)
@@ -46,10 +47,31 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
         <h2>固定で入れる曜日・時限</h2>
         {waiting > 0 && <span className="badge warn">未採用 {waiting}</span>}
       </div>
+      <div className="mode-switch fa-view" role="tablist" aria-label="表示">
+        <button role="tab" aria-selected={view === 'all'} className={view === 'all' ? 'on' : ''} onClick={() => setView('all')}>
+          全体
+        </button>
+        <button role="tab" aria-selected={view === 'teacher'} className={view === 'teacher' ? 'on' : ''} onClick={() => setView('teacher')}>
+          講師ごと
+        </button>
+      </div>
       <div className="tc-legend">
         <span><i className="tc-k fa-on">採用中</i></span>
-        <span><i className="tc-k fa-wait">未採用</i></span>
+        <span><i className="tc-k fa-wait">{view === 'teacher' ? '採用する' : '未採用'}</i></span>
       </div>
+      {view === 'teacher' ? (
+        <ByTeacher
+          teachers={teachers.filter((t) => t.active)}
+          rows={rows}
+          busy={busy}
+          onAdopt={(f) =>
+            run(
+              () => api.adoptTeacherFixed(f.teacher_id, f.dow, f.period, true),
+              (n) => `採用しました${n ? `（シフト表に${n}コマ追加）` : ''}`,
+            )
+          }
+        />
+      ) : (
       <div className="fa-wrap">
         <table className="tc-grid fa-big">
           <thead>
@@ -94,6 +116,7 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
           </tbody>
         </table>
       </div>
+      )}
 
       {open && (
         <Modal title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}${cell.length ? `（${cell.length}人）` : ''}`} onClose={() => setOpen(null)}>
@@ -124,5 +147,58 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
         </Modal>
       )}
     </section>
+  )
+}
+
+/** 講師ごとの週カレンダー。未採用のマスをタップすると採用する（やめるのは「全体」から） */
+function ByTeacher({ teachers, rows, busy, onAdopt }: { teachers: Teacher[]; rows: TeacherFixedRow[]; busy: boolean; onAdopt: (f: TeacherFixedRow) => void }) {
+  const list = teachers
+    .map((t) => ({ t, slots: rows.filter((f) => f.teacher_id === t.id) }))
+    .filter((x) => x.slots.length > 0)
+  if (list.length === 0) return <p className="muted">まだ誰も登録していません</p>
+  return (
+    <div className="tc-weeks">
+      {list.map(({ t, slots }) => {
+        const at = new Map(slots.map((f) => [`${f.dow}_${f.period}`, f]))
+        const wait = slots.filter((f) => !f.adopted).length
+        return (
+          <section key={t.id} className="tc-week">
+            <header>
+              <b>{t.name}</b>
+              {wait > 0 ? <span className="badge warn">未採用 {wait}</span> : <span className="muted">採用中 {slots.length}</span>}
+            </header>
+            <table className="tc-grid">
+              <thead>
+                <tr>
+                  <th />
+                  {DAY_LABELS.map((d) => (
+                    <th key={d}>{d}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PERIODS.map((p) => (
+                  <tr key={p.no}>
+                    <th>{p.start}</th>
+                    {DAY_LABELS.map((d, i) => {
+                      const f = at.get(`${i + 1}_${p.no}`)
+                      if (!f) return <td key={d} className="no" />
+                      if (f.adopted) return <td key={d} className="fa-cell"><span className="fa-on">採用中</span></td>
+                      return (
+                        <td key={d} className="fa-cell">
+                          <button className="fa-wait" disabled={busy} aria-label={`${t.name} ${d}曜${p.no}限を採用する`} onClick={() => onAdopt(f)}>
+                            採用する
+                          </button>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )
+      })}
+    </div>
   )
 }
