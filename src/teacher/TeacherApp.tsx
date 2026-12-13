@@ -93,7 +93,10 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           return
         }
         const a = { teacherId: session.teacherId, token: session.token }
-        api.recruitList(a).then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied && !r.mine).length)).catch(() => {})
+        api
+          .recruitList(a)
+          .then((rs) => setOpenRecruits(rs.filter((r) => r.status === 'open' && !r.applied && !r.mine).length))
+          .catch(() => {})
         return api.chatUnread(a).then(setUnread)
       })
       .catch(() => {})
@@ -110,7 +113,9 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
       {me && (
         <button
           className="hbtn me"
-          onClick={async () => (await dialog.confirm(`${me.name}、この端末からログアウトしますか？\n次に開くときはパスワードが必要です。`, { ok: 'ログアウト' })) && choose(null)}
+          onClick={async () =>
+            (await dialog.confirm(`${me.name}、この端末からログアウトしますか？\n次に開くときはパスワードが必要です。`, { ok: 'ログアウト' })) && choose(null)
+          }
           title="名前を選び直す（この端末からログアウト）"
         >
           <Avatar name={me.name} />
@@ -120,8 +125,18 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
     </header>
   )
 
-  if (loading && !data) return <Gate back={onExit} step="講師"><Loading /></Gate>
-  if (error || !data) return <Gate back={onExit} step="講師"><ErrorBox message={error ?? '読み込めませんでした'} onRetry={reload} /></Gate>
+  if (loading && !data)
+    return (
+      <Gate back={onExit} step="講師">
+        <Loading />
+      </Gate>
+    )
+  if (error || !data)
+    return (
+      <Gate back={onExit} step="講師">
+        <ErrorBox message={error ?? '読み込めませんでした'} onRetry={reload} />
+      </Gate>
+    )
 
   const active = data.teachers.filter((t) => t.active)
   const me = active.find((t) => t.id === meId)
@@ -202,7 +217,12 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           { id: 'schedule', label: 'シフト表', icon: icon('M4 5h16v15H4zM4 10h16M9 5v15M8 3v4M16 3v4') },
           { id: 'attendance', label: '勤怠', icon: icon('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2') },
           { id: 'recruit', label: '急募', count: openRecruits, icon: icon('M12 4v9M12 17v.5M4.5 20h15L12 4z') },
-          { id: 'chat', label: 'チャット', count: tab === 'chat' ? 0 : unread, icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5') },
+          {
+            id: 'chat',
+            label: 'チャット',
+            count: tab === 'chat' ? 0 : unread,
+            icon: icon('M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5'),
+          },
           { id: 'more', label: '科目・意見', icon: icon('M4 6h16M4 12h16M4 18h16') },
         ]}
       />

@@ -61,7 +61,15 @@ export function AdminChat({ teachers, onRead }: { teachers: Teacher[]; onRead: (
       </div>
       <div className="chat-main">
         {current ? (
-          <Conversation key={current.id} teacher={current} onRead={() => { loadThreads(); onRead() }} onBack={() => setSel(null)} />
+          <Conversation
+            key={current.id}
+            teacher={current}
+            onRead={() => {
+              loadThreads()
+              onRead()
+            }}
+            onBack={() => setSel(null)}
+          />
         ) : (
           <p className="chat-empty">左の一覧から講師を選んでください。</p>
         )}
@@ -98,7 +106,9 @@ function Conversation({ teacher, onRead, onBack }: { teacher: Teacher; onRead: (
       otherName={`${teacher.name}`}
       header={
         <div className="chat-head">
-          <button className="link chat-back" onClick={onBack}>◀ 一覧</button>
+          <button className="link chat-back" onClick={onBack}>
+            ◀ 一覧
+          </button>
           <b>{teacher.name}</b>
         </div>
       }

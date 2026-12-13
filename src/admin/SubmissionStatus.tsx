@@ -1,13 +1,22 @@
 import type { ReactNode } from 'react'
 import { api, type Teacher } from '../api'
 import { APP_URL } from '../lib/appUrl'
-import { ErrorBox, Loading, useDialog, useLoad, useToast } from '../components/ui'
+import { ErrorBox, Loading, useCopy, useLoad } from '../components/ui'
 import { deadlineLabel, isWeekOpen, weekLabel, type ISODate, type Settings } from '../lib/dates'
 
 /** 講師別の提出状況（誰がどの日の何限に入れるか、を一覧で） */
-export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; settings: Settings }) {
-  const toast = useToast()
-  const dialog = useDialog()
+export function SubmissionStatus({
+  weekStart,
+  weekNav,
+  teachers,
+  settings,
+}: {
+  weekStart: ISODate
+  weekNav: ReactNode
+  teachers: Teacher[]
+  settings: Settings
+}) {
+  const copyText = useCopy()
   const { data, error, loading, reload } = useLoad(async () => {
     const subs = await api.getSubmissions(weekStart, weekStart)
     return { subs }
@@ -28,12 +37,7 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
       `【シフト希望の提出のお願い】\n${weekLabel(weekStart)} の週がまだ未提出の方：\n` +
       missing.map((t) => `・${t.name}`).join('\n') +
       `\n締切は ${deadlineLabel(weekStart, settings)} です。アプリから提出をお願いします。\n${APP_URL}`
-    try {
-      await navigator.clipboard.writeText(text)
-      toast('LINE用の連絡文をコピーしました')
-    } catch {
-      dialog.show('連絡文（選択してコピーしてください）', <textarea readOnly value={text} rows={8} onFocus={(e) => e.currentTarget.select()} />)
-    }
+    await copyText.message(text, 8)
   }
 
   return (

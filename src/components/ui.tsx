@@ -16,7 +16,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      {t && <div className={`toast${t.err ? ' err' : ''}`} role="status">{t.msg}</div>}
+      {t && (
+        <div className={`toast${t.err ? ' err' : ''}`} role="status">
+          {t.msg}
+        </div>
+      )}
     </ToastCtx.Provider>
   )
 }
@@ -51,7 +55,19 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload }
 }
 
-export function Modal({ title, onClose, children, footer, wide }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  footer,
+  wide,
+}: {
+  title: ReactNode
+  onClose: () => void
+  children: ReactNode
+  footer?: ReactNode
+  wide?: boolean
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -68,7 +84,9 @@ export function Modal({ title, onClose, children, footer, wide }: { title: React
       <div className={`modal${wide ? ' wide' : ''}`} role="dialog" aria-modal="true">
         <header>
           <h2>{title}</h2>
-          <button className="link" onClick={onClose}>閉じる</button>
+          <button className="link" onClick={onClose}>
+            閉じる
+          </button>
         </header>
         <div className="body">{children}</div>
         {footer && <footer>{footer}</footer>}
@@ -103,7 +121,11 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   return (
     <div className="error row between">
       <span>{message}</span>
-      {onRetry && <button className="btn small" onClick={onRetry}>再読み込み</button>}
+      {onRetry && (
+        <button className="btn small" onClick={onRetry}>
+          再読み込み
+        </button>
+      )}
     </div>
   )
 }
@@ -146,8 +168,7 @@ const DialogCtx = createContext<DialogApi>({ confirm: async () => false, show: (
 export const useDialog = () => useContext(DialogCtx)
 
 type DialogState =
-  | { kind: 'confirm'; message: ReactNode; opts: ConfirmOpts; resolve: (v: boolean) => void }
-  | { kind: 'show'; title: ReactNode; body: ReactNode }
+  { kind: 'confirm'; message: ReactNode; opts: ConfirmOpts; resolve: (v: boolean) => void } | { kind: 'show'; title: ReactNode; body: ReactNode }
 
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<DialogState | null>(null)
@@ -155,15 +176,12 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     confirm: (message, opts = {}) => new Promise<boolean>((resolve) => setD({ kind: 'confirm', message, opts, resolve })),
     show: (title, body) => setD({ kind: 'show', title, body }),
   })
-  const close = useCallback(
-    (v: boolean) => {
-      setD((cur) => {
-        if (cur?.kind === 'confirm') cur.resolve(v)
-        return null
-      })
-    },
-    [],
-  )
+  const close = useCallback((v: boolean) => {
+    setD((cur) => {
+      if (cur?.kind === 'confirm') cur.resolve(v)
+      return null
+    })
+  }, [])
   const onClose = useCallback(() => close(false), [close])
   return (
     <DialogCtx.Provider value={api.current}>
@@ -174,7 +192,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           onClose={onClose}
           footer={
             <>
-              <button className="btn" onClick={() => close(false)}>キャンセル</button>
+              <button className="btn" onClick={() => close(false)}>
+                キャンセル
+              </button>
               <button className={`btn ${d.opts.danger ? 'danger' : 'primary'}`} onClick={() => close(true)} autoFocus>
                 {d.opts.ok ?? 'OK'}
               </button>
@@ -185,10 +205,40 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         </Modal>
       )}
       {d?.kind === 'show' && (
-        <Modal title={d.title} onClose={onClose} footer={<button className="btn primary" onClick={onClose}>閉じる</button>}>
+        <Modal
+          title={d.title}
+          onClose={onClose}
+          footer={
+            <button className="btn primary" onClick={onClose}>
+              閉じる
+            </button>
+          }
+        >
           {d.body}
         </Modal>
       )}
     </DialogCtx.Provider>
   )
+}
+
+/** コピー：CSV はトーストで結果を出す。LINE 用の連絡文は、コピーできないとき手で選んでコピーできるよう出す */
+export function useCopy() {
+  const toast = useToast()
+  const dialog = useDialog()
+  return {
+    csv(lines: string[]) {
+      navigator.clipboard.writeText(lines.join('\n')).then(
+        () => toast('CSVをコピーしました'),
+        () => toast('コピーできませんでした', true),
+      )
+    },
+    async message(text: string, rows: number) {
+      try {
+        await navigator.clipboard.writeText(text)
+        toast('LINE用の連絡文をコピーしました')
+      } catch {
+        dialog.show('連絡文（選択してコピーしてください）', <textarea readOnly value={text} rows={rows} onFocus={(e) => e.currentTarget.select()} />)
+      }
+    },
+  }
 }

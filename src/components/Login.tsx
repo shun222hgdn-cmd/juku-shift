@@ -36,7 +36,18 @@ export function Login({ onLogin, onCancel }: { onLogin: () => void; onCancel: ()
       <form className="login-form" onSubmit={submit}>
         <label className="g-field">
           <span>ID・メールアドレス</span>
-          <input type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required={!api.demo} autoFocus={!api.demo} />
+          <input
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="username"
+            required={!api.demo}
+            autoFocus={!api.demo}
+          />
         </label>
         <label className="g-field">
           <span>パスワード</span>

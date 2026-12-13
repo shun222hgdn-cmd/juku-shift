@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useToast } from '../components/ui'
-import { addDays, dayOfWeek, fmtMin, todayJST, type ISODate } from '../lib/dates'
+import { addDays, dayOfWeek, fmtMin, monthEnd, monthStart, shiftMonth, todayJST, type ISODate } from '../lib/dates'
 import { WageCard } from './WageCard'
 import './TeacherAttendance.css'
 
@@ -10,16 +10,6 @@ const JIMU_STEP = 15
 const MAX_JIMU = 720
 type Rec = { koma: number; jimu: number }
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
-const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
-function monthEnd(start: ISODate): ISODate {
-  const [y, m] = start.split('-').map(Number)
-  return `${start.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
-}
-function shiftMonth(start: ISODate, n: number): ISODate {
-  const [y, m] = start.split('-').map(Number)
-  const d = new Date(Date.UTC(y, m - 1 + n, 1))
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
-}
 
 export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const toast = useToast()
@@ -44,17 +34,24 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     setError(null)
     setSaveError(null)
     setEditing(null)
-    api.myAttendance(auth, month, end < today ? end : today).then((data) => {
-      if (!active) return
-      const next = new Map(data.records.map((r) => [r.date, { koma: r.koma, jimu: r.jimu ?? 0 }]))
-      setRecords(next)
-      if (month === monthStart(today)) {
-        setEditing(today)
-        setDraft(next.get(today)?.koma ?? null)
-        setJimu(next.get(today)?.jimu ?? 0)
-      }
-    }).catch((e) => { if (active) setError(errorMessage(e)) })
-    return () => { active = false }
+    api
+      .myAttendance(auth, month, end < today ? end : today)
+      .then((data) => {
+        if (!active) return
+        const next = new Map(data.records.map((r) => [r.date, { koma: r.koma, jimu: r.jimu ?? 0 }]))
+        setRecords(next)
+        if (month === monthStart(today)) {
+          setEditing(today)
+          setDraft(next.get(today)?.koma ?? null)
+          setJimu(next.get(today)?.jimu ?? 0)
+        }
+      })
+      .catch((e) => {
+        if (active) setError(errorMessage(e))
+      })
+    return () => {
+      active = false
+    }
   }, [month, auth.teacherId, auth.token, end, today, reload])
 
   function open(date: ISODate) {
@@ -81,7 +78,11 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
         return next
       })
       setEditing(null)
-      toast(koma === null ? '未記録に戻しました' : `${Number(date.slice(5, 7))}/${Number(date.slice(8))}・${koma}コマ${jimu ? `・事務${fmtMin(jimu)}` : ''}を保存しました`)
+      toast(
+        koma === null
+          ? '未記録に戻しました'
+          : `${Number(date.slice(5, 7))}/${Number(date.slice(8))}・${koma}コマ${jimu ? `・事務${fmtMin(jimu)}` : ''}を保存しました`,
+      )
     } catch (e) {
       setSaveError(`保存できませんでした。${errorMessage(e)}`)
     } finally {
@@ -112,13 +113,33 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
 
   return (
     <section className="card tap-att" aria-label="勤怠の記録">
-      <div className="tap-att-title"><h2>勤怠</h2><span>働いたコマ数を記録</span></div>
-      <div className="tap-att-month">
-        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} disabled={saving || shiftMonth(month, -1) < monthStart(oldest)} aria-label="前の月">‹</button>
-        <h3>{year}年{monthNumber}月</h3>
-        <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={saving || month >= monthStart(today)} aria-label="次の月">›</button>
+      <div className="tap-att-title">
+        <h2>勤怠</h2>
+        <span>働いたコマ数を記録</span>
       </div>
-      <div className="tap-att-total"><span>この月の合計</span><span><b>{total}</b> コマ{jimuTotal > 0 && <span className="tap-att-jimu-total">事務 {fmtMin(jimuTotal)}</span>}<span className="tap-att-workdays"> / {workDays}日勤務</span></span></div>
+      <div className="tap-att-month">
+        <button
+          type="button"
+          onClick={() => setMonth(shiftMonth(month, -1))}
+          disabled={saving || shiftMonth(month, -1) < monthStart(oldest)}
+          aria-label="前の月"
+        >
+          ‹
+        </button>
+        <h3>
+          {year}年{monthNumber}月
+        </h3>
+        <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} disabled={saving || month >= monthStart(today)} aria-label="次の月">
+          ›
+        </button>
+      </div>
+      <div className="tap-att-total">
+        <span>この月の合計</span>
+        <span>
+          <b>{total}</b> コマ{jimuTotal > 0 && <span className="tap-att-jimu-total">事務 {fmtMin(jimuTotal)}</span>}
+          <span className="tap-att-workdays"> / {workDays}日勤務</span>
+        </span>
+      </div>
       <WageCard teacherId={auth.teacherId} koma={total} jimu={jimuTotal} />
       <p className="tap-att-hint">日付を選び、＋−で合わせて保存。</p>
       <ul className="tap-att-days">
@@ -130,32 +151,102 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
           const label = `${monthNumber}/${Number(date.slice(8))}（${DOW[dayOfWeek(date)]}）`
           return (
             <li key={date} ref={date === today ? todayRef : undefined} className={isOpen ? 'is-open' : ''}>
-              <button type="button" className="tap-att-day" onClick={() => open(date)} disabled={saving || !canEdit} aria-expanded={isOpen} aria-controls={isOpen ? 'attendance-picker' : undefined} aria-label={`${label} ${rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}・記録済み`}${canEdit ? '' : '・変更期限外'}`}>
-                <span className="tap-att-date">{Number(date.slice(8))}<small>（{DOW[dayOfWeek(date)]}）</small>{date === today && <em>今日</em>}</span>
-                <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>{rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}`}<span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span></span>
+              <button
+                type="button"
+                className="tap-att-day"
+                onClick={() => open(date)}
+                disabled={saving || !canEdit}
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? 'attendance-picker' : undefined}
+                aria-label={`${label} ${rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}・記録済み`}${canEdit ? '' : '・変更期限外'}`}
+              >
+                <span className="tap-att-date">
+                  {Number(date.slice(8))}
+                  <small>（{DOW[dayOfWeek(date)]}）</small>
+                  {date === today && <em>今日</em>}
+                </span>
+                <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>
+                  {rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}`}
+                  <span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span>
+                </span>
               </button>
-              {isOpen && <div id="attendance-picker" className="tap-att-picker" aria-busy={saving}>
-                <fieldset disabled={saving}>
-                  <legend>{label}のコマ数</legend>
-                  <div className="tap-att-stepper">
-                    <button type="button" aria-label="1コマ減らす" disabled={draft === null || draft <= 0} onClick={() => setDraft(Math.max(0, (draft ?? 0) - 1))}>−</button>
-                    <output aria-live="polite" className={draft === null ? 'empty' : ''}>{draft === null ? '—' : draft}<small>コマ</small></output>
-                    <button type="button" aria-label="1コマ増やす" disabled={draft !== null && draft >= MAX_KOMA} onClick={() => setDraft(draft === null ? 1 : Math.min(MAX_KOMA, draft + 1))}>＋</button>
+              {isOpen && (
+                <div id="attendance-picker" className="tap-att-picker" aria-busy={saving}>
+                  <fieldset disabled={saving}>
+                    <legend>{label}のコマ数</legend>
+                    <div className="tap-att-stepper">
+                      <button
+                        type="button"
+                        aria-label="1コマ減らす"
+                        disabled={draft === null || draft <= 0}
+                        onClick={() => setDraft(Math.max(0, (draft ?? 0) - 1))}
+                      >
+                        −
+                      </button>
+                      <output aria-live="polite" className={draft === null ? 'empty' : ''}>
+                        {draft === null ? '—' : draft}
+                        <small>コマ</small>
+                      </output>
+                      <button
+                        type="button"
+                        aria-label="1コマ増やす"
+                        disabled={draft !== null && draft >= MAX_KOMA}
+                        onClick={() => setDraft(draft === null ? 1 : Math.min(MAX_KOMA, draft + 1))}
+                      >
+                        ＋
+                      </button>
+                    </div>
+                    <p className="tap-att-sub">事務作業</p>
+                    <div className="tap-att-stepper jimu">
+                      <button type="button" aria-label="事務を15分減らす" disabled={jimu <= 0} onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}>
+                        −
+                      </button>
+                      <output aria-live="polite" className={jimu === 0 ? 'empty' : ''}>
+                        {jimu === 0 ? '0分' : fmtMin(jimu)}
+                      </output>
+                      <button
+                        type="button"
+                        aria-label="事務を15分増やす"
+                        disabled={jimu >= MAX_JIMU}
+                        onClick={() => setJimu(Math.min(MAX_JIMU, jimu + JIMU_STEP))}
+                      >
+                        ＋
+                      </button>
+                    </div>
+                    {value !== undefined && (
+                      <button
+                        type="button"
+                        className="tap-att-clear"
+                        aria-pressed={draft === null}
+                        onClick={() => {
+                          setDraft(null)
+                          setJimu(0)
+                        }}
+                      >
+                        未記録に戻す{draft === null ? ' ✓' : ''}
+                      </button>
+                    )}
+                  </fieldset>
+                  {saveError && (
+                    <p className="error" role="alert">
+                      {saveError}
+                    </p>
+                  )}
+                  <div className="tap-att-actions">
+                    <button type="button" className="btn" disabled={saving} onClick={() => setEditing(null)}>
+                      閉じる
+                    </button>
+                    <button
+                      type="button"
+                      className="btn primary"
+                      disabled={saving || (draft === (value ?? null) && jimu === (rec?.jimu ?? 0)) || (draft === null && jimu === 0 && value === undefined)}
+                      onClick={() => save(date)}
+                    >
+                      {saving ? '保存中…' : draft === null && jimu === 0 ? (value === undefined ? '＋で入力' : '未記録に戻す') : '保存'}
+                    </button>
                   </div>
-                  <p className="tap-att-sub">事務作業</p>
-                  <div className="tap-att-stepper jimu">
-                    <button type="button" aria-label="事務を15分減らす" disabled={jimu <= 0} onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}>−</button>
-                    <output aria-live="polite" className={jimu === 0 ? 'empty' : ''}>{jimu === 0 ? '0分' : fmtMin(jimu)}</output>
-                    <button type="button" aria-label="事務を15分増やす" disabled={jimu >= MAX_JIMU} onClick={() => setJimu(Math.min(MAX_JIMU, jimu + JIMU_STEP))}>＋</button>
-                  </div>
-                  {value !== undefined && <button type="button" className="tap-att-clear" aria-pressed={draft === null} onClick={() => { setDraft(null); setJimu(0) }}>未記録に戻す{draft === null ? ' ✓' : ''}</button>}
-                </fieldset>
-                {saveError && <p className="error" role="alert">{saveError}</p>}
-                <div className="tap-att-actions">
-                  <button type="button" className="btn" disabled={saving} onClick={() => setEditing(null)}>閉じる</button>
-                  <button type="button" className="btn primary" disabled={saving || (draft === (value ?? null) && jimu === (rec?.jimu ?? 0)) || (draft === null && jimu === 0 && value === undefined)} onClick={() => save(date)}>{saving ? '保存中…' : draft === null && jimu === 0 ? (value === undefined ? '＋で入力' : '未記録に戻す') : '保存'}</button>
                 </div>
-              </div>}
+              )}
             </li>
           )
         })}

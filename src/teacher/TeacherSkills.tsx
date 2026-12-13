@@ -3,8 +3,7 @@ import { api, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useLoad, useToast } from '../components/ui'
 import { LEVELS, LEVEL_MARK, SKILL_GROUPS, SKILL_KEYS, type SkillLevel } from '../lib/skills'
 
-const stamp = (iso: string) =>
-  new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+const stamp = (iso: string) => new Date(iso).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /** 講師：教えられる科目（○△×）。押すたびに保存される */
 export function TeacherSkills({ auth }: { auth: TeacherAuth }) {

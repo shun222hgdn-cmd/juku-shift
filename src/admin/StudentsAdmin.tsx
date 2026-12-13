@@ -32,7 +32,10 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
 
   const active = students.filter((s) => s.active)
   const inactive = students.filter((s) => !s.active)
-  const lines = names.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+  const lines = names
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean)
 
   const counts: Partial<Record<Filter, number>> = { all: active.length }
   for (const l of LEVELS) counts[l.id] = active.filter((s) => levelOf(s.grade).id === l.id).length
@@ -53,15 +56,20 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
           <li>小6 → 中1、中3 → 高1 のように進級します（{active.length - seniors}人）</li>
           <li>高3 の {seniors}人は「卒業」として在籍一覧から外れます</li>
         </ul>
-        <p className="small" style={{ marginTop: 8 }}>新年度（4月）に1回だけ押してください。間違えた場合は、各生徒の学年を選び直せば戻せます。</p>
+        <p className="small" style={{ marginTop: 8 }}>
+          新年度（4月）に1回だけ押してください。間違えた場合は、各生徒の学年を選び直せば戻せます。
+        </p>
       </>,
       { ok: '学年を上げる' },
     )
     if (!ok) return
     let res = { promoted: 0, graduated: 0 }
-    run(async () => {
-      res = await api.promoteStudents()
-    }, () => `${res.promoted}人が進級、${res.graduated}人が卒業しました`)
+    run(
+      async () => {
+        res = await api.promoteStudents()
+      },
+      () => `${res.promoted}人が進級、${res.graduated}人が卒業しました`,
+    )
   }
 
   return (
@@ -76,10 +84,13 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
             e.preventDefault()
             if (lines.length === 0) return
             const n = lines.length
-            run(async () => {
-              await api.addStudents(lines, grade)
-              setNames('')
-            }, `${gradeLabel(grade)} の生徒を ${n}人 登録しました`)
+            run(
+              async () => {
+                await api.addStudents(lines, grade)
+                setNames('')
+              },
+              `${gradeLabel(grade)} の生徒を ${n}人 登録しました`,
+            )
           }}
         >
           <label className="field">
@@ -132,23 +143,43 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                             }, '名前を変更しました')
                           }}
                         >
-                          <input type="text" className="grow" style={{ width: 'auto' }} value={editing.name} onChange={(e) => setEditing({ id: s.id, name: e.target.value })} maxLength={40} autoFocus />
-                          <button className="btn small primary" disabled={busy || !editing.name.trim()}>保存</button>
-                          <button type="button" className="btn small" onClick={() => setEditing(null)}>やめる</button>
+                          <input
+                            type="text"
+                            className="grow"
+                            style={{ width: 'auto' }}
+                            value={editing.name}
+                            onChange={(e) => setEditing({ id: s.id, name: e.target.value })}
+                            maxLength={40}
+                            autoFocus
+                          />
+                          <button className="btn small primary" disabled={busy || !editing.name.trim()}>
+                            保存
+                          </button>
+                          <button type="button" className="btn small" onClick={() => setEditing(null)}>
+                            やめる
+                          </button>
                         </form>
                       ) : (
                         <b>{s.name}</b>
                       )}
                     </td>
                     <td className="student-actions">
-                      <GradeSelect value={s.grade} disabled={busy} onChange={(v) => run(() => api.updateStudent(s.id, { grade: v }), `${s.name}を ${gradeLabel(v)} にしました`)} />{' '}
-                      <button className="btn small" disabled={busy} onClick={() => setEditing({ id: s.id, name: s.name })}>名前変更</button>{' '}
+                      <GradeSelect
+                        value={s.grade}
+                        disabled={busy}
+                        onChange={(v) => run(() => api.updateStudent(s.id, { grade: v }), `${s.name}を ${gradeLabel(v)} にしました`)}
+                      />{' '}
+                      <button className="btn small" disabled={busy} onClick={() => setEditing({ id: s.id, name: s.name })}>
+                        名前変更
+                      </button>{' '}
                       <button
                         className="btn small danger"
                         disabled={busy}
                         onClick={async () =>
-                          (await dialog.confirm(`${s.name}（${gradeLabel(s.grade)}）を退塾扱いにしますか？\n（過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退塾にする', danger: true })) &&
-                          run(() => api.updateStudent(s.id, { active: false }), '退塾扱いにしました')
+                          (await dialog.confirm(
+                            `${s.name}（${gradeLabel(s.grade)}）を退塾扱いにしますか？\n（過去のシフト記録は残り、あとから在籍に戻せます）`,
+                            { ok: '退塾にする', danger: true },
+                          )) && run(() => api.updateStudent(s.id, { active: false }), '退塾扱いにしました')
                         }
                       >
                         退塾
@@ -168,7 +199,9 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
             <h2>
               卒業・退塾 <span className="sub">{inactive.length}人</span>
             </h2>
-            <button className="link" onClick={() => setShowInactive((v) => !v)}>{showInactive ? '閉じる' : '表示する'}</button>
+            <button className="link" onClick={() => setShowInactive((v) => !v)}>
+              {showInactive ? '閉じる' : '表示する'}
+            </button>
           </div>
           {showInactive && (
             <table className="list">
@@ -186,10 +219,12 @@ export function StudentsAdmin({ students, onChanged }: { students: Student[]; on
                         className="btn small danger"
                         disabled={busy}
                         onClick={async () =>
-                          (await dialog.confirm(`${s.name}（${gradeLabel(s.grade)}）を削除しますか？
+                          (await dialog.confirm(
+                            `${s.name}（${gradeLabel(s.grade)}）を削除しますか？
 生徒の一覧から完全に消えて、元に戻せません。
-（これまでのシフト表・座席表に書かれた名前はそのまま残ります）`, { ok: '削除する', danger: true })) &&
-                          run(() => api.deleteStudent(s.id), `${s.name}を削除しました`)
+（これまでのシフト表・座席表に書かれた名前はそのまま残ります）`,
+                            { ok: '削除する', danger: true },
+                          )) && run(() => api.deleteStudent(s.id), `${s.name}を削除しました`)
                         }
                       >
                         削除

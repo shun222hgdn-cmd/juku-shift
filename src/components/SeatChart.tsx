@@ -2,7 +2,6 @@ import { forwardRef } from 'react'
 import type { Assignment, Teacher } from '../api/types'
 import { PERIODS, type ISODate } from '../lib/dates'
 
-
 /*
  * 座席表（1日＝A4横1枚）。教室で使っている紙の座席表をできるだけ忠実に再現する。
  *   左：時限と時刻 ／ 右：講師・座番・生徒1〜4 の表（生徒欄は 名前｜学年｜科目｜（空＝手書き用））
@@ -10,8 +9,8 @@ import { PERIODS, type ISODate } from '../lib/dates'
  * PDF は html2canvas で画像化するので、寸法は A4横 を 96dpi にした 1123×794px で組む。
  */
 
-export const PAGE_W = 1123
-export const PAGE_H = 794
+const PAGE_W = 1123
+const PAGE_H = 794
 
 const TOP = 85 // 最初の表の上端
 const BOTTOM = 44 // ページ番号の分
@@ -41,7 +40,7 @@ const subjectFont = (subject: string, fs: number) => Math.min(fs, 26 / Math.max(
 
 const pad = (t: string) => (t.length === 4 ? `0${t}` : t) // 9:30 → 09:30
 
-export function dateTitle(date: ISODate): string {
+function dateTitle(date: ISODate): string {
   const [y, m, d] = date.split('-').map(Number)
   const dow = WEEKDAY[new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay()]
   return `${y}年${m}月${d}日（${dow}）`
@@ -81,9 +80,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
 
   return (
     <div className="seatpage" ref={ref} style={{ width: PAGE_W, height: PAGE_H, ['--row' as string]: `${row}px`, ['--fs' as string]: `${font}px` }}>
-      <div className="sp-title">
-        座席表　{dateTitle(date)}
-      </div>
+      <div className="sp-title">座席表　{dateTitle(date)}</div>
       <div className="sp-body" style={{ top: TOP }}>
         {blocks.map(({ p, rows }) => (
           <div key={p.no} className="sp-block" style={{ height: Math.max(LABEL_ROWS, rows.length + 1) * row, marginBottom: GAP * f }}>

@@ -19,7 +19,7 @@ function dayLabel(iso: string) {
   if (dayKey(iso) === dayKey(y.toISOString())) return '昨日'
   return `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`
 }
-export function timeLabel(iso: string) {
+function timeLabel(iso: string) {
   const d = new Date(iso)
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
 }
@@ -104,7 +104,11 @@ export function ChatView({
           const me = mine(m)
           return (
             <Fragment key={m.id}>
-              {sep && <div className="chat-day"><span>{dayLabel(m.created_at)}</span></div>}
+              {sep && (
+                <div className="chat-day">
+                  <span>{dayLabel(m.created_at)}</span>
+                </div>
+              )}
               {m.unsent ? (
                 <div className="chat-note">{me ? 'メッセージの送信を取り消しました' : `${otherName}がメッセージの送信を取り消しました`}</div>
               ) : (

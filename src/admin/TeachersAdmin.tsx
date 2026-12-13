@@ -91,8 +91,18 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
             }, `${name.trim()}を追加しました`)
           }}
         >
-          <input type="text" className="grow" style={{ width: 'auto' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="氏名" maxLength={40} />
-          <button className="btn primary" disabled={busy || !name.trim()}>追加</button>
+          <input
+            type="text"
+            className="grow"
+            style={{ width: 'auto' }}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="氏名"
+            maxLength={40}
+          />
+          <button className="btn primary" disabled={busy || !name.trim()}>
+            追加
+          </button>
         </form>
       </section>
 
@@ -119,31 +129,58 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                         }, '名前を変更しました')
                       }}
                     >
-                      <input type="text" className="grow" style={{ width: 'auto' }} value={editing.name} onChange={(e) => setEditing({ id: t.id, name: e.target.value })} maxLength={40} autoFocus />
-                      <button className="btn small primary" disabled={busy || !editing.name.trim()}>保存</button>
-                      <button type="button" className="btn small" onClick={() => setEditing(null)}>やめる</button>
+                      <input
+                        type="text"
+                        className="grow"
+                        style={{ width: 'auto' }}
+                        value={editing.name}
+                        onChange={(e) => setEditing({ id: t.id, name: e.target.value })}
+                        maxLength={40}
+                        autoFocus
+                      />
+                      <button className="btn small primary" disabled={busy || !editing.name.trim()}>
+                        保存
+                      </button>
+                      <button type="button" className="btn small" onClick={() => setEditing(null)}>
+                        やめる
+                      </button>
                     </form>
                   ) : (
                     <>
                       <b>{t.name}</b>
-                      {pw.data && <span className={`pw-state${hasPw.has(t.id) ? '' : ' none'}`}>{hasPw.has(t.id) ? 'パスワード設定済み' : 'パスワード未設定'}</span>}
+                      {pw.data && (
+                        <span className={`pw-state${hasPw.has(t.id) ? '' : ' none'}`}>{hasPw.has(t.id) ? 'パスワード設定済み' : 'パスワード未設定'}</span>
+                      )}
                     </>
                   )}
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {hasPw.has(t.id) && (
                     <>
-                      <button className="btn small" disabled={busy} onClick={() => resetPassword(t)}>パスワードをリセット</button>{' '}
+                      <button className="btn small" disabled={busy} onClick={() => resetPassword(t)}>
+                        パスワードをリセット
+                      </button>{' '}
                     </>
                   )}
-                  <button className="btn small" disabled={busy || i === 0} onClick={() => move(t, -1)} aria-label="上へ">↑</button>{' '}
-                  <button className="btn small" disabled={busy || i === active.length - 1} onClick={() => move(t, 1)} aria-label="下へ">↓</button>{' '}
-                  <button className="btn small" disabled={busy} onClick={() => setEditing({ id: t.id, name: t.name })}>名前変更</button>{' '}
+                  <button className="btn small" disabled={busy || i === 0} onClick={() => move(t, -1)} aria-label="上へ">
+                    ↑
+                  </button>{' '}
+                  <button className="btn small" disabled={busy || i === active.length - 1} onClick={() => move(t, 1)} aria-label="下へ">
+                    ↓
+                  </button>{' '}
+                  <button className="btn small" disabled={busy} onClick={() => setEditing({ id: t.id, name: t.name })}>
+                    名前変更
+                  </button>{' '}
                   <button
                     className="btn small danger"
                     disabled={busy}
-                    onClick={async () => (await dialog.confirm(`${t.name}を退職扱いにしますか？
-（過去のシフト記録は残り、あとから在籍に戻せます）`, { ok: '退職にする', danger: true })) && run(() => api.updateTeacher(t.id, { active: false }), '退職扱いにしました')}
+                    onClick={async () =>
+                      (await dialog.confirm(
+                        `${t.name}を退職扱いにしますか？
+（過去のシフト記録は残り、あとから在籍に戻せます）`,
+                        { ok: '退職にする', danger: true },
+                      )) && run(() => api.updateTeacher(t.id, { active: false }), '退職扱いにしました')
+                    }
                   >
                     退職
                   </button>
@@ -166,7 +203,11 @@ export function TeachersAdmin({ teachers, onChanged }: { teachers: Teacher[]; on
                 <tr key={t.id} className="dim">
                   <td>{t.name}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button className="btn small" disabled={busy} onClick={() => run(() => api.updateTeacher(t.id, { active: true, sort_order: active.length }), '在籍に戻しました')}>
+                    <button
+                      className="btn small"
+                      disabled={busy}
+                      onClick={() => run(() => api.updateTeacher(t.id, { active: true, sort_order: active.length }), '在籍に戻しました')}
+                    >
                       在籍に戻す
                     </button>{' '}
                     <button className="btn small danger" disabled={busy} onClick={() => remove(t)}>

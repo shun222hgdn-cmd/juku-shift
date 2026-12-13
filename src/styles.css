@@ -34,7 +34,7 @@ h2 { font-size: 1.02rem; }
 h3 { font-size: .95rem; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; }
-.num, .tnum { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
 
 /* ---------- ヘッダー ---------- */
 .app-header {
@@ -126,7 +126,7 @@ label.field > span.hint { font-weight: 400; }
 .badge.ok::before { background: var(--green); }
 .badge.warn, .badge.danger { color: var(--red); }
 .badge.warn::before, .badge.danger::before { background: var(--red); }
-.badge.plain::before { display: none; }
+
 .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .86rem; color: var(--ink-2); }
 .facts b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -142,11 +142,6 @@ label.field > span.hint { font-weight: 400; }
 .login .card > * + * { margin-top: 16px; }
 
 /* ---------- 名前の選択 ---------- */
-.name-list { list-style: none; border-top: 1px solid var(--rule-2); }
-.name-list li { border-bottom: 1px solid var(--rule-2); }
-.name-list button { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 13px 4px; cursor: pointer; font-size: 1rem; text-align: left; }
-.name-list button:hover { background: var(--shade); }
-.name-list button::after { content: '›'; color: var(--muted); font-size: 1.2rem; line-height: 1; }
 
 /* ---------- 週の切り替え ---------- */
 .weeks { display: flex; overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); scrollbar-width: thin; }
@@ -203,36 +198,8 @@ details.rules dt { font-weight: 700; color: var(--ink); }
 details.rules dd { margin: 0; }
 
 /* ---------- 自分の担当 ---------- */
-.my-days { display: grid; }
-.my-day { display: grid; grid-template-columns: 6.2em 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-2); }
-.my-day:last-child { border-bottom: 0; }
-.my-day .d { font-weight: 700; font-variant-numeric: tabular-nums; }
-.my-day ul { list-style: none; display: grid; gap: 6px; }
-.my-day li { display: grid; grid-template-columns: 3em 7.4em 1fr; gap: 8px; font-size: .92rem; align-items: baseline; }
-.my-day li .p { font-weight: 700; }
-.my-day li .t { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
-@media (max-width: 520px) {
-  .my-day { grid-template-columns: 1fr; gap: 4px; }
-  .my-day li { grid-template-columns: 2.6em 1fr; }
-  .my-day li .t { display: none; }
-}
 
 /* ---------- シフト表（公開・PDF用） ---------- */
-.sched-wrap { overflow-x: auto; }
-.sched { width: 100%; border-collapse: collapse; min-width: 760px; background: #fff; }
-.sched th, .sched td { border: 1px solid #bdbdb7; padding: 4px 6px; vertical-align: top; font-size: .8rem; }
-.sched thead th { background: #efefeb; font-weight: 700; }
-.sched th.ph { width: 74px; background: #f6f6f3; text-align: left; white-space: nowrap; }
-.sched th.ph .t { display: block; font-weight: 400; font-size: .68rem; color: var(--muted); }
-.sched tbody tr:nth-child(4) td, .sched tbody tr:nth-child(4) th { border-bottom: 1.5px solid #555; }
-.sched .entry { display: block; line-height: 1.35; padding: 2px 0; }
-.sched .entry + .entry { border-top: 1px dotted #ccc; }
-.sched .entry b { font-weight: 700; }
-.sched .entry .st { color: var(--ink-2); }
-.sched .entry.me { background: var(--sel); margin: 0 -4px; padding: 2px 4px; }
-.sched-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; border-bottom: 2px solid #222; padding-bottom: 4px; }
-.sched-title h3 { font-size: 1.05rem; letter-spacing: .06em; }
-.print-area { background: #fff; padding: 14px; }
 
 /* ---------- 運営：レイアウト ---------- */
 .admin-body { display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -265,33 +232,17 @@ details.rules dd { margin: 0; }
 .board tbody tr:nth-child(4) td, .board tbody tr:nth-child(4) th { border-bottom: 1.5px solid var(--ink-2); }
 .slot { width: 100%; min-height: 92px; height: 100%; text-align: left; border: 0; background: var(--paper); padding: 6px 7px 8px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; font-size: .76rem; line-height: 1.35; }
 .slot:hover { background: #fafaf6; box-shadow: inset 0 0 0 2px var(--ink); }
-.slot .cnt { font-size: .68rem; color: var(--muted); display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.slot .cnt .a { color: var(--ink); font-weight: 700; }
+
 .slot.none { background: var(--shade); }
-.slot.none .cnt { visibility: hidden; }
+
 .slot .as { display: block; padding: 2px 0 2px 6px; border-left: 3px solid var(--ink); }
 .slot .as b { display: block; font-size: .8rem; }
 .slot .as .st { color: var(--ink-2); }
 .seatno { display: inline-block; min-width: 1.5em; margin-right: 4px; padding: 0 3px; border: 1px solid var(--ink); border-radius: 2px; font-size: .72rem; line-height: 1.35; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-.slot .cands { display: flex; flex-direction: column; color: var(--muted); margin-top: 1px; }
-.slot .cands > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; position: relative; }
-.slot .cands .fresh { color: var(--ink); }
-.slot .cands .fresh::before { content: ''; position: absolute; left: 1px; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
-.slot .cands .more { font-size: .7rem; }
+
 .legend { font-size: .78rem; color: var(--muted); display: flex; gap: 6px 16px; flex-wrap: wrap; }
-.legend .k-as { border-left: 3px solid var(--ink); padding-left: 5px; color: var(--ink); }
-.legend .k-fresh::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--red); margin-right: 5px; vertical-align: 2px; }
 
 /* ---------- 候補リスト（モーダル） ---------- */
-.cand-list { display: grid; border-top: 1px solid var(--rule-2); }
-.cand-row { border-bottom: 1px solid var(--rule-2); padding: 10px 2px; display: grid; gap: 8px; }
-.cand-row.on { background: #fbfbf8; }
-.cand-row .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; }
-.cand-row .name { font-weight: 700; font-size: .98rem; }
-.cand-row .meta { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.cand-row .flag { font-size: .76rem; color: var(--red); font-weight: 700; }
-.cand-row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ink); margin: 0; }
-.cand-row .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-left: 30px; }
 
 /* ---------- 生徒の選択 ---------- */
 .pills { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--r); overflow: hidden; background: var(--paper); flex-wrap: wrap; }
@@ -300,19 +251,13 @@ details.rules dd { margin: 0; }
 .pills button:hover { background: var(--shade); }
 .pills button.on { background: var(--ink); color: #fff; font-weight: 700; }
 .pills .n { margin-left: 5px; font-size: .74rem; opacity: .65; font-variant-numeric: tabular-nums; }
-.picker { display: grid; gap: 8px; }
-.seat-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.seat-pick .lbl { font-size: .78rem; color: var(--muted); }
+
 .seats { display: grid; grid-template-columns: repeat(12, 30px); gap: 3px; }
 .seat { height: 28px; padding: 0; border: 1px solid var(--rule); border-radius: 3px; background: #fff; font: inherit; font-size: .82rem; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--ink); }
 .seat:hover:not(:disabled) { border-color: var(--ink); }
 .seat.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
 .seat:disabled { color: #c4c4bf; background: repeating-linear-gradient(135deg, #fff 0 4px, #f1f1ec 4px 6px); cursor: not-allowed; }
-.subj-list { display: grid; gap: 4px; border-top: 1px dashed var(--rule-2); padding-top: 6px; }
-.subj-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.subj-row .who { min-width: 8.5em; font-size: .86rem; font-weight: 700; }
-.subj-row .who small { margin-left: 4px; font-weight: 400; color: var(--muted); }
-.subj-btns { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+
 .subj { height: 26px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 3px; background: #fff; font: inherit; font-size: .8rem; cursor: pointer; color: var(--ink); }
 .subj.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
 .subj-free { width: 7.5em !important; height: 26px; padding: 2px 6px !important; font-size: .8rem !important; }
@@ -337,14 +282,12 @@ td.student-actions select { padding: 3px 6px; font-size: .84rem; }
 }
 
 /* ---------- 表（一般） ---------- */
-.table-wrap { overflow-x: auto; }
+
 table.list { width: 100%; border-collapse: collapse; font-size: .88rem; }
 table.list th, table.list td { border-bottom: 1px solid var(--rule-2); padding: 9px 8px; text-align: left; vertical-align: middle; }
 table.list th { color: var(--muted); font-weight: 600; font-size: .78rem; white-space: nowrap; border-bottom: 1px solid var(--ink); }
 table.list td.num, table.list th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.list tr.dim td { color: var(--muted); }
-.pn { display: inline-block; width: 18px; height: 18px; line-height: 16px; text-align: center; font-size: .72rem; border: 1px solid var(--rule); border-radius: 2px; margin: 0 2px 2px 0; font-variant-numeric: tabular-nums; color: var(--ink-2); }
-.pn.as { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
 
 .fb { border-bottom: 1px solid var(--rule-2); padding: 14px 0; display: grid; gap: 8px; }
 .fb:first-child { padding-top: 4px; }
@@ -381,13 +324,12 @@ table.list tr.dim td { color: var(--muted); }
   .avail-grid th.ph .t { font-size: .6rem; letter-spacing: -.02em; white-space: nowrap; }
   .cell-btn { height: 42px; }
   .cell-btn .o { width: 22px; height: 22px; }
-  .cand-row .fields { padding-left: 0; }
+  
 }
 
 .demo-guide { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; font-size: .86rem; }
 .demo-guide ol { margin: 0; padding-left: 1.3em; color: var(--ink-2); }
 .demo-guide li + li { margin-top: 2px; }
-
 
 /* ---------- 座席表（PDF：A4横 1123×794px） ---------- */
 .seatpage { position: relative; background: #fff; color: #222; font-family: 'MS PGothic', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif; overflow: hidden; }
@@ -494,22 +436,7 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 /* ---------- コマ編集：授業 ---------- */
 .lessons { display: grid; gap: 10px; }
 .lesson { border: 1px solid var(--rule); border-left: 3px solid var(--ink); border-radius: var(--r); padding: 10px; display: grid; gap: 8px; background: var(--paper); }
-.lesson-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.lesson-top select { width: auto; padding: 6px 8px; font-size: .92rem; }
-.lesson-top .sel-teacher { font-weight: 700; min-width: 9.5em; }
-.lesson-top select.tbd { color: var(--muted); font-weight: 400; }
-.lesson-top .del { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); background: #fff; color: var(--red); border-radius: 6px; padding: 5px 9px; font-size: .78rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.lesson-top .del svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.lesson-top .del:hover { background: var(--red-bg); border-color: var(--red); }
-.lesson-top .x, .stu button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 4px 6px; }
-.lesson-top .x:hover, .stu button:hover { color: var(--red); }
-.stu-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.stu { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--rule); border-radius: var(--r); padding: 2px 2px 2px 8px; font-size: .88rem; }
-.stu small { font-size: .72rem; color: var(--muted); }
-.stu input { width: 4.6em !important; padding: 2px 4px !important; font-size: .8rem !important; height: 24px; }
-.stu button { font-size: .95rem; padding: 2px 4px; }
-.stu-add { border: 1px dashed var(--rule); background: none; border-radius: var(--r); padding: 4px 10px; cursor: pointer; font-size: .86rem; color: var(--ink-2); }
-.stu-add:hover, .stu-add.on { border-color: var(--ink); color: var(--ink); }
+
 .lesson .memo { padding: 5px 8px; font-size: .84rem; border-color: transparent; background: var(--shade); }
 .lesson .memo:focus { border-color: var(--ink); background: #fff; }
 .add-lesson { border: 1px dashed var(--rule); background: none; border-radius: var(--r); padding: 10px; cursor: pointer; color: var(--ink-2); font-size: .9rem; }
@@ -521,7 +448,7 @@ body:has(.demo-bar) .chat-admin .chat, body:has(.demo-bar) .chat-list { height: 
 .q-chip small { font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .q-chip.fresh { padding-left: 18px; }
 .q-chip.fresh::before { content: ''; position: absolute; left: 8px; top: 50%; margin-top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
-.slot .tbd, .sched .tbd { color: var(--red); font-weight: 400; }
+.slot .tbd { color: var(--red); font-weight: 400; }
 
 /* ---------- シフト作成：1日ずつ組む ---------- */
 .mode-switch { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; }
@@ -575,27 +502,15 @@ button.tcell { cursor: pointer; }
 .board .slot .okn { position: absolute; right: 6px; bottom: 4px; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- 生徒の固定授業 ---------- */
-td.fixed-cell { width: 100%; }
-.fixed-btn { border: 1px solid transparent; background: none; border-radius: var(--r); padding: 3px 6px; cursor: pointer; display: inline-flex; flex-wrap: wrap; gap: 4px; text-align: left; font-size: .82rem; }
-.fixed-btn span { border: 1px solid var(--rule); border-radius: 3px; padding: 1px 6px; background: var(--paper); font-variant-numeric: tabular-nums; }
-.fixed-btn:hover { border-color: var(--ink); }
-.fixed-btn.none { color: var(--muted); }
-.fixed-rows { display: grid; gap: 8px; }
-.fixed-row { display: flex; gap: 6px; align-items: center; }
-.fixed-row select { width: auto; padding: 6px 8px; }
-.fixed-row input { width: 7em; padding: 6px 8px; }
-.fixed-row .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; padding: 4px 6px; }
-.fixed-row .x:hover { color: var(--red); }
-.fixed-row.dup select { border-color: var(--red); }
+
 .st-chip.other { border-style: dashed; color: var(--ink-2); }
 td.st-name { white-space: nowrap; min-width: 7em; }
 .subj-sel { width: auto !important; padding: 3px 22px 3px 6px !important; font-size: .82rem !important; height: 26px; }
 .subj-sel.empty { color: var(--muted); }
-.fixed-row .subj-sel { height: auto; padding: 6px 24px 6px 8px !important; font-size: .9rem !important; }
+
 .subj-free-wrap { display: inline-flex; align-items: center; }
 .subj-free-wrap .subj-free { width: 5.2em !important; height: 26px; padding: 2px 6px !important; font-size: .82rem !important; border-radius: var(--r) 0 0 var(--r); }
 .subj-back { height: 26px; border: 1px solid var(--rule); border-left: 0; background: var(--shade); border-radius: 0 var(--r) var(--r) 0; cursor: pointer; padding: 0 6px; font-size: .8rem; color: var(--ink-2); }
-.fixed-row .subj-free-wrap .subj-free, .fixed-row .subj-back { height: 34px; }
 
 /* ---------- 講師：公開シフトを1日ずつスライド ---------- */
 .day-week-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; }
@@ -640,11 +555,11 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .rc-st { font-size: .9rem; color: var(--ink-2); }
 .rc-note { font-size: .86rem; background: var(--shade); padding: 6px 8px; border-radius: 3px; margin: 0; }
 .rc-apps { display: grid; gap: 6px; border-top: 1px dashed var(--rule); padding-top: 8px; }
-.rc-app { display: flex; align-items: center; gap: 10px; }
-.rc-app .grow, .rc-foot .grow { flex: 1; }
+
+.rc-foot .grow { flex: 1; }
 .rc-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rc-ok { color: var(--green); font-size: .86rem; font-weight: 700; }
-.rc-by { margin: 2px 0 0; font-size: .82rem; font-weight: 700; }
+
 .rc-won { color: var(--green); font-weight: 700; margin: 0; }
 .rc-tag { font-size: .78rem; color: var(--red); font-weight: 700; border: 1px solid var(--red); border-radius: 3px; padding: 1px 6px; }
 .rc-new { display: grid; gap: 6px; border: 1px solid var(--red); border-radius: var(--r); padding: 8px 10px; background: #fff8f6; }
@@ -652,15 +567,6 @@ td.st-name { white-space: nowrap; min-width: 7em; }
 .rc-new input { padding: 6px 8px; }
 
 /* 手入力（講師・生徒） */
-.t-free-wrap { display: inline-flex; align-items: center; }
-.t-free-wrap .t-free { width: 8em; height: 34px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--r) 0 0 var(--r); font-size: .9rem; }
-.t-free-wrap .subj-back { height: 34px; }
-.stu.guest { border-style: dashed; }
-.stu.guest input { height: 26px; padding: 2px 6px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; }
-.stu.guest .g-name { width: 6.5em; }
-.stu.guest .g-subj { width: 3.6em; }
-.stu.guest .g-grade { height: 26px; padding: 0 4px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .82rem; background: var(--paper); }
-.stu.guest .g-grade.empty { color: var(--muted); }
 
 /* ---------- 入口（役割えらび・名前えらび・パスワード・運営ログイン） ---------- */
 .gate {
@@ -682,7 +588,6 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
 .gate-brand { padding: 9vh 2px 34px; display: flex; flex-direction: column; gap: 6px; animation: gate-up .5s ease both; }
 .gate-brand h1 { font-size: 2rem; letter-spacing: .06em; line-height: 1.25; }
 .gate-date { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.gate-app { align-self: flex-start; font-size: .8rem; font-weight: 700; letter-spacing: .3em; padding: 3px 0 0; border-top: 2px solid var(--ink); margin-top: 6px; }
 
 .role-list { display: grid; gap: 12px; }
 .role {
@@ -765,7 +670,7 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
    ===================================================================== */
 
 /* 押したときの手応え */
-.btn, .wk, .day-tabs button, .cell-btn, .tabs button, .role, .name-card, .slot, .q-chip, .stu-add, .add-lesson { -webkit-tap-highlight-color: transparent; }
+.btn, .wk, .day-tabs button, .cell-btn, .tabs button, .role, .name-card, .slot, .q-chip, .add-lesson { -webkit-tap-highlight-color: transparent; }
 .btn { transition: border-color .12s, background-color .12s, transform .06s; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .wk, .day-tabs button { transition: background-color .12s, color .12s; }
@@ -813,7 +718,6 @@ th.today, .day-tabs button.today { position: relative; }
 .toast { animation: toast-in .18s ease-out both; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
-
 /* 週の切り替え：スクロールバーを目立たせない */
 .weeks { scrollbar-width: none; scroll-behavior: smooth; }
 .weeks::-webkit-scrollbar { display: none; }
@@ -832,16 +736,6 @@ th.today, .day-tabs button.today { position: relative; }
 .cell-btn.off:disabled { background: var(--red-bg); }
 .off-n { color: var(--red); font-weight: 700; }
 
-.fixed-card .fx-chips { margin-top: 12px; }
-.fx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.fx-chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 10px; border: 1.5px dashed var(--muted); border-radius: 6px; background: var(--paper); font-weight: 700; font-size: .9rem; color: var(--ink); font-family: inherit; }
-.fx-chip small { font-weight: 500; font-size: .7rem; color: var(--muted); }
-.fx-chip.on { border-style: solid; border-color: var(--ink); background: var(--ink); color: #fff; }
-.fx-chip.on small { color: #d8d6cf; }
-button.fx-chip { cursor: pointer; }
-button.fx-chip.wait { border-color: var(--red); color: var(--red); background: var(--red-bg); }
-button.fx-chip.wait small { color: var(--red); }
-button.fx-chip:disabled { opacity: .5; cursor: default; }
 .fx-grid { border-collapse: collapse; margin: 12px auto 0; }
 .fx-grid th { font-size: .78rem; font-weight: 700; padding: 3px 4px; color: var(--ink-2); }
 .fx-grid tbody th { text-align: left; white-space: nowrap; }
@@ -851,25 +745,14 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 .fx-cell.on { background: rgba(236, 72, 153, .14); border-color: rgba(219, 39, 119, .55); }
 .fx-cell.on.adopted { background: rgba(37, 99, 235, .2); border-color: rgba(37, 99, 235, .7); }
 .fx-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.fx-admin td:first-child { width: 8em; white-space: nowrap; }
 
 /* ---------- 勤怠 ---------- */
-.att-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
-.att-head h2 { margin: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.att-sum { font-size: .84rem; color: var(--ink-2); }
-.att-sum b { font-size: 1.05rem; color: var(--ink); margin: 0 1px; }
+
 .att-admin tr.att-row { cursor: pointer; }
 .att-admin tr.att-row:hover td { background: var(--shade); }
 .att-admin tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; font-weight: 700; }
-.att-tag { display: inline-block; font-size: .74rem; font-weight: 700; padding: 1px 7px; border-radius: 9px; margin-right: 4px; white-space: nowrap; }
-.att-tag.todo { background: #fff0c2; color: #7a5a00; }
-.att-tag.diff { background: var(--red-bg); color: var(--red); }
-.att-tag.ok { color: var(--green); }
+
 .att-detail td { background: var(--shade); }
-.att-days { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; font-variant-numeric: tabular-nums; }
-.att-days .todo { color: #7a5a00; }
-.att-days .diff { color: var(--red); }
-.att-days small { font-size: .72rem; }
 
 @media (max-width: 719px) {
   .tabs.tnav button { font-size: .66rem; }
@@ -879,35 +762,13 @@ button.fx-chip:disabled { opacity: .5; cursor: default; }
 /* ---------- 授業の固定・お休み ---------- */
 .fixmark { display: inline-block; margin-right: 4px; padding: 0 3px; border-radius: 2px; background: var(--ink); color: #fff; font-size: .66rem; line-height: 1.45; font-weight: 700; vertical-align: 1px; }
 .slot .offmark { display: block; margin-top: 2px; padding: 1px 6px; border-left: 3px solid var(--red); background: var(--red-bg); color: var(--red); font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.btn.small.fix-btn { font-size: .78rem; padding: 3px 8px; }
-.btn.small.fix-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
 .absence-box { background: var(--red-bg); border: 1px solid var(--red); border-left-width: 4px; border-radius: var(--r); padding: 10px 14px; margin-bottom: 12px; }
 .absence-box .ab-head { display: flex; align-items: center; gap: 8px; color: var(--red); }
 .absence-box ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .absence-box li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid #f1c9bf; font-size: .88rem; }
 .absence-box li .link { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .absence-box .ab-st { color: var(--red); font-weight: 600; }
-
-.att-cal { list-style: none; margin: 8px 0 0; padding: 0; }
-.att-cal li { border-bottom: 1px solid var(--rule-2); }
-.att-cal li.d1 { border-top: 1px solid var(--ink-2); }
-.att-cell { width: 100%; display: flex; align-items: center; gap: 12px; padding: 0 10px; min-height: 48px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.att-cell:hover:not(:disabled) { background: var(--shade); }
-.att-cell:disabled { cursor: default; color: #b9b8b2; }
-.att-date { display: inline-flex; align-items: baseline; gap: 6px; width: 3.6em; font-variant-numeric: tabular-nums; }
-.att-date b { font-size: 1.1rem; min-width: 1.3em; text-align: right; }
-.att-date small { font-size: .78rem; color: var(--muted); }
-.att-cal li.d0 .att-date, .att-cal li.d0 .att-date small { color: var(--red); }
-.att-cal li.d6 .att-date, .att-cal li.d6 .att-date small { color: #2b5ea7; }
-.att-cal li.off .att-date, .att-cal li.off .att-date small { opacity: .45; }
-.att-today { font-size: .7rem; font-weight: 700; color: #fff; background: var(--ink); border-radius: 9px; padding: 1px 7px; }
-.att-val { margin-left: auto; display: inline-flex; align-items: baseline; gap: 3px; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.att-val small { font-size: .7rem; font-weight: 500; color: var(--muted); }
-.att-val .zero { color: #c9c8c2; font-weight: 400; font-size: 1rem; }
-.att-cal li.has { background: var(--green-bg); }
-.att-cal li.today { box-shadow: inset 3px 0 0 var(--ink); }
-.att-cell.editing { background: #fff7e0; cursor: default; }
-.att-cell.editing input { width: 3.2em; font-size: 1.2rem; font-weight: 800; text-align: center; padding: 4px; }
 
 /* 運営の勤怠：講師ごとのカレンダー */
 .att-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
@@ -1113,14 +974,6 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .late-warn .late-q { font-weight: 800; }
 
 /* 授業の行：講師・手入力・席・生徒ボタンの高さをそろえる */
-.lesson-top { gap: 6px 8px; }
-.lesson-top select, .lesson-top .t-free { height: 36px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--rule); border-radius: var(--r); font-size: .92rem; background-color: #fff; }
-.lesson-top .t-free { width: 9em; }
-.lesson-top .btn.small, .lesson-top .del { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; }
-.stu-list { gap: 6px; }
-.stu, .stu-add { height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; line-height: 1; }
-.stu-add { padding: 0 12px; }
-.lesson-top input.t-free { width: 9em; flex: none; }
 
 /* 1日ずつ組む の座席表は幅が広いので、広い画面でも枠の中で横スクロール */
 @media (min-width: 1200px) {
@@ -1216,16 +1069,7 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .ss-all { margin: 0; font-weight: 700; color: var(--green); }
 
 /* 振替の日時を決める */
-.mk-sched { white-space: nowrap; }
-.mk-to { font-size: .8rem; font-weight: 700; color: var(--green); white-space: nowrap; }
-.mk-from { margin: 0 0 10px; }
-.mk-sched-when { display: flex; gap: 8px; margin-bottom: 12px; }
-.mk-sched-when input, .mk-sched-when select { height: 40px; }
-.mk-sched-when input { flex: 1; }
-.mk-targets { display: grid; gap: 6px; }
-.mk-target { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); cursor: pointer; font-size: .9rem; }
-.mk-target .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.mk-target.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #fafaf6; }
+
 .err { color: var(--red); font-size: .88rem; font-weight: 700; margin: 4px 0; }
 
 /* 授業の編集（大きく・シンプルに） */
@@ -1275,7 +1119,7 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .ls-head .ls-teacher.ok { color: #1f5fbf; }
 
 /* 振替を追加：日付・時限をタップで */
-.mk-when { grid-column: 1 / -1; display: grid; gap: 10px; }
+.mk-pick-when { grid-column: 1 / -1; display: grid; gap: 10px; }
 .mk-days { position: relative; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
 .mk-day { flex: 0 0 auto; width: 58px; height: 58px; display: grid; place-content: center; gap: 2px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; cursor: pointer; scroll-snap-align: center; color: var(--ink); }
 .mk-day small { font-size: .72rem; color: var(--muted); }

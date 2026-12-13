@@ -80,7 +80,9 @@ export function PublishedSchedule({ me, teachers, auth, onChange }: { me: Teache
         {list.map((p) => (
           <button key={p.week_start} className={`wk${p.week_start === sel ? ' on' : ''}`} onClick={() => setSel(p.week_start)}>
             <span className="d">{shortWeekLabel(p.week_start)}</span>
-            <span className="s">{p.week_start === thisWeek ? '今週' : p.week_start === addDays(thisWeek, 7) ? '来週' : p.week_start < thisWeek ? '過去' : ''}&nbsp;</span>
+            <span className="s">
+              {p.week_start === thisWeek ? '今週' : p.week_start === addDays(thisWeek, 7) ? '来週' : p.week_start < thisWeek ? '過去' : ''}&nbsp;
+            </span>
           </button>
         ))}
       </nav>
@@ -163,7 +165,12 @@ function DaySlider({
         {days.map((d, i) => {
           const n = assignments.filter((a) => a.slot_date === d && a.teacher_id === meId).length
           return (
-            <button key={d} className={`${i === idx ? 'on' : ''}${d === today ? ' today' : ''}`} onClick={() => go(i)} aria-current={i === idx ? 'true' : undefined}>
+            <button
+              key={d}
+              className={`${i === idx ? 'on' : ''}${d === today ? ' today' : ''}`}
+              onClick={() => go(i)}
+              aria-current={i === idx ? 'true' : undefined}
+            >
               <b>{DAY_LABELS[i]}</b>
               <span className="dt">{formatMD(d).replace(/\(.\)/, '')}</span>
               <span className={`me${n ? ' on' : ''}`}>{n ? `担当${n}` : ''}</span>
@@ -192,12 +199,16 @@ function DaySlider({
                     <div key={p.no} className="ds-period">
                       <div className="ds-ph">
                         <b>{p.no}限</b>
-                        <span>{p.start}〜{p.end}</span>
+                        <span>
+                          {p.start}〜{p.end}
+                        </span>
                       </div>
                       <ul>
                         {rows.map((a) => {
                           const mine = a.teacher_id === meId
-                          const req = !a.teacher_id ? asked.find((r) => r.slot_date === a.slot_date && r.period === a.period && r.students === a.students) : undefined
+                          const req = !a.teacher_id
+                            ? asked.find((r) => r.slot_date === a.slot_date && r.period === a.period && r.students === a.students)
+                            : undefined
                           return (
                             <li key={a.id} className={mine ? 'me' : req ? 'asked' : ''}>
                               <span className="seat">{a.seat ?? '—'}</span>

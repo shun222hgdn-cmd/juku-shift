@@ -1,6 +1,5 @@
 // 学年は 1〜12 の数字で持つ（1〜6＝小1〜小6、7〜9＝中1〜中3、10〜12＝高1〜高3）
 
-export const MIN_GRADE = 1
 export const MAX_GRADE = 12
 
 export const LEVELS = [
@@ -44,9 +43,9 @@ export function formatStudents(list: (NamedStudent & { id?: string })[], subject
 }
 
 /** 科目の候補（この順でプルダウンに並ぶ） */
-export const SUBJECTS_ELEM = ['算', '理', '国', '社'] as const
-export const SUBJECTS_JH = ['英', '数', '理', '国', '社'] as const
-export const SUBJECTS_HS = ['英', '数', '物', '化', '国', '日本史', '世界史'] as const
+const SUBJECTS_ELEM = ['算', '理', '国', '社'] as const
+const SUBJECTS_JH = ['英', '数', '理', '国', '社'] as const
+const SUBJECTS_HS = ['英', '数', '物', '化', '国', '日本史', '世界史'] as const
 export function subjectsFor(grade: number): readonly string[] {
   return grade <= 6 ? SUBJECTS_ELEM : grade <= 9 ? SUBJECTS_JH : SUBJECTS_HS
 }

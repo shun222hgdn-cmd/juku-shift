@@ -18,14 +18,6 @@ export interface Student {
   active: boolean
 }
 
-/** 生徒の固定授業：毎週 dow 曜（1=月〜6=土）の period 限に subject */
-export interface StudentFixed {
-  student_id: string
-  dow: number
-  period: number
-  subject: string
-}
-
 export interface Availability {
   teacher_id: string
   slot_date: ISODate
@@ -210,9 +202,6 @@ export interface Makeup {
   done: boolean
   done_at: string | null
   created_at: string
-  /** 振替先の日時（決めたら入る。この日が過ぎると「済」になる） */
-  to_date?: ISODate | null
-  to_period?: number | null
 }
 export type NewMakeup = Pick<Makeup, 'slot_date' | 'period' | 'teacher_name' | 'student_id' | 'student_name' | 'grade' | 'subject'>
 
@@ -247,21 +236,14 @@ export interface Api {
   /** 生徒を完全に削除（運営のみ）。過去のシフトの表示（名前・学年）は残る */
   deleteStudent(id: string): Promise<void>
   /** 生徒の固定授業（全員分） */
-  listFixed(): Promise<StudentFixed[]>
   /** その生徒の固定授業をまとめて置き換える */
-  setStudentFixed(studentId: string, items: { dow: number; period: number; subject: string }[]): Promise<void>
   /** その週に固定授業の生徒と科目を入れる（講師・席は未定）。入れた数を返す */
-  applyFixed(weekStart: ISODate): Promise<number>
   /** 在籍中の全員の学年を1つ上げる。高3 は卒業（在籍から外す） */
   promoteStudents(): Promise<{ promoted: number; graduated: number }>
 
   getAvailability(from: ISODate, to: ISODate): Promise<Availability[]>
   getSubmissions(from: ISODate, to: ISODate): Promise<Submission[]>
-  submitAvailability(
-    auth: TeacherAuth,
-    weekStart: ISODate,
-    slots: { date: ISODate; period: number }[],
-  ): Promise<void>
+  submitAvailability(auth: TeacherAuth, weekStart: ISODate, slots: { date: ISODate; period: number }[]): Promise<void>
 
   getAssignments(from: ISODate, to: ISODate): Promise<Assignment[]>
   saveSlot(date: ISODate, period: number, items: SlotItem[]): Promise<void>
@@ -280,7 +262,6 @@ export interface Api {
   setMakeupDone(id: string, done: boolean): Promise<void>
   deleteMakeup(id: string): Promise<void>
   /** 振替先の日時を記録する（授業への追加は saveSlot で別に行う） */
-  setMakeupSchedule(id: string, date: ISODate, period: number): Promise<void>
 
   // ---- 講師のパスワード（ID なし。名前を選んでパスワードだけ） ----
   teacherHasPassword(teacherId: string): Promise<boolean>

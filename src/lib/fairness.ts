@@ -13,11 +13,7 @@ export interface TeacherStat {
   lastAssigned: ISODate | null
 }
 
-export function computeStats(
-  teachers: Teacher[],
-  availability: Availability[],
-  assignments: Assignment[],
-): Map<string, TeacherStat> {
+export function computeStats(teachers: Teacher[], availability: Availability[], assignments: Assignment[]): Map<string, TeacherStat> {
   const map = new Map<string, TeacherStat>()
   for (const t of teachers) map.set(t.id, { teacher: t, available: 0, assigned: 0, rate: null, lastAssigned: null })
   for (const a of availability) {

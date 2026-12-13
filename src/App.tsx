@@ -33,7 +33,14 @@ export function App() {
       {api.demo && (
         <div className="demo-bar">
           <span>デモ版です。入力した内容はこのブラウザの中にだけ保存されます。</span>
-          <button onClick={() => { resetDemo(); location.reload() }}>最初の状態に戻す</button>
+          <button
+            onClick={() => {
+              resetDemo()
+              location.reload()
+            }}
+          >
+            最初の状態に戻す
+          </button>
         </div>
       )}
       {view === 'loading' && <Loading />}

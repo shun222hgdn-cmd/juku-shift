@@ -3,7 +3,20 @@ import { api, type FixedAbsence, type Student, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
 import { computeStats } from '../lib/fairness'
-import { DAY_LABELS, PERIODS, addDays, deadlineLabel, formatMD, isWeekOpen, todayJST, weekDates, weekLabel, weekStartOf, type ISODate, type Settings } from '../lib/dates'
+import {
+  DAY_LABELS,
+  PERIODS,
+  addDays,
+  deadlineLabel,
+  formatMD,
+  isWeekOpen,
+  todayJST,
+  weekDates,
+  weekLabel,
+  weekStartOf,
+  type ISODate,
+  type Settings,
+} from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
 import { teacherName } from '../lib/teacherName'
@@ -11,7 +24,25 @@ import { teacherName } from '../lib/teacherName'
 /** 公平性を見る期間：対象週を含む直近4週 */
 const LOOKBACK_DAYS = 21
 
-export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, onWeek, onAbsenceSeen, onMakeup }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; students: Student[]; settings: Settings; onWeek: (ws: ISODate) => void; onAbsenceSeen: () => void; onMakeup?: () => void }) {
+export function ShiftBoard({
+  weekStart,
+  weekNav,
+  teachers,
+  students,
+  settings,
+  onWeek,
+  onAbsenceSeen,
+  onMakeup,
+}: {
+  weekStart: ISODate
+  weekNav: ReactNode
+  teachers: Teacher[]
+  students: Student[]
+  settings: Settings
+  onWeek: (ws: ISODate) => void
+  onAbsenceSeen: () => void
+  onMakeup?: () => void
+}) {
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<OpenSlot | null>(null)
@@ -31,13 +62,17 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
       api.recruitAdminList().catch(() => []),
       api.listAbsences().catch((): FixedAbsence[] => []),
     ])
-    return { absences, recruits: recruits.filter((r) => r.status === 'open'), avail, assignments, subs, published: pubs.find((p) => p.week_start === weekStart) ?? null }
+    return {
+      absences,
+      recruits: recruits.filter((r) => r.status === 'open'),
+      avail,
+      assignments,
+      subs,
+      published: pubs.find((p) => p.week_start === weekStart) ?? null,
+    }
   }, [weekStart])
 
-  const stats = useMemo(
-    () => (data ? computeStats(teachers, data.avail, data.assignments) : new Map()),
-    [data, teachers],
-  )
+  const stats = useMemo(() => (data ? computeStats(teachers, data.avail, data.assignments) : new Map()), [data, teachers])
 
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !data) return <Loading />
@@ -51,7 +86,8 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
   const activeCount = teachers.filter((t) => t.active).length
   const open = isWeekOpen(weekStart, settings)
   /** 募集中（急募）の授業か */
-  const recruitingOf = (date: string, period: number) => data.recruits.filter((r) => r.slot_date === date && r.period === period).map((r) => r.student_ids ?? [])
+  const recruitingOf = (date: string, period: number) =>
+    data.recruits.filter((r) => r.slot_date === date && r.period === period).map((r) => r.student_ids ?? [])
   const isRecruiting = (a: { slot_date: string; period: number; student_ids: string[] }) =>
     recruitingOf(a.slot_date, a.period).some((ids) => ids.some((id) => (a.student_ids ?? []).includes(id)))
   const unseen = data.absences.filter((b) => !b.seen)
@@ -70,7 +106,9 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
   async function togglePublish() {
     const willPublish = !data!.published
     const ok = willPublish
-      ? await dialog.confirm(`${weekLabel(weekStart)} のシフト表を講師に公開しますか？\n（公開後に修正しても、講師の画面にはすぐ反映されます）`, { ok: '公開する' })
+      ? await dialog.confirm(`${weekLabel(weekStart)} のシフト表を講師に公開しますか？\n（公開後に修正しても、講師の画面にはすぐ反映されます）`, {
+          ok: '公開する',
+        })
       : await dialog.confirm('公開を取り消して、講師から見えない状態に戻しますか？', { ok: '取り消す', danger: true })
     if (!ok) return
     setBusy(true)
@@ -91,8 +129,12 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
         <div className="row">
           {weekNav}
           <div className="mode-switch" role="tablist" aria-label="表示">
-            <button role="tab" aria-selected={mode === 'week'} className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>1週間</button>
-            <button role="tab" aria-selected={mode === 'day'} className={mode === 'day' ? 'on' : ''} onClick={() => setMode('day')}>1日ずつ組む</button>
+            <button role="tab" aria-selected={mode === 'week'} className={mode === 'week' ? 'on' : ''} onClick={() => setMode('week')}>
+              1週間
+            </button>
+            <button role="tab" aria-selected={mode === 'day'} className={mode === 'day' ? 'on' : ''} onClick={() => setMode('day')}>
+              1日ずつ組む
+            </button>
           </div>
         </div>
         <div className="row">
@@ -109,7 +151,9 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
             <b>いつもの授業のお休み</b>
             <span className="count">{unseen.length}</span>
             <span className="grow" />
-            <button className="btn small" onClick={() => seeAbsence()}>すべて確認した</button>
+            <button className="btn small" onClick={() => seeAbsence()}>
+              すべて確認した
+            </button>
           </div>
           <ul>
             {unseen.map((b) => (
@@ -118,9 +162,15 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
                   {formatMD(b.slot_date)} {b.period}限
                 </button>
                 <b>{names.get(b.teacher_id) ?? '講師'}</b>
-                {b.has_students ? <span className="ab-st">講師未定：{b.students.replace(/\([^)]*\)/g, '') || '生徒あり'}</span> : <span className="muted small">生徒なし</span>}
+                {b.has_students ? (
+                  <span className="ab-st">講師未定：{b.students.replace(/\([^)]*\)/g, '') || '生徒あり'}</span>
+                ) : (
+                  <span className="muted small">生徒なし</span>
+                )}
                 <span className="grow" />
-                <button className="btn small" onClick={() => seeAbsence(b)}>確認した</button>
+                <button className="btn small" onClick={() => seeAbsence(b)}>
+                  確認した
+                </button>
               </li>
             ))}
           </ul>
@@ -151,59 +201,74 @@ export function ShiftBoard({ weekStart, weekNav, teachers, students, settings, o
           isRecruiting={isRecruiting}
         />
       ) : (
-      <>
-      <div className="board-wrap">
-        <table className="board">
-          <thead>
-            <tr>
-              <th className="ph" />
-              {days.map((d, i) => (
-                <th key={d} className={d === today ? 'today' : undefined}>
-                  <button className="day-link" onClick={() => { setDayIdx(i); setMode('day') }}>
-                    {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {PERIODS.map((p) => (
-              <tr key={p.no}>
-                <th className="ph">
-                  {p.no}限<span className="t">{p.start}〜</span>
-                </th>
-                {days.map((d) => {
-                  const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
-                  const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
-                  return (
-                    <td key={d}>
-                      <button className={`slot${assigned.length === 0 && availCount === 0 ? ' none' : ''}`} onClick={() => setSlot({ date: d, period: p.no })} aria-label={`${formatMD(d)} ${p.no}限`}>
-                        {assigned.map((a) => (
-                          <span key={a.id} className="as">
-                            <b>
-                              {a.seat != null && <span className="seatno">{a.seat}</span>}
-                            {a.fixed_id && <span className="fixmark" title="毎週固定">固</span>}
-                              {teacherName(a, names) ?? <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
-                            </b>
-                            {a.students ? <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span> : <span className="stu-tbd">生徒未定</span>}
-                          </span>
-                        ))}
-                        {offsAt(d, p.no).map((b) => (
-                          <span key={b.teacher_id} className="offmark">休 {names.get(b.teacher_id)}</span>
-                        ))}
-                        {availCount > 0 && <span className="okn">〇{availCount}</span>}
+        <>
+          <div className="board-wrap">
+            <table className="board">
+              <thead>
+                <tr>
+                  <th className="ph" />
+                  {days.map((d, i) => (
+                    <th key={d} className={d === today ? 'today' : undefined}>
+                      <button
+                        className="day-link"
+                        onClick={() => {
+                          setDayIdx(i)
+                          setMode('day')
+                        }}
+                      >
+                        {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
                       </button>
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      </>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {PERIODS.map((p) => (
+                  <tr key={p.no}>
+                    <th className="ph">
+                      {p.no}限<span className="t">{p.start}〜</span>
+                    </th>
+                    {days.map((d) => {
+                      const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
+                      const availCount = weekAvail.filter((a) => a.slot_date === d && a.period === p.no).length
+                      return (
+                        <td key={d}>
+                          <button
+                            className={`slot${assigned.length === 0 && availCount === 0 ? ' none' : ''}`}
+                            onClick={() => setSlot({ date: d, period: p.no })}
+                            aria-label={`${formatMD(d)} ${p.no}限`}
+                          >
+                            {assigned.map((a) => (
+                              <span key={a.id} className="as">
+                                <b>
+                                  {a.seat != null && <span className="seatno">{a.seat}</span>}
+                                  {a.fixed_id && (
+                                    <span className="fixmark" title="毎週固定">
+                                      固
+                                    </span>
+                                  )}
+                                  {teacherName(a, names) ?? <span className="tbd">{isRecruiting(a) ? '募集中' : '講師未定'}</span>}
+                                </b>
+                                {a.students ? <span className="st">{a.students.replace(/\([^)]*\)/g, '')}</span> : <span className="stu-tbd">生徒未定</span>}
+                              </span>
+                            ))}
+                            {offsAt(d, p.no).map((b) => (
+                              <span key={b.teacher_id} className="offmark">
+                                休 {names.get(b.teacher_id)}
+                              </span>
+                            ))}
+                            {availCount > 0 && <span className="okn">〇{availCount}</span>}
+                          </button>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
-
 
       {slot && (
         <SlotModal

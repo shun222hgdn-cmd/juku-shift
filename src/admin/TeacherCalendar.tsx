@@ -14,11 +14,7 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
   const end = addDays(start, WEEKS * 7 - 2)
 
   const { data, error, loading, reload } = useLoad(async () => {
-    const [avail, subs, assignments] = await Promise.all([
-      api.getAvailability(start, end),
-      api.getSubmissions(start, end),
-      api.getAssignments(start, end),
-    ])
+    const [avail, subs, assignments] = await Promise.all([api.getAvailability(start, end), api.getSubmissions(start, end), api.getAssignments(start, end)])
     return { avail, subs, assignments }
   }, [start])
 
@@ -37,11 +33,15 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
 
       <div className="toolbar">
         <div className="week-nav">
-          <button className="arrow" onClick={() => setStart(addDays(start, -7))} aria-label="前の週">◀</button>
+          <button className="arrow" onClick={() => setStart(addDays(start, -7))} aria-label="前の週">
+            ◀
+          </button>
           <span className="label">
             {formatMD(start)}〜{formatMD(end)}
           </span>
-          <button className="arrow" onClick={() => setStart(addDays(start, 7))} aria-label="次の週">▶</button>
+          <button className="arrow" onClick={() => setStart(addDays(start, 7))} aria-label="次の週">
+            ▶
+          </button>
           {start !== weekStartOf(today) && (
             <button className="link" style={{ marginLeft: 6 }} onClick={() => setStart(weekStartOf(today))}>
               今週に戻る
@@ -55,10 +55,19 @@ export function TeacherCalendar({ teachers }: { teachers: Teacher[] }) {
       {data && t && (
         <>
           <div className="tc-legend">
-            <span><i className="tc-k as">固定授業</i></span>
-            <span><i className="tc-k ok">〇</i>入れる</span>
-            <span><i className="tc-k no" />入れない</span>
-            <span><i className="tc-k ns">未</i>未提出</span>
+            <span>
+              <i className="tc-k as">固定授業</i>
+            </span>
+            <span>
+              <i className="tc-k ok">〇</i>入れる
+            </span>
+            <span>
+              <i className="tc-k no" />
+              入れない
+            </span>
+            <span>
+              <i className="tc-k ns">未</i>未提出
+            </span>
           </div>
           <div className="tc-weeks">
             {weeks.map((ws) => {

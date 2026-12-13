@@ -11,8 +11,7 @@ export interface SkillGroup {
   items: SkillItem[]
 }
 
-const five = (id: string) =>
-  ['英語', '数学', '国語', '理科', '社会'].map((label, i) => ({ key: `${id}-${['en', 'ma', 'ja', 'sc', 'so'][i]}`, label }))
+const five = (id: string) => ['英語', '数学', '国語', '理科', '社会'].map((label, i) => ({ key: `${id}-${['en', 'ma', 'ja', 'sc', 'so'][i]}`, label }))
 
 export const SKILL_GROUPS: SkillGroup[] = [
   { id: 'es', label: '小学生', items: five('es') },

@@ -62,11 +62,15 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
             students={students}
             onCancel={() => setAdding(false)}
             onAdd={(m) =>
-              run('new', async () => {
-                await api.addMakeups([m])
-                setAdding(false)
-                setView('todo')
-              }, `${m.student_name}を振替に入れました`)
+              run(
+                'new',
+                async () => {
+                  await api.addMakeups([m])
+                  setAdding(false)
+                  setView('todo')
+                },
+                `${m.student_name}を振替に入れました`,
+              )
             }
             busy={busy === 'new'}
           />
@@ -101,7 +105,13 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
                       disabled={busy === x.id}
                       aria-pressed={x.done}
                       aria-label={`${x.student_name} を${x.done ? '未済に戻す' : '済にする'}`}
-                      onClick={() => run(x.id, () => api.setMakeupDone(x.id, !x.done), x.done ? `${x.student_name}を「まだ」に戻しました` : `${x.student_name}の振替を済にしました`)}
+                      onClick={() =>
+                        run(
+                          x.id,
+                          () => api.setMakeupDone(x.id, !x.done),
+                          x.done ? `${x.student_name}を「まだ」に戻しました` : `${x.student_name}の振替を済にしました`,
+                        )
+                      }
                     >
                       {x.done ? '済' : ''}
                     </button>
@@ -110,14 +120,24 @@ export function MakeupAdmin({ teachers, students, onChanged }: { teachers: Teach
                       {x.grade != null && <small>{gradeLabel(x.grade)}</small>}
                     </span>
                     <span className={`mk-subj${x.subject ? '' : ' none'}`}>{x.subject || '科目なし'}</span>
-                    {x.done && x.done_at && <span className="mk-at">{formatMD(x.done_at.slice(0, 10))} 済・{formatMD(addDays(x.done_at.slice(0, 10), 7))}に消えます</span>}
+                    {x.done && x.done_at && (
+                      <span className="mk-at">
+                        {formatMD(x.done_at.slice(0, 10))} 済・{formatMD(addDays(x.done_at.slice(0, 10), 7))}に消えます
+                      </span>
+                    )}
                     <span className="grow" />
                     <button
                       type="button"
                       className="link mk-del"
                       disabled={busy === x.id}
                       onClick={async () => {
-                        if (!(await dialog.confirm(`${x.student_name}（${formatMD(x.slot_date)} ${x.period}限）を振替リストから消します。元に戻せません。`, { ok: '消す', danger: true }))) return
+                        if (
+                          !(await dialog.confirm(`${x.student_name}（${formatMD(x.slot_date)} ${x.period}限）を振替リストから消します。元に戻せません。`, {
+                            ok: '消す',
+                            danger: true,
+                          }))
+                        )
+                          return
                         run(x.id, () => api.deleteMakeup(x.id), '消しました')
                       }}
                     >
@@ -144,7 +164,15 @@ function MakeupForm({
   teachers: Teacher[]
   students: Student[]
   busy: boolean
-  onAdd: (m: { slot_date: string; period: number; teacher_name: string; student_id: string | null; student_name: string; grade: number | null; subject: string }) => void
+  onAdd: (m: {
+    slot_date: string
+    period: number
+    teacher_name: string
+    student_id: string | null
+    student_name: string
+    grade: number | null
+    subject: string
+  }) => void
   onCancel: () => void
 }) {
   const today = todayJST()
@@ -153,7 +181,10 @@ function MakeupForm({
   const [otherDay, setOtherDay] = useState(false)
   // 1週間前〜2週間後（日曜なし）
   const days = Array.from({ length: 21 }, (_, i) => addDays(today, i - 7)).filter((d) => dayOfWeek(d) !== 0)
-  const slot = useLoad(async () => (await api.getAssignments(date, date)).filter((a) => a.period === period && (a.student_ids.length > 0 || (a.guests ?? []).length > 0)), [date, period])
+  const slot = useLoad(
+    async () => (await api.getAssignments(date, date)).filter((a) => a.period === period && (a.student_ids.length > 0 || (a.guests ?? []).length > 0)),
+    [date, period],
+  )
   const tName = new Map(teachers.map((t) => [t.id, t.name]))
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -183,12 +214,24 @@ function MakeupForm({
         onAdd({ slot_date: date, period, teacher_name: teacher, student_id: st?.id ?? null, student_name: name, grade, subject: subject.trim() })
       }}
     >
-      <div className="mk-when">
+      <div className="mk-pick-when">
         <div ref={strip} className="mk-days" role="radiogroup" aria-label="日付">
           {days.map((d) => (
-            <button key={d} type="button" role="radio" aria-checked={d === date} className={`mk-day${d === date ? ' on' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}${dayOfWeek(d) === 6 ? ' sat' : ''}`} onClick={() => { setDate(d); setOtherDay(false) }}>
+            <button
+              key={d}
+              type="button"
+              role="radio"
+              aria-checked={d === date}
+              className={`mk-day${d === date ? ' on' : ''}${d === today ? ' today' : ''}${d < today ? ' past' : ''}${dayOfWeek(d) === 6 ? ' sat' : ''}`}
+              onClick={() => {
+                setDate(d)
+                setOtherDay(false)
+              }}
+            >
               <small>{d === today ? '今日' : DAY_LABELS[dayOfWeek(d) - 1]}</small>
-              <b>{Number(d.slice(5, 7))}/{Number(d.slice(8))}</b>
+              <b>
+                {Number(d.slice(5, 7))}/{Number(d.slice(8))}
+              </b>
             </button>
           ))}
           <button type="button" className={`mk-day other${otherDay || !days.includes(date) ? ' on' : ''}`} onClick={() => setOtherDay(true)}>
@@ -196,10 +239,19 @@ function MakeupForm({
             <b>…</b>
           </button>
         </div>
-        {(otherDay || !days.includes(date)) && <input type="date" className="mk-other" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="日付" />}
+        {(otherDay || !days.includes(date)) && (
+          <input type="date" className="mk-other" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="日付" />
+        )}
         <div className="mk-periods" role="radiogroup" aria-label="時限">
           {PERIODS.map((p) => (
-            <button key={p.no} type="button" role="radio" aria-checked={p.no === period} className={`mk-period${p.no === period ? ' on' : ''}`} onClick={() => setPeriod(p.no)}>
+            <button
+              key={p.no}
+              type="button"
+              role="radio"
+              aria-checked={p.no === period}
+              className={`mk-period${p.no === period ? ' on' : ''}`}
+              onClick={() => setPeriod(p.no)}
+            >
               <b>{p.no}限</b>
               <small>{p.start}</small>
             </button>
@@ -208,10 +260,13 @@ function MakeupForm({
         {slot.data && slot.data.length > 0 && (
           <div className="mk-lessons">
             {slot.data.map((a) => {
-              const tn = a.teacher_id ? tName.get(a.teacher_id) ?? '' : a.teacher_name ?? ''
+              const tn = a.teacher_id ? (tName.get(a.teacher_id) ?? '') : (a.teacher_name ?? '')
               const pickTeacher = () => {
                 if (a.teacher_id) setTid(a.teacher_id)
-                else if (a.teacher_name) { setTid('__free'); setTeacherFree(a.teacher_name) }
+                else if (a.teacher_name) {
+                  setTid('__free')
+                  setTeacherFree(a.teacher_name)
+                }
               }
               return (
                 <div key={a.id} className="mk-lesson">
@@ -222,16 +277,46 @@ function MakeupForm({
                       if (!x) return null
                       const subj = a.subjects?.[id] ?? ''
                       return (
-                        <button key={id} type="button" className={`mk-pick${sid === id && teacher === tn ? ' on' : ''}`} onClick={() => { pickTeacher(); setSid(id); setSubject(subj) }}>
-                          {x.name}<small>{gradeLabel(x.grade)}{subj ? `・${subj}` : ''}</small>
+                        <button
+                          key={id}
+                          type="button"
+                          className={`mk-pick${sid === id && teacher === tn ? ' on' : ''}`}
+                          onClick={() => {
+                            pickTeacher()
+                            setSid(id)
+                            setSubject(subj)
+                          }}
+                        >
+                          {x.name}
+                          <small>
+                            {gradeLabel(x.grade)}
+                            {subj ? `・${subj}` : ''}
+                          </small>
                         </button>
                       )
                     })}
-                    {(a.guests ?? []).filter((g) => g.name.trim()).map((g, i) => (
-                      <button key={`g${i}`} type="button" className={`mk-pick${typing && guest === g.name && teacher === tn ? ' on' : ''}`} onClick={() => { pickTeacher(); setSid('__free'); setGuest(g.name); if (g.grade) setGuestGrade(g.grade); setSubject(g.subject ?? '') }}>
-                        {g.name}<small>{g.grade ? gradeLabel(g.grade) : ''}{g.subject ? `・${g.subject}` : ''}</small>
-                      </button>
-                    ))}
+                    {(a.guests ?? [])
+                      .filter((g) => g.name.trim())
+                      .map((g, i) => (
+                        <button
+                          key={`g${i}`}
+                          type="button"
+                          className={`mk-pick${typing && guest === g.name && teacher === tn ? ' on' : ''}`}
+                          onClick={() => {
+                            pickTeacher()
+                            setSid('__free')
+                            setGuest(g.name)
+                            if (g.grade) setGuestGrade(g.grade)
+                            setSubject(g.subject ?? '')
+                          }}
+                        >
+                          {g.name}
+                          <small>
+                            {g.grade ? gradeLabel(g.grade) : ''}
+                            {g.subject ? `・${g.subject}` : ''}
+                          </small>
+                        </button>
+                      ))}
                   </div>
                 </div>
               )
@@ -243,11 +328,13 @@ function MakeupForm({
         先生
         <select value={tid} onChange={(e) => setTid(e.target.value)}>
           <option value="">選ぶ</option>
-          {teachers.filter((t) => t.active).map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
+          {teachers
+            .filter((t) => t.active)
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
           <option value="__free">手入力…</option>
         </select>
       </label>
@@ -271,7 +358,15 @@ function MakeupForm({
       </label>
       {tid === '__free' && (
         <div className="row">
-          <input type="text" className="grow" value={teacherFree} maxLength={40} onChange={(e) => setTeacherFree(e.target.value)} placeholder="先生の名前" autoFocus />
+          <input
+            type="text"
+            className="grow"
+            value={teacherFree}
+            maxLength={40}
+            onChange={(e) => setTeacherFree(e.target.value)}
+            placeholder="先生の名前"
+            autoFocus
+          />
         </div>
       )}
       {typing && (

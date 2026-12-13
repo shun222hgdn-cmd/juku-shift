@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, type Recruit, type Teacher } from '../api'
 import { usePolling } from '../components/Chat'
 import { AdminLineCard } from './AdminLineCard'
-import { ErrorBox, Loading, errorMessage, useDialog, useToast } from '../components/ui'
+import { ErrorBox, Loading, errorMessage, useCopy, useDialog, useToast } from '../components/ui'
 import { APP_URL } from '../lib/appUrl'
 import { PERIODS, formatMD } from '../lib/dates'
 
@@ -13,7 +13,7 @@ export function recruitWhen(r: Pick<Recruit, 'slot_date' | 'period'>) {
 }
 
 /** LINE に貼る連絡文。生徒の名前は出さず、学年と科目だけにする */
-export function recruitMessage(r: Recruit) {
+function recruitMessage(r: Recruit) {
   const who = r.students
     .split('・')
     .map((s) => s.match(/\(([^)]*)\)/)?.[1] ?? '')
@@ -26,6 +26,7 @@ export function recruitMessage(r: Recruit) {
 export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
   const toast = useToast()
   const dialog = useDialog()
+  const copyText = useCopy()
   const [list, setList] = useState<Recruit[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,13 +57,7 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
   }
 
   async function copy(r: Recruit) {
-    const text = recruitMessage(r)
-    try {
-      await navigator.clipboard.writeText(text)
-      toast('LINE用の連絡文をコピーしました')
-    } catch {
-      dialog.show('連絡文（選択してコピーしてください）', <textarea readOnly value={text} rows={7} onFocus={(e) => e.currentTarget.select()} />)
-    }
+    await copyText.message(recruitMessage(r), 7)
   }
 
   if (error && !list) return <ErrorBox message={error} onRetry={load} />
@@ -84,7 +79,9 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
           {open.map((r) => (
             <div key={r.id} className="rc">
               <div className="rc-head">
-                <b>{formatMD(r.slot_date)} {r.period}限</b>
+                <b>
+                  {formatMD(r.slot_date)} {r.period}限
+                </b>
                 <span className="rc-st">{r.students}</span>
               </div>
               {(r.requested_by || r.note) && (
@@ -115,12 +112,15 @@ export function RecruitAdmin({ teachers, onChanged }: { teachers: Teacher[]; onC
                 )}
               </div>
               <div className="rc-foot">
-                <button className="link" onClick={() => copy(r)}>LINE用の文をコピー</button>
+                <button className="link" onClick={() => copy(r)}>
+                  LINE用の文をコピー
+                </button>
                 <button
                   className="link danger"
                   disabled={busy}
                   onClick={async () =>
-                    (await dialog.confirm('この募集をやめますか？（授業は講師未定のまま残ります）', { ok: 'やめる', danger: true })) && act(() => api.recruitCancel(r.id), '募集をやめました')
+                    (await dialog.confirm('この募集をやめますか？（授業は講師未定のまま残ります）', { ok: 'やめる', danger: true })) &&
+                    act(() => api.recruitCancel(r.id), '募集をやめました')
                   }
                 >
                   募集をやめる

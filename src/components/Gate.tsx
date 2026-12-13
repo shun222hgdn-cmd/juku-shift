@@ -30,7 +30,7 @@ export function Gate({ back, step, children }: { back?: () => void; step?: strin
   )
 }
 
-export function GateBrand() {
+function GateBrand() {
   return (
     <div className="gate-brand">
       <span className="gate-date">{todayText()}</span>

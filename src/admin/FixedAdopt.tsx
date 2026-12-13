@@ -56,8 +56,12 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
         </button>
       </div>
       <div className="tc-legend">
-        <span><i className="tc-k fa-on">採用中</i></span>
-        <span><i className="tc-k fa-wait">{view === 'teacher' ? '採用する' : '未採用'}</i></span>
+        <span>
+          <i className="tc-k fa-on">採用中</i>
+        </span>
+        <span>
+          <i className="tc-k fa-wait">{view === 'teacher' ? '採用する' : '未採用'}</i>
+        </span>
       </div>
       {view === 'teacher' ? (
         <ByTeacher
@@ -72,54 +76,57 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
           }
         />
       ) : (
-      <div className="fa-wrap">
-        <table className="tc-grid fa-big">
-          <thead>
-            <tr>
-              <th />
-              {DAY_LABELS.map((d) => (
-                <th key={d}>{d}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {PERIODS.map((p) => (
-              <tr key={p.no}>
-                <th>
-                  {p.no}限<small>{p.start}</small>
-                </th>
-                {DAY_LABELS.map((d, i) => {
-                  const list = at(i + 1, p.no)
-                  return (
-                    <td key={d} className="fa-slot">
-                      {list.length === 0 ? (
-                        <div className="fa-empty" />
-                      ) : (
-                      <button onClick={() => setOpen({ dow: i + 1, period: p.no })} aria-label={`${d}曜${p.no}限 ${list.length}人`}>
-                        {list.slice(0, list.length > MAX_SHOW ? MAX_SHOW - 1 : MAX_SHOW).map((f) => (
-                          <span key={f.teacher_id} className={f.adopted ? 'fa-on' : 'fa-wait'}>
-                            {byId.get(f.teacher_id)?.name.replace(/先生$/, '')}
-                          </span>
-                        ))}
-                        {list.length > MAX_SHOW && (
-                          <span className={`fa-more${list.slice(MAX_SHOW - 1).some((f) => !f.adopted) ? ' wait' : ''}`}>
-                            ほか{list.length - MAX_SHOW + 1}人
-                          </span>
-                        )}
-                      </button>
-                      )}
-                    </td>
-                  )
-                })}
+        <div className="fa-wrap">
+          <table className="tc-grid fa-big">
+            <thead>
+              <tr>
+                <th />
+                {DAY_LABELS.map((d) => (
+                  <th key={d}>{d}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {PERIODS.map((p) => (
+                <tr key={p.no}>
+                  <th>
+                    {p.no}限<small>{p.start}</small>
+                  </th>
+                  {DAY_LABELS.map((d, i) => {
+                    const list = at(i + 1, p.no)
+                    return (
+                      <td key={d} className="fa-slot">
+                        {list.length === 0 ? (
+                          <div className="fa-empty" />
+                        ) : (
+                          <button onClick={() => setOpen({ dow: i + 1, period: p.no })} aria-label={`${d}曜${p.no}限 ${list.length}人`}>
+                            {list.slice(0, list.length > MAX_SHOW ? MAX_SHOW - 1 : MAX_SHOW).map((f) => (
+                              <span key={f.teacher_id} className={f.adopted ? 'fa-on' : 'fa-wait'}>
+                                {byId.get(f.teacher_id)?.name.replace(/先生$/, '')}
+                              </span>
+                            ))}
+                            {list.length > MAX_SHOW && (
+                              <span className={`fa-more${list.slice(MAX_SHOW - 1).some((f) => !f.adopted) ? ' wait' : ''}`}>
+                                ほか{list.length - MAX_SHOW + 1}人
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {open && (
-        <Modal title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}${cell.length ? `（${cell.length}人）` : ''}`} onClose={() => setOpen(null)}>
+        <Modal
+          title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}${cell.length ? `（${cell.length}人）` : ''}`}
+          onClose={() => setOpen(null)}
+        >
           {cell.length > 0 && (
             <ul className="fa-list">
               {cell.map((f: TeacherFixedRow) => (
@@ -152,9 +159,7 @@ export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onCha
 
 /** 講師ごとの週カレンダー。未採用のマスをタップすると採用する（やめるのは「全体」から） */
 function ByTeacher({ teachers, rows, busy, onAdopt }: { teachers: Teacher[]; rows: TeacherFixedRow[]; busy: boolean; onAdopt: (f: TeacherFixedRow) => void }) {
-  const list = teachers
-    .map((t) => ({ t, slots: rows.filter((f) => f.teacher_id === t.id) }))
-    .filter((x) => x.slots.length > 0)
+  const list = teachers.map((t) => ({ t, slots: rows.filter((f) => f.teacher_id === t.id) })).filter((x) => x.slots.length > 0)
   if (list.length === 0) return <p className="muted">まだ誰も登録していません</p>
   return (
     <div className="tc-weeks">
@@ -183,7 +188,12 @@ function ByTeacher({ teachers, rows, busy, onAdopt }: { teachers: Teacher[]; row
                     {DAY_LABELS.map((d, i) => {
                       const f = at.get(`${i + 1}_${p.no}`)
                       if (!f) return <td key={d} className="no" />
-                      if (f.adopted) return <td key={d} className="fa-cell"><span className="fa-on">採用中</span></td>
+                      if (f.adopted)
+                        return (
+                          <td key={d} className="fa-cell">
+                            <span className="fa-on">採用中</span>
+                          </td>
+                        )
                       return (
                         <td key={d} className="fa-cell">
                           <button className="fa-wait" disabled={busy} aria-label={`${t.name} ${d}曜${p.no}限を採用する`} onClick={() => onAdopt(f)}>

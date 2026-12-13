@@ -22,7 +22,10 @@ export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: stri
 
   const load = () => {
     setLoadErr(null)
-    api.teacherHasPassword(me.id).then(setHas).catch((e) => setLoadErr(errorMessage(e)))
+    api
+      .teacherHasPassword(me.id)
+      .then(setHas)
+      .catch((e) => setLoadErr(errorMessage(e)))
   }
   useEffect(load, [me.id])
 
@@ -40,7 +43,10 @@ export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: stri
       else setErr('最初のパスワードが違います')
     } catch (e) {
       setErr(errorMessage(e))
-      api.teacherHasPassword(me.id).then(setHas).catch(() => {})
+      api
+        .teacherHasPassword(me.id)
+        .then(setHas)
+        .catch(() => {})
     } finally {
       setBusy(false)
     }
@@ -99,7 +105,11 @@ export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: stri
     } catch (e) {
       setErr(errorMessage(e))
       // 決めようとしたら他の端末で先に決まっていた、など
-      if (creating) api.teacherHasPassword(me.id).then(setHas).catch(() => {})
+      if (creating)
+        api
+          .teacherHasPassword(me.id)
+          .then(setHas)
+          .catch(() => {})
       if (creating && errorMessage(e).includes('最初のパスワード')) setInitialOk(false)
     } finally {
       setBusy(false)
@@ -151,7 +161,9 @@ export function PasswordGate({ me, onDone }: { me: Teacher; onDone: (token: stri
       </form>
       {!creating && (
         <div className="pw-forgot">
-          <button className="link" onClick={() => setForgot((v) => !v)}>パスワードを忘れた</button>
+          <button className="link" onClick={() => setForgot((v) => !v)}>
+            パスワードを忘れた
+          </button>
           {forgot && <p>運営に「パスワードをリセットしてください」と伝えてください。リセット後にもう一度開くと、新しいパスワードを決められます。</p>}
         </div>
       )}

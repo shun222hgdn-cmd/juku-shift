@@ -35,7 +35,14 @@ export function StudentPicker({
   return (
     <div className="picker-body">
       <div className="row">
-        <LevelPills<LevelId> value={level} onChange={(v) => { setLevel(v); setQ('') }} counts={counts} />
+        <LevelPills<LevelId>
+          value={level}
+          onChange={(v) => {
+            setLevel(v)
+            setQ('')
+          }}
+          counts={counts}
+        />
         <input type="text" className="grow picker-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="名前で探す" autoFocus />
       </div>
       {[...groups.entries()].map(([g, list]) => (

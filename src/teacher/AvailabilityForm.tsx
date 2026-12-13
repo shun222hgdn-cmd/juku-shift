@@ -178,9 +178,18 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
       <nav className="weeks" aria-label="週" ref={weeksRef}>
         {weeks.map((w) => {
           const sub = data?.subs.some((s) => s.week_start === w.weekStart)
-          const state = !w.open ? { t: sub ? '締切・提出済み' : '締切済み', c: '' } : sub ? { t: '提出済み', c: 'ok' } : { t: `未提出・${remainingLabel(w.deadline)}`, c: 'red' }
+          const state = !w.open
+            ? { t: sub ? '締切・提出済み' : '締切済み', c: '' }
+            : sub
+              ? { t: '提出済み', c: 'ok' }
+              : { t: `未提出・${remainingLabel(w.deadline)}`, c: 'red' }
           return (
-            <button key={w.weekStart} className={`wk${w.weekStart === sel ? ' on' : ''}`} onClick={() => selectWeek(w.weekStart)} aria-current={w.weekStart === sel}>
+            <button
+              key={w.weekStart}
+              className={`wk${w.weekStart === sel ? ' on' : ''}`}
+              onClick={() => selectWeek(w.weekStart)}
+              aria-current={w.weekStart === sel}
+            >
               <span className="d">{shortWeekLabel(w.weekStart)}</span>
               <span className={`s ${state.c}`}>{state.t}</span>
             </button>
@@ -212,11 +221,20 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         <div className="avail-legend">
           {adopted.size > 0 && (
             <>
-              <span><i className="lg fix">授業</i>いつもの授業</span>
-              <span><i className="lg off">休</i>いつもの授業を休みにする</span>
+              <span>
+                <i className="lg fix">授業</i>いつもの授業
+              </span>
+              <span>
+                <i className="lg off">休</i>いつもの授業を休みにする
+              </span>
             </>
           )}
-          <span><i className="lg on"><span className="o" /></i>{adopted.size > 0 ? '追加で入れる' : '入れる'}</span>
+          <span>
+            <i className="lg on">
+              <span className="o" />
+            </i>
+            {adopted.size > 0 ? '追加で入れる' : '入れる'}
+          </span>
         </div>
         <table className="avail-grid">
           <thead>
@@ -280,11 +298,14 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
         )}
       </section>
 
-
-      <FixedCard auth={auth} fixed={data?.fixed ?? []} onSaved={() => {
+      <FixedCard
+        auth={auth}
+        fixed={data?.fixed ?? []}
+        onSaved={() => {
           if (dirty) keepDraft.current = sel
           reload()
-        }} />
+        }}
+      />
       <SubmitRules settings={settings} />
     </>
   )

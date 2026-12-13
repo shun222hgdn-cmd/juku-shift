@@ -84,13 +84,27 @@ export function WageCard({ teacherId, koma, jimu }: { teacherId: string; koma: n
           <label>
             授業のコマ給
             <span className="wage-in">
-              <input type="text" inputMode="numeric" value={draft.koma ?? ''} placeholder="未設定" onChange={(e) => setDraft({ ...draft, koma: num(e.target.value) })} />円
+              <input
+                type="text"
+                inputMode="numeric"
+                value={draft.koma ?? ''}
+                placeholder="未設定"
+                onChange={(e) => setDraft({ ...draft, koma: num(e.target.value) })}
+              />
+              円
             </span>
           </label>
           <label>
             事務の時給
             <span className="wage-in">
-              <input type="text" inputMode="numeric" value={draft.jimu ?? ''} placeholder="未設定" onChange={(e) => setDraft({ ...draft, jimu: num(e.target.value) })} />円
+              <input
+                type="text"
+                inputMode="numeric"
+                value={draft.jimu ?? ''}
+                placeholder="未設定"
+                onChange={(e) => setDraft({ ...draft, jimu: num(e.target.value) })}
+              />
+              円
             </span>
           </label>
           <div className="wage-actions">

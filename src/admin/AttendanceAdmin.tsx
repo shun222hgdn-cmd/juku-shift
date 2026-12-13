@@ -1,22 +1,11 @@
 import { Fragment, useState } from 'react'
 import { api, type Teacher } from '../api'
-import { ErrorBox, Loading, useLoad, useToast } from '../components/ui'
-import { addDays, dayOfWeek, fmtMin, todayJST, type ISODate } from '../lib/dates'
-
-const monthStart = (d: ISODate) => `${d.slice(0, 7)}-01`
-function monthEnd(start: ISODate): ISODate {
-  const [y, m] = start.split('-').map(Number)
-  return `${start.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
-}
-function shiftMonth(start: ISODate, n: number): ISODate {
-  const [y, m] = start.split('-').map(Number)
-  const d = new Date(Date.UTC(y, m - 1 + n, 1))
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
-}
+import { ErrorBox, Loading, useCopy, useLoad } from '../components/ui'
+import { addDays, dayOfWeek, fmtMin, monthEnd, monthStart, shiftMonth, todayJST, type ISODate } from '../lib/dates'
 
 /** 運営：講師が記録したコマ数の月ごとの一覧（記録がない日は0コマ） */
 export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
-  const toast = useToast()
+  const copyText = useCopy()
   const today = todayJST()
   const [month, setMonth] = useState(monthStart(addDays(today, -1)))
   const [open, setOpen] = useState<string | null>(null)
@@ -54,7 +43,9 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
     )
 
   const rec = new Map<string, { d: ISODate; koma: number; jimu: number }[]>()
-  for (const r of data.records) if (r.koma > 0 || (r.jimu ?? 0) > 0) (rec.get(r.teacher_id!) ?? rec.set(r.teacher_id!, []).get(r.teacher_id!)!).push({ d: r.date, koma: r.koma, jimu: r.jimu ?? 0 })
+  for (const r of data.records)
+    if (r.koma > 0 || (r.jimu ?? 0) > 0)
+      (rec.get(r.teacher_id!) ?? rec.set(r.teacher_id!, []).get(r.teacher_id!)!).push({ d: r.date, koma: r.koma, jimu: r.jimu ?? 0 })
 
   const rows = teachers
     .filter((t) => t.active || rec.has(t.id))
@@ -68,10 +59,7 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
     for (const x of rows) lines.push([x.t.name, x.days.length, x.koma, x.jimu].join(','))
     lines.push('', ['講師', '日付', 'コマ', '事務（分）'].join(','))
     for (const x of rows) for (const d of x.days) lines.push([x.t.name, d.d, d.koma, d.jimu].join(','))
-    navigator.clipboard.writeText(lines.join('\n')).then(
-      () => toast('CSVをコピーしました'),
-      () => toast('コピーできませんでした', true),
-    )
+    copyText.csv(lines)
   }
 
   return (
@@ -151,7 +139,16 @@ function MonthCalendar({ month, end, today, koma }: { month: ISODate; end: ISODa
               return (
                 <td key={d} className={[`d${i}`, k ? 'has' : '', d === today ? 'today' : '', d > today ? 'future' : ''].filter(Boolean).join(' ')}>
                   <span className="dn">{Number(d.slice(8))}</span>
-                  <span className="kv">{k ? <>{k}<small>コマ</small></> : ''}</span>
+                  <span className="kv">
+                    {k ? (
+                      <>
+                        {k}
+                        <small>コマ</small>
+                      </>
+                    ) : (
+                      ''
+                    )}
+                  </span>
                 </td>
               )
             })}

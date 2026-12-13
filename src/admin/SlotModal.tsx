@@ -9,6 +9,8 @@ import { StudentPicker } from './StudentPicker'
 
 /** この日数以内の授業で講師を変えるときは、直前の変更として確認する */
 const SHORT_NOTICE_DAYS = 5
+/** 終わった授業は、この日数以内なら振替へ移せる */
+const MAKEUP_DAYS = 7
 const SEATS = Array.from({ length: 12 }, (_, i) => i + 1)
 const GRADES = Array.from({ length: 12 }, (_, i) => i + 1)
 
@@ -29,8 +31,22 @@ interface Lesson {
 }
 
 let seq = 0
-const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({ key: `l${++seq}`, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '', fixed_id: null, ...patch })
-const isBlank = (l: Lesson) => !l.teacher_id && !l.teacher_name.trim() && l.seat == null && l.student_ids.length === 0 && l.guests.length === 0 && !l.note.trim()
+const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({
+  key: `l${++seq}`,
+  teacher_id: null,
+  teacher_name: '',
+  seat: null,
+  student_ids: [],
+  subjects: {},
+  guests: [],
+  note: '',
+  fixed_id: null,
+  ...patch,
+})
+const isBlank = (l: Lesson) =>
+  !l.teacher_id && !l.teacher_name.trim() && l.seat == null && l.student_ids.length === 0 && l.guests.length === 0 && !l.note.trim()
+/** 生徒（登録・手入力）が1人以上いる */
+const hasStudents = (l: Lesson) => l.student_ids.length > 0 || l.guests.some((g) => g.name.trim())
 
 export function SlotModal(props: {
   date: ISODate
@@ -62,7 +78,16 @@ export function SlotModal(props: {
     const list = [...assignments]
       .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
       .map((a) =>
-        newLesson({ teacher_id: a.teacher_id, teacher_name: a.teacher_id ? '' : (a.teacher_name ?? ''), seat: a.seat ?? null, student_ids: (a.student_ids ?? []).filter((id) => known.has(id)), subjects: a.subjects ?? {}, guests: a.guests ?? [], note: a.note, fixed_id: a.fixed_id ?? null }),
+        newLesson({
+          teacher_id: a.teacher_id,
+          teacher_name: a.teacher_id ? '' : (a.teacher_name ?? ''),
+          seat: a.seat ?? null,
+          student_ids: (a.student_ids ?? []).filter((id) => known.has(id)),
+          subjects: a.subjects ?? {},
+          guests: a.guests ?? [],
+          note: a.note,
+          fixed_id: a.fixed_id ?? null,
+        }),
       )
     let target: string | null = null
     if (start || list.length === 0) {
@@ -108,29 +133,30 @@ export function SlotModal(props: {
       return i >= 0 ? ls.map((l, j) => (j === i ? { ...l, teacher_id: id } : l)) : [...ls, newLesson({ teacher_id: id })]
     })
 
-  const label = (l: Lesson) => (l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.teacher_name.trim() ? l.teacher_name.trim() : l.seat != null ? `席${l.seat}` : '別の授業')
+  const label = (l: Lesson) =>
+    l.teacher_id ? (byId.get(l.teacher_id)?.name ?? '講師') : l.teacher_name.trim() ? l.teacher_name.trim() : l.seat != null ? `席${l.seat}` : '別の授業'
 
   function buildItems(list: Lesson[]) {
     // 手入力の名前が登録講師と同じなら、その講師として保存する
-      const byName = new Map(teachers.map((t) => [t.name.replace(/\s/g, ''), t.id]))
+    const byName = new Map(teachers.map((t) => [t.name.replace(/\s/g, ''), t.id]))
     return list
-        .map((l) => {
-          const typed = l.teacher_id ? '' : l.teacher_name.trim()
-          const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
-          return hit && !usedTeachers.has(hit) ? { ...l, teacher_id: hit, teacher_name: '' } : { ...l, teacher_name: typed }
-        })
-        .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })).filter((g) => g.name) }))
-        .filter((l) => l.teacher_id || l.teacher_name || l.student_ids.length > 0 || l.guests.length > 0)
-        .map((l) => ({
-          teacher_id: l.teacher_id,
-          teacher_name: l.teacher_name,
-          guests: l.guests,
-          seat: l.seat,
-          student_ids: l.student_ids,
-          subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
-          note: l.note.trim(),
-          fixed_id: l.fixed_id,
-        }))
+      .map((l) => {
+        const typed = l.teacher_id ? '' : l.teacher_name.trim()
+        const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
+        return hit && !usedTeachers.has(hit) ? { ...l, teacher_id: hit, teacher_name: '' } : { ...l, teacher_name: typed }
+      })
+      .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })).filter((g) => g.name) }))
+      .filter((l) => l.teacher_id || l.teacher_name || l.student_ids.length > 0 || l.guests.length > 0)
+      .map((l) => ({
+        teacher_id: l.teacher_id,
+        teacher_name: l.teacher_name,
+        guests: l.guests,
+        seat: l.seat,
+        student_ids: l.student_ids,
+        subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
+        note: l.note.trim(),
+        fixed_id: l.fixed_id,
+      }))
   }
 
   /** 講師の顔ぶれの変化（追加・外す）。生徒や席だけの変更は含めない */
@@ -164,10 +190,14 @@ export function SlotModal(props: {
             </p>
             <ul>
               {added.map((n, i) => (
-                <li key={`a${i}`} className="add">＋ {n} 先生を入れる</li>
+                <li key={`a${i}`} className="add">
+                  ＋ {n} 先生を入れる
+                </li>
               ))}
               {removed.map((n, i) => (
-                <li key={`r${i}`} className="rm">− {n} 先生を外す</li>
+                <li key={`r${i}`} className="rm">
+                  − {n} 先生を外す
+                </li>
               ))}
             </ul>
             <p className="late-q">直前の変更ですが、先生側には許可をとりましたか？</p>
@@ -190,13 +220,16 @@ export function SlotModal(props: {
 
   /** この授業を毎週固定する（この時限の変更もいっしょに保存） */
   async function fix(l: Lesson) {
-    if (!l.teacher_id && !l.teacher_name.trim() && l.student_ids.length === 0 && !l.guests.some((g) => g.name.trim())) {
+    if (!l.teacher_id && !l.teacher_name.trim() && !hasStudents(l)) {
       toast('講師か生徒を入れてから固定してください', true)
       return
     }
-    const ok = await dialog.confirm(`この授業を毎週固定しますか？
+    const ok = await dialog.confirm(
+      `この授業を毎週固定しますか？
 毎週${DAY_LABELS[dayOfWeek(date) - 1]}曜${period}限に、同じ講師・生徒・科目・席で自動で入ります。
-（この時限の変更もいっしょに保存します）`, { ok: '毎週固定する' })
+（この時限の変更もいっしょに保存します）`,
+      { ok: '毎週固定する' },
+    )
     if (!ok) return
     setBusy(true)
     try {
@@ -212,8 +245,11 @@ export function SlotModal(props: {
 
   async function unfix(l: Lesson) {
     if (!l.fixed_id) return
-    const ok = await dialog.confirm(`毎週の固定をやめますか？
-${formatMD(date)}より後の週に入っている、この固定の授業も消えます。`, { ok: '固定をやめる', danger: true })
+    const ok = await dialog.confirm(
+      `毎週の固定をやめますか？
+${formatMD(date)}より後の週に入っている、この固定の授業も消えます。`,
+      { ok: '固定をやめる', danger: true },
+    )
     if (!ok) return
     setBusy(true)
     try {
@@ -233,18 +269,44 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
       ...l.student_ids
         .map((sid) => studentById.get(sid))
         .filter((s): s is Student => !!s)
-        .map((s) => ({ slot_date: date, period, teacher_name: teacher, student_id: s.id, student_name: s.name, grade: s.grade, subject: (l.subjects[s.id] ?? '').trim() })),
+        .map((s) => ({
+          slot_date: date,
+          period,
+          teacher_name: teacher,
+          student_id: s.id,
+          student_name: s.name,
+          grade: s.grade,
+          subject: (l.subjects[s.id] ?? '').trim(),
+        })),
       ...l.guests
         .filter((g) => g.name.trim())
-        .map((g) => ({ slot_date: date, period, teacher_name: teacher, student_id: null, student_name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })),
+        .map((g) => ({
+          slot_date: date,
+          period,
+          teacher_name: teacher,
+          student_id: null,
+          student_name: g.name.trim(),
+          grade: g.grade ?? null,
+          subject: g.subject.trim(),
+        })),
     ]
     if (items.length === 0) return
     const who = items.map((m) => `${m.student_name}（${[m.grade ? gradeLabel(m.grade) : '', m.subject].filter(Boolean).join('・') || '科目なし'}）`).join('\n')
-    if (!(await dialog.confirm(`${formatMD(date)} ${period}限・${teacher ? `${teacher} 先生` : '講師未定'}の授業\n\n${who}\n\nを振替リストに入れます。`, { ok: '振替に入れる' }))) return
+    if (
+      !(await dialog.confirm(`${formatMD(date)} ${period}限・${teacher ? `${teacher} 先生` : '講師未定'}の授業\n\n${who}\n\nを振替リストに入れます。`, {
+        ok: '振替に入れる',
+      }))
+    )
+      return
     setBusy(true)
     try {
       const have = await api.listMakeups()
-      const fresh = items.filter((m) => !have.some((h) => h.slot_date === m.slot_date && h.period === m.period && h.student_name === m.student_name && (h.student_id ?? null) === m.student_id))
+      const fresh = items.filter(
+        (m) =>
+          !have.some(
+            (h) => h.slot_date === m.slot_date && h.period === m.period && h.student_name === m.student_name && (h.student_id ?? null) === m.student_id,
+          ),
+      )
       await api.addMakeups(fresh)
       onMakeup?.()
       toast(fresh.length ? `振替リストに${fresh.length}人入れました` : 'すでに振替リストに入っています')
@@ -274,12 +336,15 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>キャンセル</button>
-          <button className="btn primary" onClick={save} disabled={busy}>{busy ? '保存中…' : '保存'}</button>
+          <button className="btn" onClick={onClose}>
+            キャンセル
+          </button>
+          <button className="btn primary" onClick={save} disabled={busy}>
+            {busy ? '保存中…' : '保存'}
+          </button>
         </>
       }
     >
-
       <div className="lessons">
         {lessons.map((l) => (
           <LessonRow
@@ -299,7 +364,7 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             onRemove={() => remove(l.key)}
             busy={busy}
             onFix={() => (l.fixed_id ? unfix(l) : fix(l))}
-            onMakeup={diffDays(date, today) >= -7 && (l.student_ids.length > 0 || l.guests.some((g) => g.name.trim())) ? () => toMakeup(l) : undefined}
+            onMakeup={diffDays(date, today) >= -MAKEUP_DAYS && hasStudents(l) ? () => toMakeup(l) : undefined}
             recruitOpen={l.student_ids.length > 0 && recruiting.some((ids) => ids.some((id) => l.student_ids.includes(id)))}
             canRecruit={l.student_ids.length > 0 && assignments.some((a) => l.student_ids.every((id) => (a.student_ids ?? []).includes(id)))}
             onRecruit={async (note) => {
@@ -325,7 +390,13 @@ ${formatMD(date)}より後の週に入っている、この固定の授業も消
             const s = stats.get(id)
             const fresh = s && (s.assigned <= 1 || isNeglected(s, today))
             return (
-              <button key={id} type="button" className={`q-chip${fresh ? ' fresh' : ''}`} onClick={() => putTeacher(id)} title={`最近4週 ${s?.assigned ?? 0}コマ`}>
+              <button
+                key={id}
+                type="button"
+                className={`q-chip${fresh ? ' fresh' : ''}`}
+                onClick={() => putTeacher(id)}
+                title={`最近4週 ${s?.assigned ?? 0}コマ`}
+              >
                 {byId.get(id)?.name}
                 <small>{s?.assigned ?? 0}</small>
               </button>
@@ -359,7 +430,27 @@ function LessonRow(props: {
   onFix: () => void
   onMakeup?: () => void
 }) {
-  const { busy, onFix, onMakeup, recruitOpen, canRecruit, onRecruit, onToggleStudent, lesson: l, target, primary, avail, byId, usedTeachers, students, studentById, seatsTaken, studentsTaken, onChange, onRemove } = props
+  const {
+    busy,
+    onFix,
+    onMakeup,
+    recruitOpen,
+    canRecruit,
+    onRecruit,
+    onToggleStudent,
+    lesson: l,
+    target,
+    primary,
+    avail,
+    byId,
+    usedTeachers,
+    students,
+    studentById,
+    seatsTaken,
+    studentsTaken,
+    onChange,
+    onRemove,
+  } = props
   const [typing, setTyping] = useState(() => !l.teacher_id && !!l.teacher_name)
   const [picking, setPicking] = useState(target && l.student_ids.length === 0 && (l.seat != null || !!l.teacher_id))
   const ref = useRef<HTMLDivElement>(null)
@@ -426,7 +517,12 @@ function LessonRow(props: {
             aria-label="講師名"
           />
         )}
-        <select value={l.seat ?? ''} onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })} className={`ls-seat${l.seat == null ? ' tbd' : ''}`} aria-label="席">
+        <select
+          value={l.seat ?? ''}
+          onChange={(e) => onChange({ seat: e.target.value ? Number(e.target.value) : null })}
+          className={`ls-seat${l.seat == null ? ' tbd' : ''}`}
+          aria-label="席"
+        >
           <option value="">席 —</option>
           {SEATS.map((n) => (
             <option key={n} value={n} disabled={seatsTaken.has(n)}>
@@ -445,8 +541,15 @@ function LessonRow(props: {
               <b>{st.name}</b>
               <small>{gradeLabel(st.grade)}</small>
             </span>
-            <SubjectSelect grade={st.grade} value={l.subjects[st.id] ?? ''} onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })} label={`${st.name} の科目`} />
-            <button type="button" className="rm" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>×</button>
+            <SubjectSelect
+              grade={st.grade}
+              value={l.subjects[st.id] ?? ''}
+              onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })}
+              label={`${st.name} の科目`}
+            />
+            <button type="button" className="rm" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>
+              ×
+            </button>
           </div>
         ))}
         {l.guests.map((g, i) => {
@@ -454,8 +557,22 @@ function LessonRow(props: {
           return (
             <div key={i} className="ls-stu guest">
               <span className="nm">
-                <input type="text" className="g-name" value={g.name} maxLength={20} placeholder="名前" autoFocus={!g.name} onChange={(e) => set({ name: e.target.value })} aria-label="生徒の名前" />
-                <select className={`g-grade${g.grade ? '' : ' empty'}`} value={g.grade ?? ''} onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })} aria-label="学年">
+                <input
+                  type="text"
+                  className="g-name"
+                  value={g.name}
+                  maxLength={20}
+                  placeholder="名前"
+                  autoFocus={!g.name}
+                  onChange={(e) => set({ name: e.target.value })}
+                  aria-label="生徒の名前"
+                />
+                <select
+                  className={`g-grade${g.grade ? '' : ' empty'}`}
+                  value={g.grade ?? ''}
+                  onChange={(e) => set({ grade: e.target.value ? Number(e.target.value) : null })}
+                  aria-label="学年"
+                >
                   <option value="">学年</option>
                   {GRADES.map((n) => (
                     <option key={n} value={n}>
@@ -467,9 +584,19 @@ function LessonRow(props: {
               {g.grade ? (
                 <SubjectSelect key={g.grade} grade={g.grade} value={g.subject} onChange={(v) => set({ subject: v })} label="科目" />
               ) : (
-                <input type="text" className="g-subj" value={g.subject} maxLength={4} placeholder="科目" onChange={(e) => set({ subject: e.target.value })} aria-label="科目" />
+                <input
+                  type="text"
+                  className="g-subj"
+                  value={g.subject}
+                  maxLength={4}
+                  placeholder="科目"
+                  onChange={(e) => set({ subject: e.target.value })}
+                  aria-label="科目"
+                />
               )}
-              <button type="button" className="rm" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">×</button>
+              <button type="button" className="rm" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">
+                ×
+              </button>
             </div>
           )
         })}
@@ -495,8 +622,11 @@ function LessonRow(props: {
         {recruitOpen ? (
           <span className="rc-tag">募集中</span>
         ) : (
-          canRecruit && recruiting === null && (
-            <button type="button" onClick={() => setRecruiting('')}>代理を募集</button>
+          canRecruit &&
+          recruiting === null && (
+            <button type="button" onClick={() => setRecruiting('')}>
+              代理を募集
+            </button>
           )
         )}
         {onMakeup && (
@@ -526,7 +656,9 @@ function LessonRow(props: {
             >
               {sending ? '送信中…' : '講師を外して募集する'}
             </button>
-            <button type="button" className="btn small" onClick={() => setRecruiting(null)}>やめる</button>
+            <button type="button" className="btn small" onClick={() => setRecruiting(null)}>
+              やめる
+            </button>
           </div>
         </div>
       )}

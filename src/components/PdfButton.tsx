@@ -10,7 +10,17 @@ import { SeatChartPage, dateFileLabel } from './SeatChart'
  * 座席表PDFのボタン。押すと「どの日を出すか」を選ぶ。
  * 1日＝A4横1枚。1週間分なら月〜土の6ページ。
  */
-export function PdfButton({ weekStart, assignments: all, teachers, label = '座席表PDF' }: { weekStart: ISODate; assignments: Assignment[]; teachers: Teacher[]; label?: string }) {
+export function PdfButton({
+  weekStart,
+  assignments: all,
+  teachers,
+  label = '座席表PDF',
+}: {
+  weekStart: ISODate
+  assignments: Assignment[]
+  teachers: Teacher[]
+  label?: string
+}) {
   // 生徒が決まっていない授業（講師だけ）は座席表に出さない
   const assignments = all.filter((a) => (a.student_ids ?? []).length > 0 || (a.guests ?? []).length > 0)
   const toast = useToast()
@@ -73,7 +83,9 @@ export function PdfButton({ weekStart, assignments: all, teachers, label = '座�
       </button>
       {open && (
         <Modal title="座席表をPDFにする" onClose={() => setOpen(false)}>
-          <p className="hint" style={{ marginBottom: 10 }}>1日分がA4横1枚になります。</p>
+          <p className="hint" style={{ marginBottom: 10 }}>
+            1日分がA4横1枚になります。
+          </p>
           <div className="day-pick">
             {days.map((d, i) => (
               <button key={d} className="btn" onClick={() => start([d])}>
@@ -91,7 +103,16 @@ export function PdfButton({ weekStart, assignments: all, teachers, label = '座�
         createPortal(
           <div style={{ position: 'fixed', left: -20000, top: 0 }} aria-hidden>
             {job.days.map((d, i) => (
-              <SeatChartPage key={d} ref={(el) => { refs.current[i] = el }} date={d} assignments={assignments} teachers={teachers} page={i + 1} />
+              <SeatChartPage
+                key={d}
+                ref={(el) => {
+                  refs.current[i] = el
+                }}
+                date={d}
+                assignments={assignments}
+                teachers={teachers}
+                page={i + 1}
+              />
             ))}
           </div>,
           document.body,

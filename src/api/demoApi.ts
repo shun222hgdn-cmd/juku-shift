@@ -2,13 +2,33 @@
 // 本番と同じルール（締切・公開前は講師に見せない）をここでも再現している。
 import type { SkillLevel } from '../lib/skills'
 import { SKILL_KEYS } from '../lib/skills'
-import type { AdminLineStatus, Api, Assignment, Availability, FixedAbsence, Guest, ChatAuth, Makeup, ChatMessage, Feedback, PublishedWeek, Recruit, Role, Student, StudentFixed, Submission, Teacher, TeacherFixedRow } from './types'
+import type {
+  AdminLineStatus,
+  Api,
+  Assignment,
+  Availability,
+  FixedAbsence,
+  Guest,
+  ChatAuth,
+  Makeup,
+  ChatMessage,
+  Feedback,
+  PublishedWeek,
+  Recruit,
+  Role,
+  Student,
+  Submission,
+  Teacher,
+  TeacherFixedRow,
+} from './types'
 import {
   DEFAULT_SETTINGS,
   PERIODS,
   addDays,
   dayOfWeek,
   isWeekOpen,
+  monthStart,
+  shiftMonth,
   todayJST,
   weekDates,
   weekStartOf,
@@ -47,7 +67,6 @@ interface DB {
   settings: Settings
   teachers: Teacher[]
   students: Student[]
-  fixed: StudentFixed[]
   availability: Availability[]
   submissions: Submission[]
   assignments: Assignment[]
@@ -76,11 +95,65 @@ const FEEDBACK_KEEP_MS = 14 * 86400000
 const MAKEUP_KEEP_MS = 7 * 86400000
 
 const NAMES = [
-  '佐藤 健', '鈴木 美咲', '高橋 翔', '田中 優花', '伊藤 大輝', '渡辺 彩', '山本 拓海', '中村 葵',
-  '小林 蓮', '加藤 結衣', '吉田 陽向', '山田 さくら', '佐々木 湊', '山口 花音', '松本 悠真',
-  '井上 美月', '木村 颯', '林 七海', '清水 隼', '森 ひなた',
+  '佐藤 健',
+  '鈴木 美咲',
+  '高橋 翔',
+  '田中 優花',
+  '伊藤 大輝',
+  '渡辺 彩',
+  '山本 拓海',
+  '中村 葵',
+  '小林 蓮',
+  '加藤 結衣',
+  '吉田 陽向',
+  '山田 さくら',
+  '佐々木 湊',
+  '山口 花音',
+  '松本 悠真',
+  '井上 美月',
+  '木村 颯',
+  '林 七海',
+  '清水 隼',
+  '森 ひなた',
 ]
-const STUDENTS = ['青木', '石川', '上田', '遠藤', '岡田', '加藤', '北村', '工藤', '小山', '斎藤', '坂本', '杉山', '関', '高田', '竹内', '中島', '西村', '野口', '原', '平野', '福田', '前田', '三浦', '村上', '矢野', '安藤', '今井', '大野', '片山', '菊地', '久保', '近藤', '酒井', '島田', '須藤', '田村']
+const STUDENTS = [
+  '青木',
+  '石川',
+  '上田',
+  '遠藤',
+  '岡田',
+  '加藤',
+  '北村',
+  '工藤',
+  '小山',
+  '斎藤',
+  '坂本',
+  '杉山',
+  '関',
+  '高田',
+  '竹内',
+  '中島',
+  '西村',
+  '野口',
+  '原',
+  '平野',
+  '福田',
+  '前田',
+  '三浦',
+  '村上',
+  '矢野',
+  '安藤',
+  '今井',
+  '大野',
+  '片山',
+  '菊地',
+  '久保',
+  '近藤',
+  '酒井',
+  '島田',
+  '須藤',
+  '田村',
+]
 
 function rng(seed: number) {
   return () => {
@@ -101,30 +174,51 @@ function seed(): DB {
     teachers,
     // 中学生・高校生を多めに。学年は 1〜12
     students: STUDENTS.map((name, i) => ({ id: `s${i + 1}`, name, grade: [5, 6, 7, 7, 8, 8, 9, 9, 9, 10, 11, 12][i % 12], active: true })),
-    // 固定授業の例（毎週 何曜 何限 に 何の科目）
-    fixed: [
-      { student_id: 's1', dow: 2, period: 5, subject: '算' },
-      { student_id: 's2', dow: 4, period: 5, subject: '国' },
-      { student_id: 's3', dow: 1, period: 6, subject: '数' },
-      { student_id: 's3', dow: 4, period: 6, subject: '英' },
-      { student_id: 's5', dow: 2, period: 7, subject: '数' },
-      { student_id: 's7', dow: 3, period: 6, subject: '理' },
-      { student_id: 's8', dow: 3, period: 7, subject: '英' },
-      { student_id: 's9', dow: 5, period: 8, subject: '数' },
-      { student_id: 's10', dow: 1, period: 8, subject: '物' },
-      { student_id: 's11', dow: 6, period: 3, subject: '英' },
-      { student_id: 's12', dow: 6, period: 4, subject: '日本史' },
-      { student_id: 's12', dow: 3, period: 8, subject: '数' },
-    ],
     availability: [],
     submissions: [],
     assignments: [],
     published: [],
     feedback: [
-      { id: uid(), category: 'シフト', body: 'どういう基準でシフトが決まっているのか分からないので、教えてほしいです。', created_on: addDays(today, -9), status: 'done', reply: '提出された〇をもとに、直近の出勤コマ数が少ない人から優先して入れる方針にしました。', is_public: true, done_at: new Date(Date.now() - 5 * 86400000).toISOString() },
-      { id: uid(), category: '業務', body: '授業報告の書き方を、講師のあいだでそろえたいです。見本があると助かります。', created_on: addDays(today, -6), status: 'done', reply: '見本を職員室の棚に置きました。来週のミーティングでも説明します。', is_public: true, done_at: new Date(Date.now() - 2 * 86400000).toISOString() },
-      { id: uid(), category: '環境', body: 'ブースのホワイトボードのペンが切れています。', created_on: addDays(today, -3), status: 'new', reply: '', is_public: false, done_at: null },
-      { id: uid(), category: 'シフト', body: '試験期間（1月中旬）は週2コマまでにしたいです。', created_on: addDays(today, -1), status: 'new', reply: '', is_public: false, done_at: null },
+      {
+        id: uid(),
+        category: 'シフト',
+        body: 'どういう基準でシフトが決まっているのか分からないので、教えてほしいです。',
+        created_on: addDays(today, -9),
+        status: 'done',
+        reply: '提出された〇をもとに、直近の出勤コマ数が少ない人から優先して入れる方針にしました。',
+        is_public: true,
+        done_at: new Date(Date.now() - 5 * 86400000).toISOString(),
+      },
+      {
+        id: uid(),
+        category: '業務',
+        body: '授業報告の書き方を、講師のあいだでそろえたいです。見本があると助かります。',
+        created_on: addDays(today, -6),
+        status: 'done',
+        reply: '見本を職員室の棚に置きました。来週のミーティングでも説明します。',
+        is_public: true,
+        done_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+      },
+      {
+        id: uid(),
+        category: '環境',
+        body: 'ブースのホワイトボードのペンが切れています。',
+        created_on: addDays(today, -3),
+        status: 'new',
+        reply: '',
+        is_public: false,
+        done_at: null,
+      },
+      {
+        id: uid(),
+        category: 'シフト',
+        body: '試験期間（1月中旬）は週2コマまでにしたいです。',
+        created_on: addDays(today, -1),
+        status: 'new',
+        reply: '',
+        is_public: false,
+        done_at: null,
+      },
     ],
     chats: demoChats(),
     recruits: [],
@@ -136,10 +230,58 @@ function seed(): DB {
     absences: [],
     // 振替の例（講師が来られなかった授業）
     makeups: [
-      { id: 'm1', slot_date: addDays(today, -6), period: 6, teacher_name: '伊藤 大輝', student_id: 's3', student_name: '上田', grade: 7, subject: '数', done: false, done_at: null, created_at: new Date().toISOString() },
-      { id: 'm2', slot_date: addDays(today, -6), period: 6, teacher_name: '伊藤 大輝', student_id: 's7', student_name: '北村', grade: 9, subject: '英', done: false, done_at: null, created_at: new Date().toISOString() },
-      { id: 'm3', slot_date: addDays(today, -3), period: 7, teacher_name: '渡辺 彩', student_id: 's10', student_name: '斎藤', grade: 10, subject: '物', done: false, done_at: null, created_at: new Date().toISOString() },
-      { id: 'm4', slot_date: addDays(today, -12), period: 5, teacher_name: '中村 葵', student_id: 's1', student_name: '青木', grade: 5, subject: '算', done: true, done_at: new Date().toISOString(), created_at: new Date().toISOString() },
+      {
+        id: 'm1',
+        slot_date: addDays(today, -6),
+        period: 6,
+        teacher_name: '伊藤 大輝',
+        student_id: 's3',
+        student_name: '上田',
+        grade: 7,
+        subject: '数',
+        done: false,
+        done_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: 'm2',
+        slot_date: addDays(today, -6),
+        period: 6,
+        teacher_name: '伊藤 大輝',
+        student_id: 's7',
+        student_name: '北村',
+        grade: 9,
+        subject: '英',
+        done: false,
+        done_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: 'm3',
+        slot_date: addDays(today, -3),
+        period: 7,
+        teacher_name: '渡辺 彩',
+        student_id: 's10',
+        student_name: '斎藤',
+        grade: 10,
+        subject: '物',
+        done: false,
+        done_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: 'm4',
+        slot_date: addDays(today, -12),
+        period: 5,
+        teacher_name: '中村 葵',
+        student_id: 's1',
+        student_name: '青木',
+        grade: 5,
+        subject: '算',
+        done: true,
+        done_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+      },
     ],
     passwords: {},
     sessions: {},
@@ -182,10 +324,26 @@ function seed(): DB {
               }
             }
             const subjects: Record<string, string> = {}
-            for (const st of picked) if (rand() < 0.8) subjects[st.id] = (() => { const l = subjectsFor(st.grade); return l[Math.floor(rand() * l.length)] })()
+            for (const st of picked)
+              if (rand() < 0.8)
+                subjects[st.id] = (() => {
+                  const l = subjectsFor(st.grade)
+                  return l[Math.floor(rand() * l.length)]
+                })()
             const seat = seatNo
             seatNo += pick.length <= 6 && rand() < 0.4 ? 2 : 1
-            db.assignments.push({ id: uid(), slot_date: d, period: p.no, teacher_id: id, seat: seat <= 12 ? seat : null, student_ids: picked.map((x) => x.id), subjects, students: formatStudents(picked, subjects), note: '', updated_at: new Date().toISOString() })
+            db.assignments.push({
+              id: uid(),
+              slot_date: d,
+              period: p.no,
+              teacher_id: id,
+              seat: seat <= 12 ? seat : null,
+              student_ids: picked.map((x) => x.id),
+              subjects,
+              students: formatStudents(picked, subjects),
+              note: '',
+              updated_at: new Date().toISOString(),
+            })
           }
         }
       }
@@ -203,11 +361,19 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
   db.fixedApplied = []
   db.attendance = []
   const fx: [string, number, number, boolean][] = [
-    ['t1', 1, 6, true], ['t1', 1, 7, true], ['t1', 3, 7, true], ['t1', 5, 6, false],
-    ['t2', 2, 5, true], ['t2', 2, 6, true], ['t2', 4, 6, true],
-    ['t3', 6, 1, true], ['t3', 6, 2, true],
-    ['t5', 1, 8, true], ['t5', 3, 8, false],
-    ['t8', 4, 7, false], ['t8', 4, 8, false],
+    ['t1', 1, 6, true],
+    ['t1', 1, 7, true],
+    ['t1', 3, 7, true],
+    ['t1', 5, 6, false],
+    ['t2', 2, 5, true],
+    ['t2', 2, 6, true],
+    ['t2', 4, 6, true],
+    ['t3', 6, 1, true],
+    ['t3', 6, 2, true],
+    ['t5', 1, 8, true],
+    ['t5', 3, 8, false],
+    ['t8', 4, 7, false],
+    ['t8', 4, 8, false],
   ]
   // 固定の希望が集まりすぎた枠（未採用で講師があふれている例）
   const crowd: [number, number, number[]][] = [
@@ -226,7 +392,10 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
   db.lessonApplied = []
   db.absences = []
   const next = addDays(thisWeek, 7)
-  const picks = db.assignments.filter((a) => a.slot_date >= next && a.slot_date <= addDays(next, 5) && a.teacher_id && ['t1', 't2', 't3', 't4'].includes(a.teacher_id) && a.student_ids.length > 0)
+  const picks = db.assignments.filter(
+    (a) =>
+      a.slot_date >= next && a.slot_date <= addDays(next, 5) && a.teacher_id && ['t1', 't2', 't3', 't4'].includes(a.teacher_id) && a.student_ids.length > 0,
+  )
   const seen = new Set<string>()
   for (const a of picks) {
     if (seen.has(a.teacher_id!) || seen.size >= 4) continue
@@ -244,8 +413,16 @@ function addFixedAndAttendance(db: DB, thisWeek: string) {
     const off = db.assignments.filter((a) => a.slot_date === offDay && a.period === tpl.period && (a.teacher_id === tid || a.fixed_id === tpl.id))
     for (const a of off) a.teacher_id = null
     db.absences.push({ teacher_id: tid, slot_date: offDay, period: tpl.period, has_students: off.length > 0, seen: false, lesson_ids: off.map((a) => a.id) })
-    db.chats.push({ id: uid(), teacher_id: tid, from_admin: false, body: `［自動メッセージ］
-【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`, created_at: new Date(Date.now() - 30 * 60000).toISOString(), read_at: null, unsent: false })
+    db.chats.push({
+      id: uid(),
+      teacher_id: tid,
+      from_admin: false,
+      body: `［自動メッセージ］
+【お休みの連絡】いつもの授業に入れません\n${dateLabel(offDay, tpl.period)}${off.length ? '（生徒あり→講師未定）' : ''}`,
+      created_at: new Date(Date.now() - 30 * 60000).toISOString(),
+      read_at: null,
+      unsent: false,
+    })
   }
   // 教えられる科目：3分の2くらいの講師が入力済み
   db.skills = {}
@@ -293,14 +470,33 @@ function addShowcase(db: DB, thisWeek: string) {
   // 来週の火曜6限：登録していない講師（手入力）と体験の生徒（手入力）
   const tue = addDays(next, 1)
   db.assignments.push({
-    id: uid(), slot_date: tue, period: 6, teacher_id: null, teacher_name: '応援 本部講師', seat: freeSeat(tue, 6),
-    student_ids: [], subjects: {}, guests: [{ name: '体験 春香', grade: 8, subject: '数' }], students: '体験 春香(中2/数)', note: '体験授業', updated_at: new Date().toISOString(),
+    id: uid(),
+    slot_date: tue,
+    period: 6,
+    teacher_id: null,
+    teacher_name: '応援 本部講師',
+    seat: freeSeat(tue, 6),
+    student_ids: [],
+    subjects: {},
+    guests: [{ name: '体験 春香', grade: 8, subject: '数' }],
+    students: '体験 春香(中2/数)',
+    note: '体験授業',
+    updated_at: new Date().toISOString(),
   })
   // 来週の木曜5限：登録講師が見る、体験の生徒（学年なし）
   const thu = addDays(next, 3)
   db.assignments.push({
-    id: uid(), slot_date: thu, period: 5, teacher_id: 't14', seat: freeSeat(thu, 5),
-    student_ids: [], subjects: {}, guests: [{ name: '見学 太一', grade: null, subject: '英' }], students: '見学 太一(—/英)', note: '', updated_at: new Date().toISOString(),
+    id: uid(),
+    slot_date: thu,
+    period: 5,
+    teacher_id: 't14',
+    seat: freeSeat(thu, 5),
+    student_ids: [],
+    subjects: {},
+    guests: [{ name: '見学 太一', grade: null, subject: '英' }],
+    students: '見学 太一(—/英)',
+    note: '',
+    updated_at: new Date().toISOString(),
   })
 
   // 来週の水曜7限：担当の講師が自分で出した募集（2人が手を挙げている）
@@ -310,9 +506,18 @@ function addShowcase(db: DB, thisWeek: string) {
     const by = target.teacher_id
     target.teacher_id = null
     db.recruits.push({
-      id: uid(), slot_date: wed, period: 7, student_ids: target.student_ids, subjects: target.subjects, students: target.students, seat: target.seat,
+      id: uid(),
+      slot_date: wed,
+      period: 7,
+      student_ids: target.student_ids,
+      subjects: target.subjects,
+      students: target.students,
+      seat: target.seat,
       requested_by: by,
-      note: '大学の試験と重なってしまいました', status: 'open', chosen_teacher: null, created_at: iso(3 * 3600000),
+      note: '大学の試験と重なってしまいました',
+      status: 'open',
+      chosen_teacher: null,
+      created_at: iso(3 * 3600000),
       applicants: db.teachers
         .filter((t) => t.active && t.id !== by && !used(wed, 7).some((a) => a.teacher_id === t.id))
         .slice(2, 4)
@@ -325,8 +530,18 @@ function addShowcase(db: DB, thisWeek: string) {
   if (target2) {
     target2.teacher_id = null
     db.recruits.push({
-      id: uid(), slot_date: fri, period: 8, student_ids: target2.student_ids, subjects: target2.subjects, students: target2.students, seat: target2.seat,
-      note: '', status: 'open', chosen_teacher: null, created_at: iso(30 * 60000), applicants: [],
+      id: uid(),
+      slot_date: fri,
+      period: 8,
+      student_ids: target2.student_ids,
+      subjects: target2.subjects,
+      students: target2.students,
+      seat: target2.seat,
+      note: '',
+      status: 'open',
+      chosen_teacher: null,
+      created_at: iso(30 * 60000),
+      applicants: [],
     })
   }
   // 先週：決まった募集（終わった募集の例）
@@ -334,8 +549,18 @@ function addShowcase(db: DB, thisWeek: string) {
   const done = used(last, 6).find((a) => a.teacher_id && a.student_ids.length > 0)
   if (done) {
     db.recruits.push({
-      id: uid(), slot_date: last, period: 6, student_ids: done.student_ids, subjects: done.subjects, students: done.students, seat: done.seat,
-      note: '急な欠勤のため', status: 'filled', chosen_teacher: done.teacher_id, created_at: iso(8 * 86400000), applicants: [{ teacher_id: done.teacher_id!, at: iso(8 * 86400000 - 3600000) }],
+      id: uid(),
+      slot_date: last,
+      period: 6,
+      student_ids: done.student_ids,
+      subjects: done.subjects,
+      students: done.students,
+      seat: done.seat,
+      note: '急な欠勤のため',
+      status: 'filled',
+      chosen_teacher: done.teacher_id,
+      created_at: iso(8 * 86400000),
+      applicants: [{ teacher_id: done.teacher_id!, at: iso(8 * 86400000 - 3600000) }],
     })
   }
 }
@@ -343,7 +568,13 @@ function addShowcase(db: DB, thisWeek: string) {
 function demoChats(): DB['chats'] {
   const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString()
   const m = (teacher_id: string, from_admin: boolean, body: string, min: number, read: boolean): DB['chats'][number] => ({
-    id: uid(), teacher_id, from_admin, body, created_at: ago(min), read_at: read ? ago(min - 1) : null, unsent: false,
+    id: uid(),
+    teacher_id,
+    from_admin,
+    body,
+    created_at: ago(min),
+    read_at: read ? ago(min - 1) : null,
+    unsent: false,
   })
   return [
     m('t1', true, '来週から冬期講習の時間割になります。午前に入れる日があれば〇をお願いします。', 60 * 5, false),
@@ -377,7 +608,20 @@ function applyTeacherFixedCore(db: DB, teacherId?: string): number {
       const submitted = db.submissions.some((s) => s.teacher_id === f.teacher_id && s.week_start === ws)
       if (submitted && !db.availability.some((a) => a.teacher_id === f.teacher_id && a.slot_date === d && a.period === f.period)) continue
       if (!db.assignments.some((a) => a.slot_date === d && a.period === f.period && a.teacher_id === f.teacher_id)) {
-        db.assignments.push({ id: uid(), slot_date: d, period: f.period, teacher_id: f.teacher_id, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], students: '', note: '', updated_at: new Date().toISOString() })
+        db.assignments.push({
+          id: uid(),
+          slot_date: d,
+          period: f.period,
+          teacher_id: f.teacher_id,
+          teacher_name: '',
+          seat: null,
+          student_ids: [],
+          subjects: {},
+          guests: [],
+          students: '',
+          note: '',
+          updated_at: new Date().toISOString(),
+        })
         n++
       }
       db.fixedApplied.push(key)
@@ -389,7 +633,17 @@ function applyTeacherFixedCore(db: DB, teacherId?: string): number {
 function dropFixedLessons(db: DB, teacherId: string, dow: number, period: number, keepDays = 0) {
   const today = todayJST()
   const keepUntil = addDays(today, keepDays)
-  db.assignments = db.assignments.filter((a) => !(a.teacher_id === teacherId && a.period === period && dayOfWeek(a.slot_date) === dow && a.slot_date > today && a.slot_date >= keepUntil && emptyLesson(a)))
+  db.assignments = db.assignments.filter(
+    (a) =>
+      !(
+        a.teacher_id === teacherId &&
+        a.period === period &&
+        dayOfWeek(a.slot_date) === dow &&
+        a.slot_date > today &&
+        a.slot_date >= keepUntil &&
+        emptyLesson(a)
+      ),
+  )
   const from = addDays(today, -6)
   db.fixedApplied = db.fixedApplied.filter((k) => {
     const [ws, t, w, p] = k.split('#')
@@ -440,7 +694,21 @@ function applyLessonFixedCore(db: DB, fixedId?: string): number {
       const tname = t.teacher_id ? '' : t.teacher_name
       const seat = t.seat != null && here().some((a) => a.seat === t.seat) ? null : t.seat
       if (!teacher && !tname && ids.length === 0 && t.guests.length === 0) continue
-      db.assignments.push({ id: uid(), slot_date: d, period: t.period, teacher_id: teacher, teacher_name: tname, seat, student_ids: ids, subjects, guests: t.guests, students: lessonText(db, ids, subjects, t.guests), note: t.note, updated_at: new Date().toISOString(), fixed_id: t.id })
+      db.assignments.push({
+        id: uid(),
+        slot_date: d,
+        period: t.period,
+        teacher_id: teacher,
+        teacher_name: tname,
+        seat,
+        student_ids: ids,
+        subjects,
+        guests: t.guests,
+        students: lessonText(db, ids, subjects, t.guests),
+        note: t.note,
+        updated_at: new Date().toISOString(),
+        fixed_id: t.id,
+      })
       n++
     }
   }
@@ -451,7 +719,19 @@ function applyLessonFixedCore(db: DB, fixedId?: string): number {
 /** 授業を固定する（保存済みの授業から型を作る） */
 function fixFromAssignment(db: DB, a: Assignment, fixedId: string) {
   const dow = dayOfWeek(a.slot_date)
-  db.lessonFixed.push({ id: fixedId, dow, period: a.period, start_date: a.slot_date, teacher_id: a.teacher_id, teacher_name: a.teacher_name ?? '', seat: a.seat, student_ids: [...a.student_ids], subjects: { ...a.subjects }, guests: [...(a.guests ?? [])], note: a.note })
+  db.lessonFixed.push({
+    id: fixedId,
+    dow,
+    period: a.period,
+    start_date: a.slot_date,
+    teacher_id: a.teacher_id,
+    teacher_name: a.teacher_name ?? '',
+    seat: a.seat,
+    student_ids: [...a.student_ids],
+    subjects: { ...a.subjects },
+    guests: [...(a.guests ?? [])],
+    note: a.note,
+  })
   a.fixed_id = fixedId
   db.lessonApplied.push(`${weekStartOf(a.slot_date)}#${fixedId}`)
   if (a.teacher_id) {
@@ -467,7 +747,6 @@ function load(): DB {
     try {
       const db = JSON.parse(raw) as DB
       db.passwords ??= {}
-      db.fixed ??= []
       db.recruits ??= []
       db.sessions ??= {}
       db.teacherFixed ??= []
@@ -579,40 +858,7 @@ export function createDemoApi(): Api {
     async deleteStudent(id) {
       requireRole('admin')
       db.students = db.students.filter((s) => s.id !== id)
-      db.fixed = db.fixed.filter((f) => f.student_id !== id)
       await commit()
-    },
-    async listFixed() {
-      requireRole('admin')
-      return db.fixed
-    },
-    async setStudentFixed(studentId, items) {
-      requireRole('admin')
-      const seen = new Set<string>()
-      db.fixed = db.fixed.filter((f) => f.student_id !== studentId)
-      for (const it of items) {
-        const k = `${it.dow}:${it.period}`
-        if (seen.has(k) || it.dow < 1 || it.dow > 6 || it.period < 1 || it.period > 8) continue
-        seen.add(k)
-        db.fixed.push({ student_id: studentId, dow: it.dow, period: it.period, subject: it.subject.trim().slice(0, SUBJECT_MAX) })
-      }
-      await commit()
-    },
-    async applyFixed(weekStart) {
-      requireRole('admin')
-      const byId = new Map(db.students.map((s) => [s.id, s]))
-      let n = 0
-      for (const f of [...db.fixed].sort((a, b) => a.dow - b.dow || a.period - b.period)) {
-        const st = byId.get(f.student_id)
-        if (!st?.active) continue
-        const date = addDays(weekStart, f.dow - 1)
-        if (db.assignments.some((a) => a.slot_date === date && a.period === f.period && a.student_ids.includes(f.student_id))) continue
-        const subjects = f.subject ? { [st.id]: f.subject } : {}
-        db.assignments.push({ id: uid(), slot_date: date, period: f.period, teacher_id: null, seat: null, student_ids: [st.id], subjects, students: formatStudents([st], subjects), note: '', updated_at: new Date().toISOString() })
-        n++
-      }
-      await commit()
-      return n
     },
     async promoteStudents() {
       requireRole('admin')
@@ -672,17 +918,34 @@ export function createDemoApi(): Api {
         const mine = db.assignments.filter((a) => a.teacher_id === teacherId && a.slot_date === d && a.period === f.period)
         for (const a of mine) a.teacher_id = null
         if (!ab) {
-          db.absences.push({ teacher_id: teacherId, slot_date: d, period: f.period, has_students: mine.length > 0, seen: false, lesson_ids: mine.map((a) => a.id) })
+          db.absences.push({
+            teacher_id: teacherId,
+            slot_date: d,
+            period: f.period,
+            has_students: mine.length > 0,
+            seen: false,
+            lesson_ids: mine.map((a) => a.id),
+          })
           offs.push(dateLabel(d, f.period) + (mine.length ? '（生徒あり→講師未定）' : ''))
         } else if (mine.length) {
           Object.assign(ab, { has_students: true, seen: false, lesson_ids: [...ab.lesson_ids, ...mine.map((a) => a.id)] })
         }
       }
       if (r !== 'admin') {
-        if (offs.length) pushChat(teacherId, false, `［自動メッセージ］
-【お休みの連絡】いつもの授業に入れません\n${offs.join('\n')}`)
-        if (backs.length) pushChat(teacherId, false, `［自動メッセージ］
-【お休みの取り消し】やっぱり入れます\n${backs.join('\n')}`)
+        if (offs.length)
+          pushChat(
+            teacherId,
+            false,
+            `［自動メッセージ］
+【お休みの連絡】いつもの授業に入れません\n${offs.join('\n')}`,
+          )
+        if (backs.length)
+          pushChat(
+            teacherId,
+            false,
+            `［自動メッセージ］
+【お休みの取り消し】やっぱり入れます\n${backs.join('\n')}`,
+          )
       }
       applyLessonFixedCore(db)
       applyTeacherFixedCore(db, teacherId)
@@ -702,8 +965,16 @@ export function createDemoApi(): Api {
       const tids = items.map((it) => it.teacher_id).filter((x): x is string => !!x)
       if (new Set(tids).size !== tids.length) throw new Error('同じ講師が同じ時限に2回入っています')
       const tname = (it: (typeof items)[number]) => (it.teacher_id ? '' : (it.teacher_name ?? '').trim().slice(0, 20))
-      const clean = (v: string, n: number) => v.replace(/[・()（）/]/g, '').trim().slice(0, n)
-      const guestsOf = (it: (typeof items)[number]) => (it.guests ?? []).slice(0, 8).map((g) => ({ name: clean(g.name, 20), grade: g.grade && g.grade >= 1 && g.grade <= 12 ? g.grade : null, subject: clean(g.subject, SUBJECT_MAX) })).filter((g) => g.name)
+      const clean = (v: string, n: number) =>
+        v
+          .replace(/[・()（）/]/g, '')
+          .trim()
+          .slice(0, n)
+      const guestsOf = (it: (typeof items)[number]) =>
+        (it.guests ?? [])
+          .slice(0, 8)
+          .map((g) => ({ name: clean(g.name, 20), grade: g.grade && g.grade >= 1 && g.grade <= 12 ? g.grade : null, subject: clean(g.subject, SUBJECT_MAX) }))
+          .filter((g) => g.name)
       items = items.filter((it) => it.teacher_id || tname(it) || it.student_ids.length > 0 || guestsOf(it).length > 0)
       const all = items.flatMap((it) => it.student_ids)
       if (new Set(all).size !== all.length) throw new Error('同じ生徒が同じ時限の2つの授業に入っています')
@@ -716,7 +987,28 @@ export function createDemoApi(): Api {
           const v = it.subjects[id]?.trim().slice(0, SUBJECT_MAX)
           if (v) subjects[id] = v
         }
-        db.assignments.push({ id: uid(), slot_date: date, period, teacher_id: it.teacher_id, teacher_name: tname(it), seat: it.seat, student_ids: it.student_ids, subjects, guests: guestsOf(it), students: [formatStudents(list, subjects), ...guestsOf(it).map((g) => (g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name))].filter(Boolean).join('・'), note: it.note, updated_at: new Date().toISOString(), fixed_id: it.fixed_id && db.lessonFixed.some((f) => f.id === it.fixed_id) ? it.fixed_id : null })
+        db.assignments.push({
+          id: uid(),
+          slot_date: date,
+          period,
+          teacher_id: it.teacher_id,
+          teacher_name: tname(it),
+          seat: it.seat,
+          student_ids: it.student_ids,
+          subjects,
+          guests: guestsOf(it),
+          students: [
+            formatStudents(list, subjects),
+            ...guestsOf(it).map((g) =>
+              g.grade || g.subject ? `${g.name}(${g.grade ? gradeLabel(g.grade) : '—'}${g.subject ? `/${g.subject}` : ''})` : g.name,
+            ),
+          ]
+            .filter(Boolean)
+            .join('・'),
+          note: it.note,
+          updated_at: new Date().toISOString(),
+          fixed_id: it.fixed_id && db.lessonFixed.some((f) => f.id === it.fixed_id) ? it.fixed_id : null,
+        })
       }
       await commit()
     },
@@ -759,11 +1051,6 @@ export function createDemoApi(): Api {
 
     async listMakeups() {
       requireRole('admin')
-      const today = todayJST()
-      const now = new Date().toISOString()
-      let changed = false
-      for (const m of db.makeups) if (!m.done && m.to_date && m.to_date < today) Object.assign(m, { done: true, done_at: now }), (changed = true)
-      if (changed) await commit()
       purge()
       return [...db.makeups].sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
     },
@@ -776,11 +1063,6 @@ export function createDemoApi(): Api {
     async setMakeupDone(id, done) {
       requireRole('admin')
       db.makeups = db.makeups.map((m) => (m.id === id ? { ...m, done, done_at: done ? new Date().toISOString() : null } : m))
-      await commit()
-    },
-    async setMakeupSchedule(id, date, period) {
-      requireRole('admin')
-      db.makeups = db.makeups.map((m) => (m.id === id ? { ...m, to_date: date, to_period: period } : m))
       await commit()
     },
     async deleteMakeup(id) {
@@ -847,10 +1129,24 @@ export function createDemoApi(): Api {
         .filter((x) => x.slot_date === date && x.period === period && x.student_ids.some((id) => studentIds.includes(id)))
         .sort((x, y) => y.student_ids.length - x.student_ids.length)[0]
       if (!a) throw new Error('先に授業を保存してください')
-      if (db.recruits.some((r) => r.status === 'open' && r.slot_date === date && r.period === period && r.student_ids.some((id) => a.student_ids.includes(id)))) throw new Error('この授業はすでに募集中です')
+      if (db.recruits.some((r) => r.status === 'open' && r.slot_date === date && r.period === period && r.student_ids.some((id) => a.student_ids.includes(id))))
+        throw new Error('この授業はすでに募集中です')
       a.teacher_id = null
       a.teacher_name = ''
-      db.recruits.push({ id: uid(), slot_date: date, period, student_ids: a.student_ids, subjects: a.subjects, students: a.students, seat: a.seat, note: note.trim().slice(0, 200), status: 'open', chosen_teacher: null, created_at: new Date().toISOString(), applicants: [] })
+      db.recruits.push({
+        id: uid(),
+        slot_date: date,
+        period,
+        student_ids: a.student_ids,
+        subjects: a.subjects,
+        students: a.students,
+        seat: a.seat,
+        note: note.trim().slice(0, 200),
+        status: 'open',
+        chosen_teacher: null,
+        created_at: new Date().toISOString(),
+        applicants: [],
+      })
       await commit()
     },
     async recruitAdminList() {
@@ -864,12 +1160,27 @@ export function createDemoApi(): Api {
       requireRole('admin')
       const r = db.recruits.find((x) => x.id === id)
       if (!r || r.status !== 'open') throw new Error('この募集はもう閉じています')
-      if (db.assignments.some((a) => a.slot_date === r.slot_date && a.period === r.period && a.teacher_id === teacherId)) throw new Error('この講師は同じ時限に別の授業が入っています')
-      const a = db.assignments.find((x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)))
+      if (db.assignments.some((a) => a.slot_date === r.slot_date && a.period === r.period && a.teacher_id === teacherId))
+        throw new Error('この講師は同じ時限に別の授業が入っています')
+      const a = db.assignments.find(
+        (x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)),
+      )
       if (a) {
         a.teacher_id = teacherId
         a.teacher_name = ''
-      } else db.assignments.push({ id: uid(), slot_date: r.slot_date, period: r.period, teacher_id: teacherId, seat: null, student_ids: r.student_ids, subjects: r.subjects, students: r.students, note: '', updated_at: new Date().toISOString() })
+      } else
+        db.assignments.push({
+          id: uid(),
+          slot_date: r.slot_date,
+          period: r.period,
+          teacher_id: teacherId,
+          seat: null,
+          student_ids: r.student_ids,
+          subjects: r.subjects,
+          students: r.students,
+          note: '',
+          updated_at: new Date().toISOString(),
+        })
       r.status = 'filled'
       r.chosen_teacher = teacherId
       await commit()
@@ -884,8 +1195,23 @@ export function createDemoApi(): Api {
       const me = who(auth)
       const today = todayJST()
       return db.recruits
-        .filter((r) => (r.status === 'open' && r.slot_date >= today) || (r.status !== 'open' && (r.requested_by === me || r.applicants.some((a) => a.teacher_id === me))))
-        .map((r) => ({ id: r.id, slot_date: r.slot_date, period: r.period, students: r.students, seat: r.seat, note: r.note, status: r.status, created_at: r.created_at, applied: r.applicants.some((a) => a.teacher_id === me), chosen_me: r.chosen_teacher === me, mine: r.requested_by === me }))
+        .filter(
+          (r) =>
+            (r.status === 'open' && r.slot_date >= today) || (r.status !== 'open' && (r.requested_by === me || r.applicants.some((a) => a.teacher_id === me))),
+        )
+        .map((r) => ({
+          id: r.id,
+          slot_date: r.slot_date,
+          period: r.period,
+          students: r.students,
+          seat: r.seat,
+          note: r.note,
+          status: r.status,
+          created_at: r.created_at,
+          applied: r.applicants.some((a) => a.teacher_id === me),
+          chosen_me: r.chosen_teacher === me,
+          mine: r.requested_by === me,
+        }))
         .sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
     },
     async recruitApply(auth, id, ok) {
@@ -904,10 +1230,29 @@ export function createDemoApi(): Api {
       if (a.slot_date < todayJST()) throw new Error('終わった授業です')
       if (!db.published.some((p) => p.week_start === weekStartOf(a.slot_date))) throw new Error('まだ公開されていない週です')
       if (a.student_ids.length === 0) throw new Error('生徒が入っていない授業は運営に連絡してください')
-      if (db.recruits.some((r) => r.status === 'open' && r.slot_date === a.slot_date && r.period === a.period && r.student_ids.some((id) => a.student_ids.includes(id)))) throw new Error('この授業はすでに募集中です')
+      if (
+        db.recruits.some(
+          (r) => r.status === 'open' && r.slot_date === a.slot_date && r.period === a.period && r.student_ids.some((id) => a.student_ids.includes(id)),
+        )
+      )
+        throw new Error('この授業はすでに募集中です')
       a.teacher_id = null
       a.teacher_name = ''
-      db.recruits.push({ id: uid(), slot_date: a.slot_date, period: a.period, student_ids: a.student_ids, subjects: a.subjects, students: a.students, seat: a.seat, note: note.trim().slice(0, 200), status: 'open', chosen_teacher: null, created_at: new Date().toISOString(), applicants: [], requested_by: me })
+      db.recruits.push({
+        id: uid(),
+        slot_date: a.slot_date,
+        period: a.period,
+        student_ids: a.student_ids,
+        subjects: a.subjects,
+        students: a.students,
+        seat: a.seat,
+        note: note.trim().slice(0, 200),
+        status: 'open',
+        chosen_teacher: null,
+        created_at: new Date().toISOString(),
+        applicants: [],
+        requested_by: me,
+      })
       await commit()
     },
     async recruitWithdraw(auth, id) {
@@ -916,7 +1261,9 @@ export function createDemoApi(): Api {
       if (!r || r.requested_by !== me) throw new Error('あなたが出した募集ではありません')
       if (r.status !== 'open') throw new Error('この募集はもう閉じています')
       if (!db.assignments.some((a) => a.slot_date === r.slot_date && a.period === r.period && a.teacher_id === me)) {
-        const a = db.assignments.find((x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)))
+        const a = db.assignments.find(
+          (x) => x.slot_date === r.slot_date && x.period === r.period && !x.teacher_id && x.student_ids.some((s) => r.student_ids.includes(s)),
+        )
         if (a) {
           a.teacher_id = me
           a.teacher_name = ''
@@ -928,7 +1275,10 @@ export function createDemoApi(): Api {
     async myFixed(auth) {
       if (!auth.token) return []
       const me = who(auth)
-      return db.teacherFixed.filter((f) => f.teacher_id === me).map(({ dow, period, adopted }) => ({ dow, period, adopted })).sort((a, b) => a.dow - b.dow || a.period - b.period)
+      return db.teacherFixed
+        .filter((f) => f.teacher_id === me)
+        .map(({ dow, period, adopted }) => ({ dow, period, adopted }))
+        .sort((a, b) => a.dow - b.dow || a.period - b.period)
     },
     async setMyFixed(auth, slots) {
       const me = who(auth)
@@ -943,9 +1293,14 @@ export function createDemoApi(): Api {
         if (f.adopted) dropFixedLessons(db, me, f.dow, f.period, 14)
       }
       db.teacherFixed = db.teacherFixed.filter((f) => f.teacher_id !== me || next.some((s) => s.dow === f.dow && s.period === f.period))
-      for (const s of next) if (!mine.some((f) => f.dow === s.dow && f.period === s.period)) db.teacherFixed.push({ teacher_id: me, dow: s.dow, period: s.period, adopted: false })
-      pushChat(me, false, `［自動メッセージ］
-【固定で入れる曜日・時限を変更しました】\n前：${before || 'なし'}\n今：${after || 'なし'}`)
+      for (const s of next)
+        if (!mine.some((f) => f.dow === s.dow && f.period === s.period)) db.teacherFixed.push({ teacher_id: me, dow: s.dow, period: s.period, adopted: false })
+      pushChat(
+        me,
+        false,
+        `［自動メッセージ］
+【固定で入れる曜日・時限を変更しました】\n前：${before || 'なし'}\n今：${after || 'なし'}`,
+      )
       await commit()
     },
     async listTeacherFixed() {
@@ -965,7 +1320,19 @@ export function createDemoApi(): Api {
     },
     async fixLesson(date, period, items, fixedId) {
       requireRole('admin')
-      db.lessonFixed.push({ id: fixedId, dow: dayOfWeek(date), period, start_date: date, teacher_id: null, teacher_name: '', seat: null, student_ids: [], subjects: {}, guests: [], note: '' })
+      db.lessonFixed.push({
+        id: fixedId,
+        dow: dayOfWeek(date),
+        period,
+        start_date: date,
+        teacher_id: null,
+        teacher_name: '',
+        seat: null,
+        student_ids: [],
+        subjects: {},
+        guests: [],
+        note: '',
+      })
       try {
         await this.saveSlot(date, period, items)
       } catch (e) {
@@ -1008,7 +1375,13 @@ export function createDemoApi(): Api {
       return db.absences
         .filter((b) => b.slot_date >= today)
         .sort((a, b) => a.slot_date.localeCompare(b.slot_date) || a.period - b.period)
-        .map(({ lesson_ids, ...b }) => ({ ...b, students: db.assignments.filter((a) => lesson_ids.includes(a.id) && a.students).map((a) => a.students).join('・') }))
+        .map(({ lesson_ids, ...b }) => ({
+          ...b,
+          students: db.assignments
+            .filter((a) => lesson_ids.includes(a.id) && a.students)
+            .map((a) => a.students)
+            .join('・'),
+        }))
     },
     async seeAbsences(one) {
       requireRole('admin')
@@ -1025,16 +1398,20 @@ export function createDemoApi(): Api {
       if (!auth.token) return { records: [], shifts: [] }
       const me = who(auth)
       const counts = new Map<string, number>()
-      for (const a of db.assignments) if (a.teacher_id === me && a.slot_date >= from && a.slot_date <= to && isPublished(a.slot_date)) counts.set(a.slot_date, (counts.get(a.slot_date) ?? 0) + 1)
+      for (const a of db.assignments)
+        if (a.teacher_id === me && a.slot_date >= from && a.slot_date <= to && isPublished(a.slot_date))
+          counts.set(a.slot_date, (counts.get(a.slot_date) ?? 0) + 1)
       return {
-        records: db.attendance.filter((r) => r.teacher_id === me && r.date >= from && r.date <= to).map(({ date, koma, jimu }) => ({ date, koma, jimu: jimu ?? 0 })),
+        records: db.attendance
+          .filter((r) => r.teacher_id === me && r.date >= from && r.date <= to)
+          .map(({ date, koma, jimu }) => ({ date, koma, jimu: jimu ?? 0 })),
         shifts: [...counts].map(([date, count]) => ({ date, count })),
       }
     },
     async setAttendance(auth, date, koma, jimu = 0) {
       const me = who(auth)
       const today = todayJST()
-      if (date > today || date < (() => { const d = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 6, 1)); return d.toISOString().slice(0, 10) })()) throw new Error('この日は記録できません')
+      if (date > today || date < shiftMonth(monthStart(today), -5)) throw new Error('この日は記録できません')
       db.attendance = db.attendance.filter((r) => !(r.teacher_id === me && r.date === date))
       if (koma != null) {
         if (!Number.isInteger(koma) || koma < 0 || koma > 12) throw new Error('コマ数は0〜12で入れてください')
@@ -1092,7 +1469,9 @@ export function createDemoApi(): Api {
     async attendanceAdmin(from, to) {
       requireRole('admin')
       const counts = new Map<string, number>()
-      for (const a of db.assignments) if (a.teacher_id && a.slot_date >= from && a.slot_date <= to) counts.set(`${a.teacher_id}#${a.slot_date}`, (counts.get(`${a.teacher_id}#${a.slot_date}`) ?? 0) + 1)
+      for (const a of db.assignments)
+        if (a.teacher_id && a.slot_date >= from && a.slot_date <= to)
+          counts.set(`${a.teacher_id}#${a.slot_date}`, (counts.get(`${a.teacher_id}#${a.slot_date}`) ?? 0) + 1)
       return {
         records: db.attendance.filter((r) => r.date >= from && r.date <= to),
         shifts: [...counts].map(([k, count]) => {
@@ -1159,7 +1538,9 @@ export function createDemoApi(): Api {
     return auth.teacherId
   }
   function newSession(teacherId: string) {
-    const t = Array.from({ length: 4 }, () => uid()).join('').padEnd(40, '0')
+    const t = Array.from({ length: 4 }, () => uid())
+      .join('')
+      .padEnd(40, '0')
     db.sessions[t] = teacherId
     return t
   }

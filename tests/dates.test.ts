@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, deadlineLabel, deadlineOf, isWeekOpen, listInputWeeks, todayJST, weekStartOf, DEFAULT_SETTINGS } from '../src/lib/dates'
+import {
+  addDays,
+  monthEnd,
+  monthStart,
+  shiftMonth,
+  deadlineLabel,
+  deadlineOf,
+  isWeekOpen,
+  listInputWeeks,
+  todayJST,
+  weekStartOf,
+  DEFAULT_SETTINGS,
+} from '../src/lib/dates'
 
 const S = DEFAULT_SETTINGS // 締切14日前・50日先まで
 const at = (iso: string) => new Date(iso)
@@ -51,5 +63,15 @@ describe('提出対象の週一覧', () => {
       ['2027-01-11', true],
       ['2027-01-18', true],
     ])
+  })
+})
+
+describe('月', () => {
+  it('月初・月末・月をずらす', () => {
+    expect(monthStart('2026-12-13')).toBe('2026-12-01')
+    expect(monthEnd('2026-02-01')).toBe('2026-02-28')
+    expect(monthEnd('2028-02-01')).toBe('2028-02-29')
+    expect(shiftMonth('2026-12-01', -5)).toBe('2026-07-01')
+    expect(shiftMonth('2026-12-01', 1)).toBe('2027-01-01')
   })
 })

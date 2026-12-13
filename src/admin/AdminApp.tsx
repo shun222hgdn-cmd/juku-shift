@@ -30,25 +30,37 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
   // チャットの未読（講師から届いて、まだ開いていないもの）
   const [chatUnread, setChatUnread] = useState(0)
   const refreshChat = () => {
-    api.chatThreads().then((ts) => setChatUnread(ts.reduce((n, t) => n + t.unread, 0))).catch(() => {})
+    api
+      .chatThreads()
+      .then((ts) => setChatUnread(ts.reduce((n, t) => n + t.unread, 0)))
+      .catch(() => {})
   }
   usePolling(refreshChat, 20000, [])
   // 急募：手を挙げた人がいて、まだ決めていない募集の数
   const [recruitWaiting, setRecruitWaiting] = useState(0)
   const refreshRecruit = () => {
-    api.recruitAdminList().then((rs) => setRecruitWaiting(rs.filter((r) => r.status === 'open' && (r.applicants ?? []).length > 0).length)).catch(() => {})
+    api
+      .recruitAdminList()
+      .then((rs) => setRecruitWaiting(rs.filter((r) => r.status === 'open' && (r.applicants ?? []).length > 0).length))
+      .catch(() => {})
   }
   usePolling(refreshRecruit, 20000, [])
   // いつもの授業のお休み（まだ確認していないもの）
   const [absWaiting, setAbsWaiting] = useState(0)
   const refreshAbs = () => {
-    api.listAbsences().then((bs) => setAbsWaiting(bs.filter((b) => !b.seen).length)).catch(() => {})
+    api
+      .listAbsences()
+      .then((bs) => setAbsWaiting(bs.filter((b) => !b.seen).length))
+      .catch(() => {})
   }
   usePolling(refreshAbs, 20000, [])
   // 振替：まだ済んでいない生徒の数
   const [makeupLeft, setMakeupLeft] = useState(0)
   const refreshMakeup = () => {
-    api.listMakeups().then((ms) => setMakeupLeft(ms.filter((m) => !m.done).length)).catch(() => {})
+    api
+      .listMakeups()
+      .then((ms) => setMakeupLeft(ms.filter((m) => !m.done).length))
+      .catch(() => {})
   }
   usePolling(refreshMakeup, 60000, [])
   // 採用済みの「いつもの授業」を先の週まで入れておく（毎日の自動処理の取りこぼし対策）
@@ -63,12 +75,28 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
         <span>運営</span>
       </div>
       <div className="spacer" />
-      <button className="hbtn" onClick={onLogout}>ログアウト</button>
+      <button className="hbtn" onClick={onLogout}>
+        ログアウト
+      </button>
     </header>
   )
 
-  if (base.error) return <>{header}<main><ErrorBox message={base.error} onRetry={base.reload} /></main></>
-  if (!base.data) return <>{header}<Loading /></>
+  if (base.error)
+    return (
+      <>
+        {header}
+        <main>
+          <ErrorBox message={base.error} onRetry={base.reload} />
+        </main>
+      </>
+    )
+  if (!base.data)
+    return (
+      <>
+        {header}
+        <Loading />
+      </>
+    )
   const { settings, teachers, students, unread } = base.data
 
   const nav: ({ id: Tab; label: string; count?: number } | 'sep')[] = [
@@ -89,9 +117,13 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
 
   const weekNav = (
     <div className="week-nav">
-      <button className="arrow" onClick={() => setWeek(addDays(week, -7))} aria-label="前の週">◀</button>
+      <button className="arrow" onClick={() => setWeek(addDays(week, -7))} aria-label="前の週">
+        ◀
+      </button>
       <span className="label">{weekLabel(week)}</span>
-      <button className="arrow" onClick={() => setWeek(addDays(week, 7))} aria-label="次の週">▶</button>
+      <button className="arrow" onClick={() => setWeek(addDays(week, 7))} aria-label="次の週">
+        ▶
+      </button>
       {week !== nextWeek && (
         <button className="link" style={{ marginLeft: 6 }} onClick={() => setWeek(nextWeek)}>
           来週に戻る
@@ -126,7 +158,18 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           )}
         </nav>
         <main>
-          {tab === 'board' && <ShiftBoard weekStart={week} weekNav={weekNav} teachers={teachers} students={students} settings={settings} onWeek={setWeek} onAbsenceSeen={refreshAbs} onMakeup={refreshMakeup} />}
+          {tab === 'board' && (
+            <ShiftBoard
+              weekStart={week}
+              weekNav={weekNav}
+              teachers={teachers}
+              students={students}
+              settings={settings}
+              onWeek={setWeek}
+              onAbsenceSeen={refreshAbs}
+              onMakeup={refreshMakeup}
+            />
+          )}
           {tab === 'recruit' && <RecruitAdmin teachers={teachers} onChanged={refreshRecruit} />}
           {tab === 'makeup' && <MakeupAdmin teachers={teachers} students={students} onChanged={refreshMakeup} />}
           {tab === 'status' && <SubmissionStatus weekStart={week} weekNav={weekNav} teachers={teachers} settings={settings} />}

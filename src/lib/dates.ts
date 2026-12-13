@@ -156,3 +156,22 @@ export function fmtMin(m: number): string {
   const r = m % 60
   return h ? `${h}時間${r ? `${r}分` : ''}` : `${r}分`
 }
+
+/** その月の1日 */
+export const monthStart = (d: ISODate): ISODate => `${d.slice(0, 7)}-01`
+
+/** 月の1日から、その月の末日 */
+export function monthEnd(start: ISODate): ISODate {
+  const [y, m] = start.split('-').map(Number)
+  return `${start.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`
+}
+
+/** 月の1日を n か月ずらす */
+export function shiftMonth(start: ISODate, n: number): ISODate {
+  const [y, m] = start.split('-').map(Number)
+  const d = new Date(Date.UTC(y, m - 1 + n, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
+}
+
+/** 日時（ISO文字列）を「12/3」の形に */
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })

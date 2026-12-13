@@ -9,12 +9,15 @@ export function SubmitRules({ settings }: { settings: Settings }) {
       <div className="rules-body">
         <dl>
           <dt>パスワード</dt>
-          <dd>初めて開いたときに自分で決めたものです。忘れたら運営に「リセットしてください」と伝えると、新しく決め直せます。右上の名前を押すと、この端末からログアウトします。</dd>
+          <dd>
+            初めて開いたときに自分で決めたものです。忘れたら運営に「リセットしてください」と伝えると、新しく決め直せます。右上の名前を押すと、この端末からログアウトします。
+          </dd>
           <dt>出し方</dt>
           <dd>入れる時限を押して〇にし、「提出する」を押します。締切までは何度でも直せます。入れない週も「この週は入れない」で提出してください。</dd>
           <dt>締切</dt>
           <dd>
-            対象週の月曜の{settings.deadline_days}日前です（{weekLabel(example)} の週なら {deadlineLabel(example, settings)}）。締切後はアプリから変更できないので、「チャット」で運営に連絡してください。
+            対象週の月曜の{settings.deadline_days}日前です（{weekLabel(example)} の週なら {deadlineLabel(example, settings)}
+            ）。締切後はアプリから変更できないので、「チャット」で運営に連絡してください。
           </dd>
           <dt>入力期間</dt>
           <dd>今日から約{settings.max_days_ahead}日先の週まで出せます。</dd>

@@ -18,7 +18,9 @@ export function FeedbackInbox({ onChanged }: { onChanged: () => void }) {
         <h2>意見箱</h2>
         <span className="sub">送った人は記録されていません</span>
       </div>
-      <p className="hint">回答を書いて「講師に公開する」を押すと、講師の意見箱の画面に、意見と回答がいっしょに載ります。「対応済み」にしたものは、2週間たつと自動で消えます。</p>
+      <p className="hint">
+        回答を書いて「講師に公開する」を押すと、講師の意見箱の画面に、意見と回答がいっしょに載ります。「対応済み」にしたものは、2週間たつと自動で消えます。
+      </p>
       {list.data.length === 0 && <p className="empty">まだ意見はありません。</p>}
       <div>
         {list.data.map((f) => (
@@ -70,7 +72,11 @@ function FeedbackItem({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
           <span className="cat">{f.category}</span>
           <span>{f.created_on.replace(/-/g, '/')}</span>
           {f.status === 'new' && <span className="badge warn">未読</span>}
-          {removeOn && <span>{removeOn.getMonth() + 1}/{removeOn.getDate()} に自動で消えます</span>}
+          {removeOn && (
+            <span>
+              {removeOn.getMonth() + 1}/{removeOn.getDate()} に自動で消えます
+            </span>
+          )}
         </div>
         <select
           value={f.status}
@@ -79,14 +85,24 @@ function FeedbackItem({ f, onChanged }: { f: Feedback; onChanged: () => void }) 
           style={{ width: 'auto' }}
         >
           {Object.entries(STATUS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
+            <option key={k} value={k}>
+              {v}
+            </option>
           ))}
         </select>
       </div>
       <p className="body">{f.body}</p>
-      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="回答（講師に公開するときに、いっしょに載ります）" maxLength={2000} rows={2} />
+      <textarea
+        value={reply}
+        onChange={(e) => setReply(e.target.value)}
+        placeholder="回答（講師に公開するときに、いっしょに載ります）"
+        maxLength={2000}
+        rows={2}
+      />
       <div className="fb-actions">
-        <button className="btn small danger" onClick={remove} disabled={busy}>削除</button>
+        <button className="btn small danger" onClick={remove} disabled={busy}>
+          削除
+        </button>
         {f.is_public ? (
           <div className="pub-state">
             <span className="pub-on">講師に公開中</span>

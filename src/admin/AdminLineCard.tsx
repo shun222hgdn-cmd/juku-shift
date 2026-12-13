@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminLineStatus } from '../api'
 import { errorMessage, useDialog, useToast } from '../components/ui'
+import { shortDate } from '../lib/dates'
 
 const OA = '@686jwqfp'
-const day = (iso: string) => new Date(iso).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
 
 /** 運営：前日19時から当日までに急募が出たら、LINEにすぐ届く（毎日19時に、明日のまだ埋まっていない急募もまとめて届く） */
 export function AdminLineCard() {
@@ -81,7 +81,7 @@ export function AdminLineCard() {
           {st.links.map((l) => (
             <li key={l.id}>
               <b>{l.name || 'LINE'}</b>
-              <span className="muted small">{day(l.linked_at)}から</span>
+              <span className="muted small">{shortDate(l.linked_at)}から</span>
               <button className="link small" onClick={() => unlink(l.id, l.name)}>
                 止める
               </button>

@@ -121,7 +121,11 @@ export function DayBoard({
                               <Lesson a={a} names={names} recruiting={isRecruiting(a)} />
                             </button>
                           ) : (
-                            <button className="dcell free" onClick={() => onOpen({ date: day, period: p.no, start: { seat: n } })} aria-label={`${p.no}限 座席${n} に授業を入れる`}>
+                            <button
+                              className="dcell free"
+                              onClick={() => onOpen({ date: day, period: p.no, start: { seat: n } })}
+                              aria-label={`${p.no}限 座席${n} に授業を入れる`}
+                            >
                               ＋
                             </button>
                           )}
@@ -129,7 +133,11 @@ export function DayBoard({
                       )
                     })}
                     <td className="noseat">
-                      <button className={`dcell${unseated.length ? '' : ' free'}`} onClick={() => onOpen({ date: day, period: p.no })} aria-label={`${p.no}限 席未定`}>
+                      <button
+                        className={`dcell${unseated.length ? '' : ' free'}`}
+                        onClick={() => onOpen({ date: day, period: p.no })}
+                        aria-label={`${p.no}限 席未定`}
+                      >
                         {unseated.length ? unseated.map((a) => <Lesson key={a.id} a={a} names={names} recruiting={isRecruiting(a)} />) : '＋'}
                       </button>
                     </td>
@@ -175,12 +183,20 @@ export function DayBoard({
                         return (
                           <td key={p.no}>
                             {a ? (
-                              <button className={`tcell on${ok ? '' : ' x'}`} onClick={() => onOpen({ date: day, period: p.no, focus: { teacher_id: id } })} title={ok ? undefined : '〇を出していない時限です'}>
+                              <button
+                                className={`tcell on${ok ? '' : ' x'}`}
+                                onClick={() => onOpen({ date: day, period: p.no, focus: { teacher_id: id } })}
+                                title={ok ? undefined : '〇を出していない時限です'}
+                              >
                                 {a.seat != null ? `席${a.seat}` : '席未定'}
                                 <small>{a.student_ids?.length ? `生徒${a.student_ids.length}` : '生徒なし'}</small>
                               </button>
                             ) : ok ? (
-                              <button className="tcell ok" onClick={() => onOpen({ date: day, period: p.no, start: { teacher_id: id } })} aria-label={`${names.get(id)} を ${p.no}限 に入れる`}>
+                              <button
+                                className="tcell ok"
+                                onClick={() => onOpen({ date: day, period: p.no, start: { teacher_id: id } })}
+                                aria-label={`${names.get(id)} を ${p.no}限 に入れる`}
+                              >
                                 〇
                               </button>
                             ) : (
@@ -209,13 +225,15 @@ function Lesson({ a, names, recruiting }: { a: Assignment; names: Map<string, st
   return (
     <span className="dl">
       <b>{teacherName(a, names) ?? <span className="tbd">{recruiting ? '募集中' : '講師未定'}</span>}</b>
-      {a.students
-        ? a.students.split('・').map((s, i) => (
-            <span key={i} className="st">
-              {s}
-            </span>
-          ))
-        : <span className="st muted">生徒なし</span>}
+      {a.students ? (
+        a.students.split('・').map((s, i) => (
+          <span key={i} className="st">
+            {s}
+          </span>
+        ))
+      ) : (
+        <span className="st muted">生徒なし</span>
+      )}
     </span>
   )
 }

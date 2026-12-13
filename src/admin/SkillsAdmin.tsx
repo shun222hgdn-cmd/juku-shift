@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { api, type Teacher } from '../api'
-import { ErrorBox, Loading, useLoad, useToast } from '../components/ui'
+import { ErrorBox, Loading, useCopy, useLoad } from '../components/ui'
+import { shortDate } from '../lib/dates'
 import { LEVEL_MARK, SKILL_GROUPS, type SkillLevel } from '../lib/skills'
 
 const RANK: Record<string, number> = { o: 0, t: 1, x: 3 }
-const day = (iso: string) => new Date(iso).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })
 
 /** 運営：講師ごとの教えられる科目の一覧。科目の見出しを押すと、教えられる人が上に来る */
 export function SkillsAdmin({ teachers }: { teachers: Teacher[] }) {
-  const toast = useToast()
+  const copyText = useCopy()
   const { data, error, reload } = useLoad(() => api.allSkills(), [])
   const [group, setGroup] = useState<string>('all')
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -30,11 +30,9 @@ export function SkillsAdmin({ teachers }: { teachers: Teacher[] }) {
   function copy() {
     const items = SKILL_GROUPS.flatMap((g) => g.items.map((it) => ({ ...it, g: g.label })))
     const lines = [['講師', '更新日', ...items.map((it) => `${it.g} ${it.label}`)].join(',')]
-    for (const r of rows) lines.push([r.t.name, r.at ? day(r.at) : '', ...items.map((it) => (r.skills[it.key] ? LEVEL_MARK[r.skills[it.key]] : ''))].join(','))
-    navigator.clipboard.writeText(lines.join('\n')).then(
-      () => toast('CSVをコピーしました'),
-      () => toast('コピーできませんでした', true),
-    )
+    for (const r of rows)
+      lines.push([r.t.name, r.at ? shortDate(r.at) : '', ...items.map((it) => (r.skills[it.key] ? LEVEL_MARK[r.skills[it.key]] : ''))].join(','))
+    copyText.csv(lines)
   }
 
   return (
@@ -89,7 +87,7 @@ export function SkillsAdmin({ teachers }: { teachers: Teacher[] }) {
             {rows.map((r) => (
               <tr key={r.t.id} className={r.at ? '' : 'none'}>
                 <th className="sk-who">{r.t.name}</th>
-                <td className="sk-at">{r.at ? day(r.at) : '未入力'}</td>
+                <td className="sk-at">{r.at ? shortDate(r.at) : '未入力'}</td>
                 {groups.flatMap((g) =>
                   g.items.map((it, j) => {
                     const v = r.skills[it.key]

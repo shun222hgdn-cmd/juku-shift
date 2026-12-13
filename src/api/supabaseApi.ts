@@ -1,9 +1,23 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { AdminLineStatus, Api, AttendanceData, FixedAbsence, LineStatus, SkillSheet, ChatAuth, ChatMessage, ChatThread, Recruit, Role, TeacherFixed, TeacherFixedRow } from './types'
-import { todayJST, type Settings } from '../lib/dates'
+import type {
+  AdminLineStatus,
+  Api,
+  AttendanceData,
+  FixedAbsence,
+  LineStatus,
+  SkillSheet,
+  ChatAuth,
+  ChatMessage,
+  ChatThread,
+  Recruit,
+  Role,
+  TeacherFixed,
+  TeacherFixedRow,
+} from './types'
+import type { Settings } from '../lib/dates'
 
 /** ID でログインする運営アカウントのメールのドメイン（実在しない .invalid） */
-export const ID_DOMAIN = 'juku-shift.invalid'
+const ID_DOMAIN = 'juku-shift.invalid'
 
 function fail(error: { message: string; code?: string } | null): void {
   if (!error) return
@@ -48,11 +62,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async getSettings() {
-      const { data, error } = await sb
-        .from('app_settings')
-        .select('deadline_days, max_days_ahead, notice')
-        .eq('id', 1)
-        .single()
+      const { data, error } = await sb.from('app_settings').select('deadline_days, max_days_ahead, notice').eq('id', 1).single()
       fail(error)
       return data as Settings
     },
@@ -66,11 +76,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async listTeachers() {
-      const { data, error } = await sb
-        .from('teachers')
-        .select('id, name, active, sort_order')
-        .order('sort_order')
-        .order('name')
+      const { data, error } = await sb.from('teachers').select('id, name, active, sort_order').order('sort_order').order('name')
       fail(error)
       return data ?? []
     },
@@ -99,21 +105,13 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async getAvailability(from, to) {
-      const { data, error } = await sb
-        .from('availability')
-        .select('teacher_id, slot_date, period')
-        .gte('slot_date', from)
-        .lte('slot_date', to)
+      const { data, error } = await sb.from('availability').select('teacher_id, slot_date, period').gte('slot_date', from).lte('slot_date', to)
       fail(error)
       return data ?? []
     },
 
     async getSubmissions(from, to) {
-      const { data, error } = await sb
-        .from('submissions')
-        .select('teacher_id, week_start, submitted_at')
-        .gte('week_start', from)
-        .lte('week_start', to)
+      const { data, error } = await sb.from('submissions').select('teacher_id, week_start, submitted_at').gte('week_start', from).lte('week_start', to)
       fail(error)
       return data ?? []
     },
@@ -125,7 +123,10 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async addStudents(names, grade) {
-      const rows = names.map((n) => n.trim()).filter(Boolean).map((name) => ({ name, grade }))
+      const rows = names
+        .map((n) => n.trim())
+        .filter(Boolean)
+        .map((name) => ({ name, grade }))
       if (rows.length === 0) return
       const { error } = await sb.from('students').insert(rows)
       fail(error)
@@ -140,23 +141,6 @@ export function createSupabaseApi(url: string, key: string): Api {
     async deleteStudent(id) {
       const { error } = await sb.from('students').delete().eq('id', id)
       fail(error)
-    },
-
-    async listFixed() {
-      const { data, error } = await sb.from('student_fixed').select('student_id, dow, period, subject')
-      fail(error)
-      return data ?? []
-    },
-
-    async setStudentFixed(studentId, items) {
-      const { error } = await sb.rpc('set_student_fixed', { p_student: studentId, p_items: items })
-      fail(error)
-    },
-
-    async applyFixed(weekStart) {
-      const { data, error } = await sb.rpc('apply_fixed', { p_week_start: weekStart })
-      fail(error)
-      return (data as number) ?? 0
     },
 
     async promoteStudents() {
@@ -191,19 +175,14 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async listPublished() {
-      const { data, error } = await sb
-        .from('published_weeks')
-        .select('week_start, published_at')
-        .order('week_start', { ascending: false })
+      const { data, error } = await sb.from('published_weeks').select('week_start, published_at').order('week_start', { ascending: false })
       fail(error)
       return data ?? []
     },
 
     async setPublished(weekStart, published) {
       const { error } = published
-        ? await sb
-            .from('published_weeks')
-            .upsert({ week_start: weekStart, published_at: new Date().toISOString() })
+        ? await sb.from('published_weeks').upsert({ week_start: weekStart, published_at: new Date().toISOString() })
         : await sb.from('published_weeks').delete().eq('week_start', weekStart)
       fail(error)
     },
@@ -234,12 +213,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async listMakeups() {
-      // 振替の日が過ぎたものは「済」にしてから読む
-      const done = await sb.from('makeups').update({ done: true, done_at: new Date().toISOString() }).eq('done', false).lt('to_date', todayJST())
-      fail(done.error)
       const { data, error } = await sb
         .from('makeups')
-        .select('id, slot_date, period, teacher_name, student_id, student_name, grade, subject, done, done_at, created_at, to_date, to_period')
+        .select('id, slot_date, period, teacher_name, student_id, student_name, grade, subject, done, done_at, created_at')
         .order('slot_date')
         .order('period')
       fail(error)
@@ -253,12 +229,10 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async setMakeupDone(id, done) {
-      const { error } = await sb.from('makeups').update({ done, done_at: done ? new Date().toISOString() : null }).eq('id', id)
-      fail(error)
-    },
-
-    async setMakeupSchedule(id, date, period) {
-      const { error } = await sb.from('makeups').update({ to_date: date, to_period: period }).eq('id', id)
+      const { error } = await sb
+        .from('makeups')
+        .update({ done, done_at: done ? new Date().toISOString() : null })
+        .eq('id', id)
       fail(error)
     },
 
@@ -503,6 +477,5 @@ export function createSupabaseApi(url: string, key: string): Api {
       const { error } = await sb.rpc('chat_admin_unsend', { p_id: id })
       fail(error)
     },
-
   }
 }

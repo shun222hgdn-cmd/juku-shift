@@ -24,7 +24,12 @@ describe('grades', () => {
   })
 
   it('シフト表の生徒の文字列は学年の低い順', () => {
-    expect(formatStudents([{ name: '佐藤', grade: 10 }, { name: '山田', grade: 8 }])).toBe('山田(中2)・佐藤(高1)')
+    expect(
+      formatStudents([
+        { name: '佐藤', grade: 10 },
+        { name: '山田', grade: 8 },
+      ]),
+    ).toBe('山田(中2)・佐藤(高1)')
     expect(formatStudents([])).toBe('')
   })
 })
