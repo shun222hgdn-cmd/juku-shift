@@ -1200,3 +1200,17 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .rc-pick:hover small { color: #fff; }
 .rc-foot { justify-content: space-between; }
 .link.danger { color: var(--red); }
+
+/* 提出状況：激シンプル */
+.ss { display: grid; gap: 18px; }
+.ss-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ss-count { font-size: 1rem; color: var(--ink-2); }
+.ss-count b { font-size: 2rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ss-group { display: grid; gap: 8px; }
+.ss-label { display: flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 700; color: var(--ink-2); }
+.ss-label .grow { flex: 1; }
+.ss-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.ss-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.ss-name { padding: 5px 12px; border-radius: 999px; background: var(--shade); font-size: .9rem; color: var(--ink-2); }
+.ss-name.miss { background: var(--red-bg); color: var(--red); font-weight: 700; }
+.ss-all { margin: 0; font-weight: 700; color: var(--green); }

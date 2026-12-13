@@ -2,33 +2,26 @@ import type { ReactNode } from 'react'
 import { api, type Teacher } from '../api'
 import { APP_URL } from '../lib/appUrl'
 import { ErrorBox, Loading, useDialog, useLoad, useToast } from '../components/ui'
-import { DAY_LABELS, addDays, deadlineLabel, formatMD, isWeekOpen, weekDates, weekLabel, type ISODate, type Settings } from '../lib/dates'
+import { deadlineLabel, isWeekOpen, weekLabel, type ISODate, type Settings } from '../lib/dates'
 
 /** 講師別の提出状況（誰がどの日の何限に入れるか、を一覧で） */
 export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { weekStart: ISODate; weekNav: ReactNode; teachers: Teacher[]; settings: Settings }) {
   const toast = useToast()
   const dialog = useDialog()
-  const end = addDays(weekStart, 5)
   const { data, error, loading, reload } = useLoad(async () => {
-    const [avail, subs, assignments] = await Promise.all([
-      api.getAvailability(weekStart, end),
-      api.getSubmissions(weekStart, weekStart),
-      api.getAssignments(weekStart, end),
-    ])
-    return { avail, subs, assignments }
+    const subs = await api.getSubmissions(weekStart, weekStart)
+    return { subs }
   }, [weekStart])
 
   if (error) return <ErrorBox message={error} onRetry={reload} />
   if (loading && !data) return <Loading />
   if (!data) return null
 
-  const days = weekDates(weekStart)
   const active = teachers.filter((t) => t.active)
   const subOf = new Map(data.subs.map((s) => [s.teacher_id, s]))
   const missing = active.filter((t) => !subOf.has(t.id))
   const open = isWeekOpen(weekStart, settings)
-  // 未提出の人を上に
-  const rows = [...missing, ...active.filter((t) => subOf.has(t.id))]
+  const done = active.filter((t) => subOf.has(t.id))
 
   async function copyReminder() {
     const text =
@@ -45,81 +38,54 @@ export function SubmissionStatus({ weekStart, weekNav, teachers, settings }: { w
 
   return (
     <>
-      <div className="toolbar">
-        {weekNav}
-        {missing.length > 0 && (
-          <button className="btn" onClick={copyReminder}>
-            未提出の人への連絡文をコピー
-          </button>
-        )}
-      </div>
+      <div className="toolbar">{weekNav}</div>
 
-      <div className="facts">
-        <span>
-          提出 <b>{data.subs.length}</b>人
-        </span>
-        <span style={missing.length ? { color: 'var(--red)' } : undefined}>
-          未提出 <b style={missing.length ? { color: 'var(--red)' } : undefined}>{missing.length}</b>人
-        </span>
-        <span>
-          締切 {deadlineLabel(weekStart, settings)}（{open ? '受付中' : '締切済み'}）
-        </span>
-      </div>
+      <section className="card ss">
+        <div className="ss-head">
+          <span className="ss-count">
+            <b>{data.subs.length}</b> / {active.length}人 提出
+          </span>
+          <span className="muted small">
+            締切 {deadlineLabel(weekStart, settings)}
+            {open ? '' : '（締切済み）'}
+          </span>
+        </div>
 
-      <section className="card flush table-wrap">
-        <table className="list">
-          <thead>
-            <tr>
-              <th style={{ paddingLeft: 16 }}>講師</th>
-              {days.map((d, i) => (
-                <th key={d}>
-                  {DAY_LABELS[i]} <span style={{ fontWeight: 400 }}>{formatMD(d).replace(/\(.\)/, '')}</span>
-                </th>
+        {missing.length > 0 ? (
+          <div className="ss-group">
+            <div className="ss-label">
+              <span className="ss-dot" />
+              まだの人 {missing.length}
+              <span className="grow" />
+              <button className="link" onClick={copyReminder}>
+                LINE用の文をコピー
+              </button>
+            </div>
+            <div className="ss-names">
+              {missing.map((t) => (
+                <span key={t.id} className="ss-name miss">
+                  {t.name}
+                </span>
               ))}
-              <th className="num">〇</th>
-              <th className="num">担当</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((t) => {
-              const sub = subOf.get(t.id)
-              const mine = data.avail.filter((a) => a.teacher_id === t.id)
-              const assigned = data.assignments.filter((a) => a.teacher_id === t.id)
-              return (
-                <tr key={t.id}>
-                  <td style={{ whiteSpace: 'nowrap', paddingLeft: 16 }}>
-                    <b>{t.name}</b>
-                    {!sub && (
-                      <span className="badge warn" style={{ marginLeft: 8 }}>
-                        未提出
-                      </span>
-                    )}
-                  </td>
-                  {days.map((d) => {
-                    const ps = mine.filter((a) => a.slot_date === d).map((a) => a.period).sort((a, b) => a - b)
-                    const as = new Set(assigned.filter((a) => a.slot_date === d).map((a) => a.period))
-                    return (
-                      <td key={d} style={{ whiteSpace: 'nowrap' }}>
-                        {ps.length === 0 ? (sub ? <span className="muted">—</span> : '') : ps.map((p) => (
-                          <span key={p} className={`pn${as.has(p) ? ' as' : ''}`}>{p}</span>
-                        ))}
-                      </td>
-                    )
-                  })}
-                  <td className="num">{sub ? mine.length : ''}</td>
-                  <td className="num">{assigned.length || ''}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+            </div>
+          </div>
+        ) : (
+          <p className="ss-all">全員そろいました</p>
+        )}
+
+        {done.length > 0 && (
+          <div className="ss-group">
+            <div className="ss-label">出した人 {done.length}</div>
+            <div className="ss-names">
+              {done.map((t) => (
+                <span key={t.id} className="ss-name">
+                  {t.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
-      <div className="legend">
-        <span>数字＝〇を出した時限</span>
-        <span>
-          <span className="pn as">5</span>＝担当に決まった時限
-        </span>
-      </div>
     </>
   )
 }
