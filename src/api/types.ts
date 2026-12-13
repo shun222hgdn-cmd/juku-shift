@@ -141,6 +141,8 @@ export interface TeacherFixedRow extends TeacherFixed {
   teacher_id: string
   /** 授業の固定にあわせて運営が入れた枠 */
   by_lesson?: boolean
+  /** 運営が追加した枠（採用をやめると枠ごと消える） */
+  by_admin?: boolean
 }
 /** 勤怠：その日の担当コマ数（記録）と、シフト上のコマ数 */
 export interface AttendanceData {
@@ -316,6 +318,8 @@ export interface Api {
   listTeacherFixed(): Promise<TeacherFixedRow[]>
   /** 運営：採用する／やめる。採用すると先の週に自動で入る（入れた数を返す） */
   adoptTeacherFixed(teacherId: string, dow: number, period: number, adopt: boolean): Promise<number>
+  /** 運営が講師をその曜日・時限の固定に追加（採用済み）。入れたコマ数を返す */
+  addTeacherFixed(teacherId: string, dow: number, period: number): Promise<number>
   /** 運営：採用された枠を先の週に入れる（入れた数を返す） */
   applyTeacherFixed(): Promise<number>
 

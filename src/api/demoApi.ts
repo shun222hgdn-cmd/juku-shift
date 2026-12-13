@@ -938,7 +938,19 @@ export function createDemoApi(): Api {
       f.adopted = adopt
       let n = 0
       if (adopt) n = applyTeacherFixedCore(db, teacherId)
-      else dropFixedLessons(db, teacherId, dow, period)
+      else {
+        dropFixedLessons(db, teacherId, dow, period)
+        if (f.by_admin) db.teacherFixed = db.teacherFixed.filter((x) => x !== f)
+      }
+      await commit()
+      return n
+    },
+    async addTeacherFixed(teacherId, dow, period) {
+      requireRole('admin')
+      const f = db.teacherFixed.find((x) => x.teacher_id === teacherId && x.dow === dow && x.period === period)
+      if (f) f.adopted = true
+      else db.teacherFixed.push({ teacher_id: teacherId, dow, period, adopted: true, by_admin: true })
+      const n = applyTeacherFixedCore(db, teacherId)
       await commit()
       return n
     },

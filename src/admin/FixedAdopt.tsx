@@ -1,69 +1,43 @@
-import { useState } from "react";
-import { api, type Teacher } from "../api";
-import {
-  ErrorBox,
-  Loading,
-  errorMessage,
-  useLoad,
-  useToast,
-} from "../components/ui";
-import { DAY_LABELS, PERIODS } from "../lib/dates";
+import { useState } from 'react'
+import { api, type Teacher, type TeacherFixedRow } from '../api'
+import { ErrorBox, Loading, Modal, errorMessage, useLoad, useToast } from '../components/ui'
+import { DAY_LABELS, PERIODS, periodLabel } from '../lib/dates'
 
-/** 運営：講師の「いつも入れる曜日・時限」を採用する。採用すると毎週その枠に自動で入る */
-export function FixedAdopt({
-  teachers,
-  onChanged,
-}: {
-  teachers: Teacher[];
-  onChanged: () => void;
-}) {
-  const toast = useToast();
-  const { data, error, reload } = useLoad(() => api.listTeacherFixed(), []);
-  const [busy, setBusy] = useState<string | null>(null);
+/** 運営：講師の「固定で入れる曜日・時限」を1枚の週カレンダーで。マスを押すと採用・追加できる */
+export function FixedAdopt({ teachers, onChanged }: { teachers: Teacher[]; onChanged: () => void }) {
+  const toast = useToast()
+  const { data, error, reload } = useLoad(() => api.listTeacherFixed(), [])
+  const [open, setOpen] = useState<{ dow: number; period: number } | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  async function toggle(
-    teacherId: string,
-    dow: number,
-    period: number,
-    adopt: boolean,
-  ) {
-    const k = `${teacherId}#${dow}#${period}`;
-    setBusy(k);
+  async function run(fn: () => Promise<number>, msg: (n: number) => string) {
+    setBusy(true)
     try {
-      const n = await api.adoptTeacherFixed(teacherId, dow, period, adopt);
-      toast(
-        adopt
-          ? `採用しました${n ? `（シフト表に${n}コマ追加）` : ""}`
-          : "採用をやめました",
-      );
-      reload();
-      onChanged();
+      const n = await fn()
+      toast(msg(n))
+      reload()
+      onChanged()
     } catch (e) {
-      toast(errorMessage(e), true);
+      toast(errorMessage(e), true)
     } finally {
-      setBusy(null);
+      setBusy(false)
     }
   }
 
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!data) return <Loading />;
-  const rows = teachers
-    .filter((t) => t.active)
-    .map((t) => ({
-      t,
-      slots: data
-        .filter((f) => f.teacher_id === t.id)
-        .sort((a, b) => a.dow - b.dow || a.period - b.period),
-    }))
-    .filter((r) => r.slots.length > 0);
-  const none = teachers.filter((t) => t.active).length - rows.length;
-  const waiting = data.filter((f) => !f.adopted).length;
+  if (error) return <ErrorBox message={error} onRetry={reload} />
+  if (!data) return <Loading />
 
-  async function adoptAll(teacherId: string, slots: typeof data) {
-    for (const f of slots ?? []) {
-      if (!f.adopted) await toggle(teacherId, f.dow, f.period, true);
-    }
-  }
+  const active = teachers.filter((t) => t.active)
+  const byId = new Map(teachers.map((t) => [t.id, t]))
+  const order = new Map(teachers.map((t, i) => [t.id, i]))
+  const rows = data.filter((f) => byId.get(f.teacher_id)?.active)
+  const at = (dow: number, period: number) =>
+    rows
+      .filter((f) => f.dow === dow && f.period === period)
+      .sort((a, b) => Number(b.adopted) - Number(a.adopted) || (order.get(a.teacher_id) ?? 0) - (order.get(b.teacher_id) ?? 0))
+  const waiting = rows.filter((f) => !f.adopted).length
+  const cell = open ? at(open.dow, open.period) : []
+  const addable = open ? active.filter((t) => !cell.some((f) => f.teacher_id === t.id)) : []
 
   return (
     <section className="card">
@@ -73,69 +47,111 @@ export function FixedAdopt({
       </div>
       <div className="tc-legend">
         <span><i className="tc-k fa-on">採用中</i></span>
-        <span><i className="tc-k fa-wait">採用する</i>押すと採用</span>
-        <span><i className="tc-k no" />登録なし</span>
+        <span><i className="tc-k fa-wait">未採用</i></span>
       </div>
-      <div className="tc-weeks">
-        {rows.map(({ t, slots }) => {
-          const at = new Map(slots.map((f) => [`${f.dow}_${f.period}`, f]));
-          const wait = slots.filter((f) => !f.adopted).length;
-          return (
-            <section key={t.id} className="tc-week">
-              <header>
-                <b>{t.name}</b>
-                {wait > 0 ? (
-                  <button className="link" disabled={busy !== null} onClick={() => adoptAll(t.id, slots)}>
-                    未採用{wait}件をすべて採用
+      <div className="fa-wrap">
+        <table className="tc-grid fa-big">
+          <thead>
+            <tr>
+              <th />
+              {DAY_LABELS.map((d) => (
+                <th key={d}>{d}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {PERIODS.map((p) => (
+              <tr key={p.no}>
+                <th>
+                  {p.no}限<small>{p.start}</small>
+                </th>
+                {DAY_LABELS.map((d, i) => {
+                  const list = at(i + 1, p.no)
+                  return (
+                    <td key={d} className="fa-slot">
+                      <button onClick={() => setOpen({ dow: i + 1, period: p.no })} aria-label={`${d}曜${p.no}限 ${list.length}人`}>
+                        {list.map((f) => (
+                          <span key={f.teacher_id} className={f.adopted ? 'fa-on' : 'fa-wait'}>
+                            {byId.get(f.teacher_id)?.name.replace(/先生$/, '')}
+                          </span>
+                        ))}
+                        <span className="fa-plus">＋</span>
+                      </button>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {open && (
+        <Modal title={`毎週 ${DAY_LABELS[open.dow - 1]}曜 ${periodLabel(open.period)}`} onClose={() => setOpen(null)}>
+          {cell.length > 0 && (
+            <ul className="fa-list">
+              {cell.map((f: TeacherFixedRow) => (
+                <li key={f.teacher_id}>
+                  <b>{byId.get(f.teacher_id)?.name}</b>
+                  <span className={`badge${f.adopted ? '' : ' warn'}`}>{f.adopted ? '採用中' : '未採用'}</span>
+                  <span className="grow" />
+                  <button
+                    className={f.adopted ? 'btn small' : 'btn small primary'}
+                    disabled={busy}
+                    onClick={() => {
+                      const was = f.adopted
+                      run(
+                        () => api.adoptTeacherFixed(f.teacher_id, f.dow, f.period, !was),
+                        (n) => (was ? (f.by_admin ? '外しました' : '採用をやめました') : `採用しました${n ? `（シフト表に${n}コマ追加）` : ''}`),
+                      )
+                    }}
+                  >
+                    {f.adopted ? (f.by_admin ? '外す' : '採用をやめる') : '採用する'}
                   </button>
-                ) : (
-                  <span className="muted">採用中 {slots.length}</span>
-                )}
-              </header>
-              <table className="tc-grid">
-                <thead>
-                  <tr>
-                    <th />
-                    {DAY_LABELS.map((d) => (
-                      <th key={d}>
-                        <span>{d}</span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {PERIODS.map((p) => (
-                    <tr key={p.no}>
-                      <th>{p.start}</th>
-                      {DAY_LABELS.map((d, i) => {
-                        const f = at.get(`${i + 1}_${p.no}`);
-                        if (!f) return <td key={d} className="no" />;
-                        const k = `${t.id}#${f.dow}#${f.period}`;
-                        return (
-                          <td key={d} className="fa-cell">
-                            <button
-                              className={f.adopted ? "fa-on" : "fa-wait"}
-                              disabled={busy === k}
-                              aria-pressed={f.adopted}
-                              aria-label={`${t.name} ${d}${p.no}限 ${f.adopted ? "採用をやめる" : "採用する"}`}
-                              onClick={() => toggle(t.id, f.dow, f.period, !f.adopted)}
-                            >
-                              {f.adopted ? "採用中" : "採用する"}
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          );
-        })}
-      </div>
-      {none > 0 && (
-        <p className="muted small">ほかの{none}人はまだ登録していません</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {addable.length > 0 && (
+            <AddTeacher
+              teachers={addable}
+              busy={busy}
+              onAdd={(id) =>
+                run(
+                  () => api.addTeacherFixed(id, open.dow, open.period),
+                  (n) => `追加しました${n ? `（シフト表に${n}コマ追加）` : ''}`,
+                )
+              }
+            />
+          )}
+        </Modal>
       )}
     </section>
-  );
+  )
+}
+
+function AddTeacher({ teachers, busy, onAdd }: { teachers: Teacher[]; busy: boolean; onAdd: (id: string) => void }) {
+  const [id, setId] = useState('')
+  return (
+    <div className="fa-add">
+      <select value={id} onChange={(e) => setId(e.target.value)} aria-label="追加する講師">
+        <option value="">講師を選ぶ</option>
+        {teachers.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      <button
+        className="btn primary"
+        disabled={!id || busy}
+        onClick={() => {
+          onAdd(id)
+          setId('')
+        }}
+      >
+        ＋ 追加
+      </button>
+    </div>
+  )
 }

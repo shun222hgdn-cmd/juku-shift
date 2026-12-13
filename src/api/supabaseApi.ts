@@ -372,6 +372,11 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
       return (data as number) ?? 0
     },
+    async addTeacherFixed(teacherId, dow, period) {
+      const { data, error } = await sb.rpc('teacher_fixed_add', { p_teacher: teacherId, p_dow: dow, p_period: period })
+      fail(error)
+      return (data as number) ?? 0
+    },
     async applyTeacherFixed() {
       const { data, error } = await sb.rpc('apply_teacher_fixed')
       fail(error)
