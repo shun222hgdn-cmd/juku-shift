@@ -1185,3 +1185,7 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .fa-view { margin-bottom: 10px; }
 .tc-grid td.fa-cell > span.fa-on { display: grid; place-items: center; height: 26px; border-radius: 4px; font-size: .64rem; font-weight: 700; }
 .fa-view { display: inline-flex; }
+
+/* 週の表：行の高さがそろわないとき、マスの色がセルの下まで届くように */
+.board td { height: 1px; }
+.board td > .slot { height: 100%; }
