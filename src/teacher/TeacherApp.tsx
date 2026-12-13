@@ -13,11 +13,13 @@ import { FeedbackBox } from './FeedbackBox'
 import { TeacherAttendance } from './TeacherAttendance'
 import { LineCard } from './LineCard'
 import { TeacherSkills } from './TeacherSkills'
+import { HowTo } from './Guide'
 
 const ME_KEY = 'juku-shift-me'
 const SESSION_KEY = 'juku-shift-session'
 /** 最後に使った名前（名前えらびの一番上に出す） */
 const LAST_KEY = 'juku-shift-last'
+const HELP_KEY = 'juku-shift-howto-seen'
 type Tab = 'submit' | 'schedule' | 'attendance' | 'recruit' | 'chat' | 'more'
 
 interface Session {
@@ -48,6 +50,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   const [session, setSession] = useState<Session | null>(loadSession)
   const [tab, setTab] = useState<Tab>('submit')
   const [more, setMore] = useState<'skills' | 'feedback'>('skills')
+  const [help, setHelp] = useState(false)
   const [q, setQ] = useState('')
   const toast = useToast()
   const dialog = useDialog()
@@ -110,6 +113,11 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
         <b>シフト</b>
       </div>
       <div className="spacer" />
+      {me && loggedIn && (
+        <button className="hbtn help" onClick={() => setHelp(true)}>
+          <i aria-hidden>?</i>使い方
+        </button>
+      )}
       {me && (
         <button
           className="hbtn me"
@@ -196,6 +204,11 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           onDone={(token) => {
             saveSession({ teacherId: me.id, token })
             setTab('submit')
+            // 初めてログインした端末では、使い方を一度だけ開く
+            if (!local.getItem(HELP_KEY)) {
+              local.setItem(HELP_KEY, '1')
+              setHelp(true)
+            }
           }}
         />
       </Gate>
@@ -226,6 +239,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           { id: 'more', label: '科目・意見', icon: icon('M4 6h16M4 12h16M4 18h16') },
         ]}
       />
+      {help && <HowTo settings={data.settings} onClose={() => setHelp(false)} />}
       <main className="narrow">
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
         {tab === 'schedule' && (
