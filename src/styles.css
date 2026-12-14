@@ -1215,3 +1215,12 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .closed-tag { display: inline-block; margin-left: 4px; font-size: .68rem; font-weight: 700; color: var(--red); }
 .day-closed { padding: 40px 16px; text-align: center; color: var(--muted); }
 .day-closed b { display: block; font-size: 1.1rem; color: var(--ink); margin-bottom: 4px; }
+
+/* 希望の凡例：スマホでも1行に横並び・小さめ */
+@media (max-width: 600px) {
+  .avail-legend { flex-wrap: nowrap; gap: 6px; justify-content: flex-start; font-size: .74rem; overflow-x: auto; scrollbar-width: none; }
+  .avail-legend > span { gap: 5px; padding: 3px 9px 3px 3px; white-space: nowrap; }
+  .avail-legend i.lg { width: 30px; height: 20px; font-size: .6rem; }
+  .avail-legend i.lg.off { font-size: .7rem; }
+  .avail-legend i.lg.on .o { width: 10px; height: 10px; border-width: 2px; }
+}

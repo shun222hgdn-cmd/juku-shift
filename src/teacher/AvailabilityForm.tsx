@@ -227,10 +227,10 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
           {adopted.size > 0 && (
             <>
               <span>
-                <i className="lg fix">授業</i>いつもの授業
+                <i className="lg fix">授業</i>固定
               </span>
               <span>
-                <i className="lg off">休</i>いつもの授業を休みにする
+                <i className="lg off">休</i>固定を休み
               </span>
             </>
           )}
@@ -238,7 +238,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
             <i className="lg on">
               <span className="o" />
             </i>
-            {adopted.size > 0 ? '追加で入れる' : '入れる'}
+            {adopted.size > 0 ? '追加' : '入れる'}
           </span>
         </div>
         <table className="avail-grid">
