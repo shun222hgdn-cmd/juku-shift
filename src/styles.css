@@ -978,6 +978,8 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 /* 1日ずつ組む の座席表は幅が広いので、広い画面でも枠の中で横スクロール */
 @media (min-width: 1200px) {
   .board-wrap:has(.day-grid) { overflow-x: auto; }
+  /* 枠が横スクロールの入れ物になるので、見出しの固定（top: 52px）が枠の中でずれて1限に重なる。座席表では固定しない */
+  .day-grid thead th { position: static; box-shadow: none; }
 }
 
 /* 講師の予定（講師ごとの1か月表） */
