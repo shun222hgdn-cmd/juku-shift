@@ -17,6 +17,7 @@ import {
   weekStartOf,
   type ISODate,
   type Settings,
+  isClosedDay,
 } from '../lib/dates'
 import { SlotModal } from './SlotModal'
 import { DayBoard, type OpenSlot } from './DayBoard'
@@ -212,6 +213,7 @@ export function ShiftBoard({
           stats={stats}
           onOpen={setSlot}
           isRecruiting={isRecruiting}
+          isClosed={(d) => isClosedDay(d, settings)}
         />
       ) : (
         <>
@@ -221,7 +223,7 @@ export function ShiftBoard({
                 <tr>
                   <th className="ph" />
                   {days.map((d, i) => (
-                    <th key={d} className={d === today ? 'today' : undefined}>
+                    <th key={d} className={[d === today && 'today', isClosedDay(d, settings) && 'closed'].filter(Boolean).join(' ') || undefined}>
                       <button
                         className="day-link"
                         onClick={() => {
@@ -230,6 +232,7 @@ export function ShiftBoard({
                         }}
                       >
                         {DAY_LABELS[i]} {formatMD(d).replace(/\(.\)/, '')}
+                        {isClosedDay(d, settings) && <span className="closed-tag">休校</span>}
                       </button>
                     </th>
                   ))}
@@ -242,6 +245,12 @@ export function ShiftBoard({
                       {p.no}限<span className="t">{p.start}〜</span>
                     </th>
                     {days.map((d) => {
+                      if (isClosedDay(d, settings))
+                        return (
+                          <td key={d} className="closed" aria-label={`${formatMD(d)} ${p.no}限 休校日`}>
+                            {p.no === 1 ? '休校日' : ''}
+                          </td>
+                        )
                       const assigned = weekAssign.filter((a) => a.slot_date === d && a.period === p.no)
                       const availCount = okAt(d, p.no).length
                       return (

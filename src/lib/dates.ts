@@ -31,9 +31,14 @@ export interface Settings {
   max_days_ahead: number
   /** 講師向けお知らせ */
   notice: string
+  /** 校舎の休み（休校日）。この日は〇も授業も入れられない */
+  closed_days: ISODate[]
 }
 
-export const DEFAULT_SETTINGS: Settings = { deadline_days: 14, max_days_ahead: 50, notice: '' }
+export const DEFAULT_SETTINGS: Settings = { deadline_days: 14, max_days_ahead: 50, notice: '', closed_days: [] }
+
+/** 休校日か */
+export const isClosedDay = (d: ISODate, s: Settings) => (s.closed_days ?? []).includes(d)
 
 function toUTC(d: ISODate): Date {
   const [y, m, day] = d.split('-').map(Number)

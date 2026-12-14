@@ -62,9 +62,9 @@ export function createSupabaseApi(url: string, key: string): Api {
     },
 
     async getSettings() {
-      const { data, error } = await sb.from('app_settings').select('deadline_days, max_days_ahead, notice').eq('id', 1).single()
+      const { data, error } = await sb.from('app_settings').select('deadline_days, max_days_ahead, notice, closed_days').eq('id', 1).single()
       fail(error)
-      return data as Settings
+      return { ...data, closed_days: data?.closed_days ?? [] } as Settings
     },
 
     async updateSettings(s) {

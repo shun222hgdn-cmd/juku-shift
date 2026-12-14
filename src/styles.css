@@ -1200,3 +1200,18 @@ thead .sk-who, thead .sk-at { z-index: 3; }
 .chat-rooms .count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: .7rem; display: inline-grid; place-items: center; }
 .chat-note-bar { margin: 0; padding: 6px 14px; font-size: .74rem; color: var(--muted); background: var(--shade); border-bottom: 1px solid var(--rule-2); }
 .msg-from { font-size: .72rem; color: var(--muted); padding-left: 4px; }
+
+/* 設定：校舎の休み */
+.closed-add { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.closed-add input[type='date'] { width: auto; min-width: 150px; }
+.closed-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.closed-list li { display: inline-flex; align-items: center; gap: 4px; background: var(--shade); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 4px 2px 12px; font-weight: 700; font-size: .85rem; }
+.closed-list .x { border: 0; background: none; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.closed-list .x:hover { background: #fff; color: var(--red); }
+
+/* 休校日：シフト表・希望の表 */
+.board th.closed, .avail-grid th.closed { color: var(--muted); }
+.board td.closed, .avail-grid td.closed { background: repeating-linear-gradient(135deg, var(--shade) 0 6px, transparent 6px 12px); text-align: center; vertical-align: middle; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.closed-tag { display: inline-block; margin-left: 4px; font-size: .68rem; font-weight: 700; color: var(--red); }
+.day-closed { padding: 40px 16px; text-align: center; color: var(--muted); }
+.day-closed b { display: block; font-size: 1.1rem; color: var(--ink); margin-bottom: 4px; }

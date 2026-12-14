@@ -18,6 +18,7 @@ import {
   weekLabel,
   type ISODate,
   type Settings,
+  isClosedDay,
 } from '../lib/dates'
 import { SubmitRules } from './Guide'
 import { FixedCard } from './FixedCard'
@@ -37,6 +38,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   /** 運営が採用した「いつもの授業」の枠（曜日#時限） */
   const adopted = new Set((data?.fixed ?? []).filter((f) => f.adopted).map((f) => `${f.dow}#${f.period}`))
   const isFixed = (d: ISODate, p: number) => adopted.has(`${dayOfWeek(d)}#${p}`)
+  const closed = (d: ISODate) => isClosedDay(d, settings)
 
   const [sel, setSel] = useState<ISODate | null>(null)
   const [draft, setDraft] = useState<Set<string>>(new Set())
@@ -71,7 +73,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
     const keys = data.avail.filter((a) => a.slot_date >= sel && a.slot_date <= end).map((a) => slotKey(a.slot_date, a.period))
     // まだ出していない週は、いつもの授業が入った状態から始める
     if (!submitted) for (const f of data.fixed) if (f.adopted) keys.push(slotKey(addDays(sel, f.dow - 1), f.period))
-    setDraft(new Set(keys))
+    setDraft(new Set(keys.filter((k) => !isClosedDay(k.split('#')[0], settings))))
     setDirty(false)
   }, [data, sel])
 
@@ -109,6 +111,8 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
     setDraft((prev) => {
       const next = new Set(prev)
       fn(next)
+      // 休校日には〇を付けない
+      for (const k of [...next]) if (closed(k.split('#')[0])) next.delete(k)
       return next
     })
     setDirty(true)
@@ -124,8 +128,9 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
   // 見出しを押すと、その列／行をまとめて〇・解除
   const toggleMany = (keys: string[]) =>
     update((s) => {
-      const allOn = keys.every((k) => s.has(k))
-      keys.forEach((k) => (allOn ? s.delete(k) : s.add(k)))
+      const ks = keys.filter((k) => !closed(k.split('#')[0]))
+      const allOn = ks.every((k) => s.has(k))
+      ks.forEach((k) => (allOn ? s.delete(k) : s.add(k)))
     })
 
   function copyPrevWeek() {
@@ -241,8 +246,8 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
             <tr>
               <th className="ph" />
               {days.map((d, i) => (
-                <th key={d} className={d === today ? 'today' : undefined}>
-                  <button disabled={!open} onClick={() => toggleMany(PERIODS.map((p) => slotKey(d, p.no)))} title="この日をまとめて〇／解除">
+                <th key={d} className={[d === today && 'today', closed(d) && 'closed'].filter(Boolean).join(' ') || undefined}>
+                  <button disabled={!open || closed(d)} onClick={() => toggleMany(PERIODS.map((p) => slotKey(d, p.no)))} title="この日をまとめて〇／解除">
                     {DAY_LABELS[i]}
                     <span className="dd">{formatMD(d).replace(/\(.\)/, '')}</span>
                   </button>
@@ -259,6 +264,12 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
                   </button>
                 </th>
                 {days.map((d) => {
+                  if (closed(d))
+                    return (
+                      <td key={d} className="closed" aria-label={`${formatMD(d)} ${p.no}限 休校日`}>
+                        {p.no === 1 ? '休校' : ''}
+                      </td>
+                    )
                   const on = draft.has(slotKey(d, p.no))
                   const fx = isFixed(d, p.no)
                   const cls = fx ? (on ? ' fix' : ' off') : on ? ' on' : ''
@@ -286,7 +297,7 @@ export function AvailabilityForm({ me, auth, settings }: { me: Teacher; auth: Te
             <div className="state">
               〇 <b>{draft.size}</b> コマ
               {(() => {
-                const offs = days.flatMap((d) => PERIODS.filter((p) => isFixed(d, p.no) && !draft.has(slotKey(d, p.no)))).length
+                const offs = days.flatMap((d) => PERIODS.filter((p) => !closed(d) && isFixed(d, p.no) && !draft.has(slotKey(d, p.no)))).length
                 return offs > 0 ? <span className="off-n">　休み {offs}</span> : null
               })()}
               {dirty ? <span className="dirty">　未提出の変更あり</span> : submittedAt && <span>　{submittedAt} に提出済み</span>}

@@ -23,6 +23,7 @@ import type {
 } from './types'
 import {
   DEFAULT_SETTINGS,
+  isClosedDay,
   PERIODS,
   addDays,
   dayOfWeek,
@@ -37,7 +38,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v18'
+const KEY = 'juku-shift-demo-v19'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -358,6 +359,11 @@ function seed(): DB {
   }
   addShowcase(db, thisWeek)
   addFixedAndAttendance(db, thisWeek)
+  // 休校日の例：再来週の水曜。その日の〇・授業は入れない
+  const closed = addDays(thisWeek, 16)
+  db.settings.closed_days = [closed]
+  db.availability = db.availability.filter((a) => a.slot_date !== closed)
+  db.assignments = db.assignments.filter((a) => a.slot_date !== closed)
   return db
 }
 
@@ -615,7 +621,7 @@ function applyTeacherFixedCore(db: DB, teacherId?: string): number {
   for (let i = 1; i <= 49; i++) {
     const d = addDays(today, i)
     const dow = dayOfWeek(d)
-    if (dow === 0) continue
+    if (dow === 0 || isClosedDay(d, db.settings)) continue
     const ws = weekStartOf(d)
     for (const f of db.teacherFixed) {
       if (!f.adopted || f.dow !== dow || (teacherId && f.teacher_id !== teacherId)) continue
@@ -685,7 +691,7 @@ function applyLessonFixedCore(db: DB, fixedId?: string): number {
     for (; d <= addDays(today, 49); d = addDays(d, 7)) {
       const ws = weekStartOf(d)
       const key = `${ws}#${t.id}`
-      if (db.lessonApplied.includes(key)) continue
+      if (db.lessonApplied.includes(key) || isClosedDay(d, db.settings)) continue
       db.lessonApplied.push(key)
       if (db.assignments.some((a) => a.fixed_id === t.id && a.slot_date === d)) continue
       const here = () => db.assignments.filter((a) => a.slot_date === d && a.period === t.period)
@@ -775,6 +781,7 @@ function load(): DB {
       db.makeups ??= []
       db.group ??= demoGroup()
       db.groupRead ??= {}
+      db.settings = { ...DEFAULT_SETTINGS, ...db.settings }
       return db
     } catch {
       /* 壊れていたら作り直す */
@@ -820,11 +827,26 @@ export function createDemoApi(): Api {
     },
     async getSettings() {
       requireRole()
-      return { ...db.settings }
+      return { ...DEFAULT_SETTINGS, ...db.settings }
     },
     async updateSettings(s) {
       requireRole('admin')
+      const before = db.settings.closed_days ?? []
       db.settings = { ...s }
+      // 休校日にした日の〇・授業・急募を消し、外した日はいつもの授業を入れ直す
+      const today = todayJST()
+      const added = s.closed_days.filter((d) => d >= today && !before.includes(d))
+      if (added.length) {
+        const hit = (x: { slot_date: string }) => added.includes(x.slot_date)
+        db.availability = db.availability.filter((x) => !hit(x))
+        db.assignments = db.assignments.filter((x) => !hit(x))
+        db.absences = db.absences.filter((x) => !hit(x))
+        db.recruits = db.recruits.filter((x) => !hit(x))
+      }
+      if (before.some((d) => d > today && !s.closed_days.includes(d))) {
+        applyLessonFixedCore(db)
+        applyTeacherFixedCore(db)
+      }
       await commit()
     },
     async listTeachers() {
@@ -911,7 +933,7 @@ export function createDemoApi(): Api {
       if (r !== 'admin' && !isWeekOpen(weekStart, db.settings)) throw new Error('この週は締切を過ぎているため変更できません')
       const end = addDays(weekStart, 5)
       db.availability = db.availability.filter((a) => !(a.teacher_id === teacherId && a.slot_date >= weekStart && a.slot_date <= end))
-      for (const s of slots) db.availability.push({ teacher_id: teacherId, slot_date: s.date, period: s.period })
+      for (const s of slots) if (!isClosedDay(s.date, db.settings)) db.availability.push({ teacher_id: teacherId, slot_date: s.date, period: s.period })
       db.submissions = db.submissions.filter((s) => !(s.teacher_id === teacherId && s.week_start === weekStart))
       db.submissions.push({ teacher_id: teacherId, week_start: weekStart, submitted_at: new Date().toISOString() })
       // 採用された枠の休み：生徒のいない自動の授業は消し、生徒の入った授業は講師未定に。運営に知らせる
@@ -921,7 +943,7 @@ export function createDemoApi(): Api {
       for (const f of db.teacherFixed) {
         if (f.teacher_id !== teacherId || !f.adopted) continue
         const d = addDays(weekStart, f.dow - 1)
-        if (d <= today) continue
+        if (d <= today || isClosedDay(d, db.settings)) continue
         const same = (b: { teacher_id: string; slot_date: string; period: number }) => b.teacher_id === teacherId && b.slot_date === d && b.period === f.period
         const ab = db.absences.find(same)
         if (slots.some((s) => s.date === d && s.period === f.period)) {
@@ -977,6 +999,7 @@ export function createDemoApi(): Api {
     },
     async saveSlot(date, period, items) {
       requireRole('admin')
+      if (isClosedDay(date, db.settings)) throw new Error('休校日には授業を入れられません')
       const byId = new Map(db.students.map((s) => [s.id, s]))
       const seats = items.map((it) => it.seat).filter((n): n is number => n != null)
       if (seats.some((n) => !Number.isInteger(n) || n < 1 || n > 12)) throw new Error('座席は1〜12で選んでください')
