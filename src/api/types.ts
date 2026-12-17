@@ -151,8 +151,6 @@ export interface TeacherAuth {
   teacherId: string
   token: string | null
 }
-/** @deprecated TeacherAuth と同じ */
-export type ChatAuth = TeacherAuth
 
 /** 登録していない生徒（手入力）。名前と科目だけ */
 export interface Guest {
@@ -164,7 +162,7 @@ export interface Guest {
   koshu?: boolean
 }
 
-export interface SlotItem {
+interface SlotItem {
   teacher_id: string | null
   teacher_name?: string
   guests?: Guest[]
@@ -356,15 +354,15 @@ export interface Api {
   adminLineUnlink(id: string): Promise<void>
 
   // ---- チャット ----
-  chatList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
-  chatUnread(auth: ChatAuth): Promise<number>
-  chatSend(auth: ChatAuth, body: string): Promise<void>
-  chatUnsend(auth: ChatAuth, id: string): Promise<void>
+  chatList(auth: TeacherAuth, markRead: boolean): Promise<ChatMessage[]>
+  chatUnread(auth: TeacherAuth): Promise<number>
+  chatSend(auth: TeacherAuth, body: string): Promise<void>
+  chatUnsend(auth: TeacherAuth, id: string): Promise<void>
   /** 講師だけのグループ（運営は読めない）。送信から1か月で消える */
-  groupList(auth: ChatAuth, markRead: boolean): Promise<ChatMessage[]>
-  groupUnread(auth: ChatAuth): Promise<number>
-  groupSend(auth: ChatAuth, body: string): Promise<void>
-  groupUnsend(auth: ChatAuth, id: string): Promise<void>
+  groupList(auth: TeacherAuth, markRead: boolean): Promise<ChatMessage[]>
+  groupUnread(auth: TeacherAuth): Promise<number>
+  groupSend(auth: TeacherAuth, body: string): Promise<void>
+  groupUnsend(auth: TeacherAuth, id: string): Promise<void>
   /** 運営：講師ごとの最新メッセージと未読数 */
   chatThreads(): Promise<ChatThread[]>
   chatAdminList(teacherId: string, markRead: boolean): Promise<ChatMessage[]>

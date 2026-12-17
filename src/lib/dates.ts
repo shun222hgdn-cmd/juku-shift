@@ -3,7 +3,7 @@
 
 export type ISODate = string
 
-export interface Period {
+interface Period {
   no: number
   start: string
   end: string
@@ -101,7 +101,7 @@ export function isWeekOpen(weekStart: ISODate, s: Settings, now: Date = new Date
   return diffDays(weekStart, todayJST(now)) <= s.max_days_ahead
 }
 
-export interface InputWeek {
+interface InputWeek {
   weekStart: ISODate
   open: boolean
   deadline: Date

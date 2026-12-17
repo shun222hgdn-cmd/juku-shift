@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminLineStatus } from '../api'
+import { LineSteps } from '../teacher/LineCard'
 import { errorMessage, useDialog, useToast } from '../components/ui'
 import { shortDate } from '../lib/dates'
-
-const OA = '@686jwqfp'
 
 /** 運営：前日19時から当日までに急募が出たら、LINEにすぐ届く（毎日19時に、明日のまだ埋まっていない急募もまとめて届く） */
 export function AdminLineCard() {
@@ -90,28 +89,7 @@ export function AdminLineCard() {
         </ul>
       )}
 
-      {st.code && (
-        <div className="line-steps">
-          <div className="line-step">
-            <b>1</b>
-            <a className="btn line-btn" href={`https://line.me/R/ti/p/${OA}`} target="_blank" rel="noreferrer">
-              友だち追加
-            </a>
-          </div>
-          <div className="line-step">
-            <b>2</b>
-            <a className="btn line-btn" href={`https://line.me/R/oaMessage/${OA}/?${st.code}`} target="_blank" rel="noreferrer">
-              番号を送る
-            </a>
-            <span className="line-code" aria-label="番号">
-              {st.code}
-            </span>
-          </div>
-          <button className="link small" disabled={busy} onClick={issue}>
-            番号を出し直す
-          </button>
-        </div>
-      )}
+      {st.code && <LineSteps code={st.code} busy={busy} onReissue={issue} />}
 
       <details className="line-sample">
         <summary>届くメッセージ</summary>

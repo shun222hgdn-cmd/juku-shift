@@ -352,21 +352,6 @@ create table public.recruits (
 );
 CREATE INDEX recruits_date_idx ON public.recruits USING btree (slot_date);
 
--- ---------- public.student_fixed ----------
-create table public.student_fixed (
-  id uuid not null default gen_random_uuid(),
-  student_id uuid not null,
-  dow smallint not null,
-  period smallint not null,
-  subject text not null default ''::text,
-  constraint student_fixed_pkey PRIMARY KEY (id),
-  constraint student_fixed_student_id_dow_period_key UNIQUE (student_id, dow, period),
-  constraint student_fixed_dow_check CHECK (((dow >= 1) AND (dow <= 6))),
-  constraint student_fixed_period_check CHECK (((period >= 1) AND (period <= 8))),
-  constraint student_fixed_subject_check CHECK ((char_length(subject) <= 4))
-);
-CREATE INDEX student_fixed_student_idx ON public.student_fixed USING btree (student_id);
-
 -- ---------- public.students ----------
 create table public.students (
   id uuid not null default gen_random_uuid(),
@@ -454,7 +439,6 @@ alter table public.recruit_applies add constraint recruit_applies_recruit_id_fke
 alter table public.recruit_applies add constraint recruit_applies_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table public.recruits add constraint recruits_chosen_teacher_fkey FOREIGN KEY (chosen_teacher) REFERENCES teachers(id) ON DELETE SET NULL;
 alter table public.recruits add constraint recruits_requested_by_fkey FOREIGN KEY (requested_by) REFERENCES teachers(id) ON DELETE SET NULL;
-alter table public.student_fixed add constraint student_fixed_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
 alter table public.submissions add constraint submissions_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table public.teacher_fixed add constraint teacher_fixed_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table public.teacher_fixed_applied add constraint teacher_fixed_applied_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
@@ -1100,53 +1084,6 @@ grant execute on function public.app_role() to anon;
 grant execute on function public.app_role() to authenticated;
 grant execute on function public.app_role() to public;
 
-CREATE OR REPLACE FUNCTION public.apply_fixed(p_week_start date)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  r record;
-  v_date date;
-  n int := 0;
-begin
-  if not public.is_admin() then
-    raise exception '権限がありません' using errcode = '42501';
-  end if;
-  if extract(isodow from p_week_start) <> 1 then
-    raise exception '週の始まり（月曜）を指定してください' using errcode = '22023';
-  end if;
-  for r in
-    select f.student_id, f.dow, f.period, f.subject, s.name, s.grade
-    from public.student_fixed f
-    join public.students s on s.id = f.student_id
-    where s.active
-    order by f.dow, f.period, s.grade, s.name
-  loop
-    v_date := p_week_start + (r.dow - 1);
-    if exists (
-      select 1 from public.assignments a
-      where a.slot_date = v_date and a.period = r.period and r.student_id = any (a.student_ids)
-    ) then
-      continue;
-    end if;
-    insert into public.assignments (slot_date, period, teacher_id, seat, student_ids, subjects, students, note)
-    values (
-      v_date, r.period, null, null, array[r.student_id],
-      case when r.subject <> '' then jsonb_build_object(r.student_id::text, r.subject) else '{}'::jsonb end,
-      r.name || '(' || public.grade_label(r.grade) || coalesce('/' || nullif(r.subject, ''), '') || ')',
-      ''
-    );
-    n := n + 1;
-  end loop;
-  return n;
-end;
-$function$
-;
-revoke all on function public.apply_fixed(p_week_start date) from public, anon, authenticated, service_role;
-grant execute on function public.apply_fixed(p_week_start date) to authenticated;
-
 CREATE OR REPLACE FUNCTION public.apply_teacher_fixed()
  RETURNS integer
  LANGUAGE plpgsql
@@ -1207,35 +1144,6 @@ $function$
 revoke all on function public.attendance_mine(p_token text, p_from date, p_to date) from public, anon, authenticated, service_role;
 grant execute on function public.attendance_mine(p_token text, p_from date, p_to date) to anon;
 grant execute on function public.attendance_mine(p_token text, p_from date, p_to date) to authenticated;
-
-CREATE OR REPLACE FUNCTION public.attendance_set(p_token text, p_date date, p_koma integer)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v uuid := public.chat_require(p_token);
-  v_today date := (now() at time zone 'Asia/Tokyo')::date;
-begin
-  if p_date is null or p_date > v_today or p_date < v_today - 62 then
-    raise exception 'この日は記録できません' using errcode = '22023';
-  end if;
-  if p_koma is null then
-    delete from public.attendance where teacher_id = v and work_date = p_date;
-    return;
-  end if;
-  if p_koma not between 0 and 12 then
-    raise exception 'コマ数は0〜12で入れてください' using errcode = '22023';
-  end if;
-  insert into public.attendance (teacher_id, work_date, koma, updated_at) values (v, p_date, p_koma, now())
-  on conflict (teacher_id, work_date) do update set koma = excluded.koma, updated_at = now();
-end;
-$function$
-;
-revoke all on function public.attendance_set(p_token text, p_date date, p_koma integer) from public, anon, authenticated, service_role;
-grant execute on function public.attendance_set(p_token text, p_date date, p_koma integer) to anon;
-grant execute on function public.attendance_set(p_token text, p_date date, p_koma integer) to authenticated;
 
 CREATE OR REPLACE FUNCTION public.attendance_set(p_token text, p_date date, p_koma integer, p_jimu integer)
  RETURNS void
@@ -1856,21 +1764,6 @@ $function$
 revoke all on function public.line_link_by_code(p_code text, p_user text, p_name text) from public, anon, authenticated, service_role;
 grant execute on function public.line_link_by_code(p_code text, p_user text, p_name text) to service_role;
 
-CREATE OR REPLACE FUNCTION public.line_linked_admin()
- RETURNS SETOF uuid
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-begin
-  if not public.is_admin() then raise exception '権限がありません' using errcode = '42501'; end if;
-  return query select teacher_id from public.line_links;
-end;
-$function$
-;
-revoke all on function public.line_linked_admin() from public, anon, authenticated, service_role;
-grant execute on function public.line_linked_admin() to authenticated;
-
 CREATE OR REPLACE FUNCTION public.line_outbox_take(p_secret text)
  RETURNS TABLE(to_user text, msg text)
  LANGUAGE plpgsql
@@ -2388,33 +2281,6 @@ $function$
 revoke all on function public.save_slot(p_date date, p_period integer, p_items jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.save_slot(p_date date, p_period integer, p_items jsonb) to authenticated;
 
-CREATE OR REPLACE FUNCTION public.set_student_fixed(p_student uuid, p_items jsonb)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-begin
-  if not public.is_admin() then
-    raise exception '権限がありません' using errcode = '42501';
-  end if;
-  if p_items is null or jsonb_typeof(p_items) <> 'array' then
-    raise exception 'データが不正です' using errcode = '22023';
-  end if;
-  if not exists (select 1 from public.students where id = p_student) then
-    raise exception '生徒が見つかりません' using errcode = '22023';
-  end if;
-  delete from public.student_fixed where student_id = p_student;
-  insert into public.student_fixed (student_id, dow, period, subject)
-  select distinct on ((x ->> 'dow')::smallint, (x ->> 'period')::smallint)
-    p_student, (x ->> 'dow')::smallint, (x ->> 'period')::smallint, left(btrim(coalesce(x ->> 'subject', '')), 4)
-  from jsonb_array_elements(p_items) as x;
-end;
-$function$
-;
-revoke all on function public.set_student_fixed(p_student uuid, p_items jsonb) from public, anon, authenticated, service_role;
-grant execute on function public.set_student_fixed(p_student uuid, p_items jsonb) to authenticated;
-
 CREATE OR REPLACE FUNCTION public.skills_all()
  RETURNS TABLE(teacher_id uuid, skills jsonb, updated_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -2872,7 +2738,6 @@ alter table public.app_settings enable row level security;
 alter table public.assignments enable row level security;
 alter table private.teacher_secrets enable row level security;
 alter table private.teacher_sessions enable row level security;
-alter table public.student_fixed enable row level security;
 alter table public.recruit_applies enable row level security;
 alter table public.recruits enable row level security;
 alter table public.teacher_fixed_applied enable row level security;
@@ -2913,7 +2778,6 @@ create policy assignments_read on public.assignments for select to anon, authent
    FROM published_weeks pw
   WHERE (pw.week_start = (assignments.slot_date - ((EXTRACT(isodow FROM assignments.slot_date))::integer - 1))))))));
 create policy assignments_admin on public.assignments for all to authenticated using (is_admin()) with check (is_admin());
-create policy student_fixed_admin on public.student_fixed for select to authenticated using (is_admin());
 create policy makeups_admin on public.makeups for all to authenticated using ((is_admin() AND (NOT (done AND (done_at < (now() - '7 days'::interval)))))) with check (is_admin());
 
 -- ========== 表の権限 ==========
@@ -2977,9 +2841,6 @@ grant maintain, references, trigger, truncate on table public.recruit_applies to
 revoke all on table public.recruit_applies from anon, authenticated, service_role;
 grant maintain, references, trigger, truncate on table public.recruits to service_role;
 revoke all on table public.recruits from anon, authenticated, service_role;
-grant maintain, references, trigger, truncate on table public.student_fixed to service_role;
-grant select on table public.student_fixed to authenticated;
-revoke all on table public.student_fixed from anon, authenticated, service_role;
 grant delete, insert, select, update on table public.students to authenticated;
 grant maintain, references, trigger, truncate on table public.students to service_role;
 revoke all on table public.students from anon, authenticated, service_role;

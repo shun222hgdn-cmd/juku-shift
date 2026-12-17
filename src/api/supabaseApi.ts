@@ -6,7 +6,7 @@ import type {
   FixedAbsence,
   LineStatus,
   SkillSheet,
-  ChatAuth,
+  TeacherAuth,
   ChatMessage,
   ChatThread,
   Recruit,
@@ -25,7 +25,7 @@ function fail(error: { message: string; code?: string } | null): void {
   throw new Error(error.message)
 }
 
-function needToken(auth: ChatAuth): string {
+function needToken(auth: TeacherAuth): string {
   if (!auth.token) throw new Error('もう一度パスワードを入れてください')
   return auth.token
 }

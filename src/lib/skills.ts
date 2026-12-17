@@ -1,11 +1,11 @@
 /** 講師が教えられる科目（教室のスプレッドシートと同じ並び・表記） */
 export type SkillLevel = 'o' | 't' | 'x'
 
-export interface SkillItem {
+interface SkillItem {
   key: string
   label: string
 }
-export interface SkillGroup {
+interface SkillGroup {
   id: string
   label: string
   items: SkillItem[]

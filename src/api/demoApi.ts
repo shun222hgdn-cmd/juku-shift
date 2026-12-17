@@ -9,7 +9,7 @@ import type {
   Availability,
   FixedAbsence,
   Guest,
-  ChatAuth,
+  TeacherAuth,
   Makeup,
   ChatMessage,
   Feedback,
@@ -38,7 +38,7 @@ import {
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, compareStudents, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
-const KEY = 'juku-shift-demo-v19'
+const KEY = 'juku-shift-demo-v20'
 const ROLE_KEY = 'juku-shift-demo-role'
 /** デモの運営パスワード（メールアドレスは何でもよい） */
 export const DEMO_ADMIN_PASSWORD = 'admin'
@@ -769,18 +769,6 @@ function load(): DB {
   if (raw) {
     try {
       const db = JSON.parse(raw) as DB
-      db.passwords ??= {}
-      db.recruits ??= []
-      db.sessions ??= {}
-      db.teacherFixed ??= []
-      db.fixedApplied ??= []
-      db.attendance ??= []
-      db.lessonFixed ??= []
-      db.lessonApplied ??= []
-      db.absences ??= []
-      db.makeups ??= []
-      db.group ??= demoGroup()
-      db.groupRead ??= {}
       db.settings = { ...DEFAULT_SETTINGS, ...db.settings }
       return db
     } catch {
@@ -1632,7 +1620,7 @@ export function createDemoApi(): Api {
   }
 
   /** token が本人のものか確かめて、講師の id を返す */
-  function who(auth: ChatAuth) {
+  function who(auth: TeacherAuth) {
     if (!auth.token || db.sessions[auth.token] !== auth.teacherId) throw new Error('もう一度パスワードを入れてください')
     return auth.teacherId
   }

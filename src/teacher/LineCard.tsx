@@ -86,29 +86,34 @@ export function LineCard({ auth }: { auth: TeacherAuth }) {
           </button>
         </div>
       ) : (
-        st.code && (
-          <div className="line-steps">
-            <div className="line-step">
-              <b>1</b>
-              <a className="btn line-btn" href={`https://line.me/R/ti/p/${OA}`} target="_blank" rel="noreferrer">
-                友だち追加
-              </a>
-            </div>
-            <div className="line-step">
-              <b>2</b>
-              <a className="btn line-btn" href={`https://line.me/R/oaMessage/${OA}/?${st.code}`} target="_blank" rel="noreferrer">
-                番号を送る
-              </a>
-              <span className="line-code" aria-label="番号">
-                {st.code}
-              </span>
-            </div>
-            <button className="link small" disabled={busy} onClick={issue}>
-              番号を出し直す
-            </button>
-          </div>
-        )
+        st.code && <LineSteps code={st.code} busy={busy} onReissue={issue} />
       )}
     </section>
+  )
+}
+
+/** LINE をつなぐ手順（友だち追加 → 番号を送る）。講師・運営で共通 */
+export function LineSteps({ code, busy, onReissue }: { code: string; busy: boolean; onReissue: () => void }) {
+  return (
+    <div className="line-steps">
+      <div className="line-step">
+        <b>1</b>
+        <a className="btn line-btn" href={`https://line.me/R/ti/p/${OA}`} target="_blank" rel="noreferrer">
+          友だち追加
+        </a>
+      </div>
+      <div className="line-step">
+        <b>2</b>
+        <a className="btn line-btn" href={`https://line.me/R/oaMessage/${OA}/?${code}`} target="_blank" rel="noreferrer">
+          番号を送る
+        </a>
+        <span className="line-code" aria-label="番号">
+          {code}
+        </span>
+      </div>
+      <button className="link small" disabled={busy} onClick={onReissue}>
+        番号を出し直す
+      </button>
+    </div>
   )
 }
