@@ -256,6 +256,8 @@ export interface Api {
   submitAvailability(auth: TeacherAuth, weekStart: ISODate, slots: { date: ISODate; period: number }[]): Promise<void>
 
   getAssignments(from: ISODate, to: ISODate): Promise<Assignment[]>
+  /** 毎日の自動処理の問題（なければ空）。運営のみ */
+  cronStatus(): Promise<string[]>
   saveSlot(date: ISODate, period: number, items: SlotItem[]): Promise<void>
 
   listPublished(): Promise<PublishedWeek[]>

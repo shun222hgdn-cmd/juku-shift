@@ -2,10 +2,34 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type Assignment, type Recruit, type Teacher, type TeacherAuth } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useScrollToActive, useToast } from '../components/ui'
 import { recruitWhen } from '../admin/RecruitAdmin'
-import { DAY_LABELS, PERIODS, addDays, formatMD, shortWeekLabel, todayJST, weekDates, weekStartOf, type ISODate } from '../lib/dates'
+import {
+  DAY_LABELS,
+  PERIODS,
+  addDays,
+  formatMD,
+  isClosedDay,
+  shortWeekLabel,
+  todayJST,
+  weekDates,
+  weekStartOf,
+  type ISODate,
+  type Settings,
+} from '../lib/dates'
 import { teacherName } from '../lib/teacherName'
 
-export function PublishedSchedule({ me, teachers, auth, onChange }: { me: Teacher; teachers: Teacher[]; auth: TeacherAuth; onChange: () => void }) {
+export function PublishedSchedule({
+  me,
+  teachers,
+  auth,
+  settings,
+  onChange,
+}: {
+  me: Teacher
+  teachers: Teacher[]
+  auth: TeacherAuth
+  settings: Settings
+  onChange: () => void
+}) {
   const pubs = useLoad(() => api.listPublished(), [])
   const toast = useToast()
   const dialog = useDialog()
@@ -74,8 +98,17 @@ export function PublishedSchedule({ me, teachers, auth, onChange }: { me: Teache
   const assignments = week.data ?? []
   const mine = assignments.filter((a) => a.teacher_id === me.id)
 
+  // これからの休校日（公開前の週の分も知らせる）
+  const closedAhead = [...(settings.closed_days ?? [])].filter((d) => d >= todayJST()).sort()
+
   return (
     <>
+      {closedAhead.length > 0 && (
+        <div className="notice closed-notice">
+          <b>休校日</b>
+          {closedAhead.map(formatMD).join('、')}
+        </div>
+      )}
       <nav className="weeks" aria-label="週" ref={weeksRef}>
         {list.map((p) => (
           <button key={p.week_start} className={`wk${p.week_start === sel ? ' on' : ''}`} onClick={() => setSel(p.week_start)}>
@@ -100,6 +133,7 @@ export function PublishedSchedule({ me, teachers, auth, onChange }: { me: Teache
             assignments={assignments}
             teachers={teachers}
             meId={me.id}
+            isClosed={(d) => isClosedDay(d, settings)}
             asked={(recruits.data ?? []).filter((r) => r.mine && r.status === 'open')}
             busy={busy}
             onAsk={ask}
@@ -123,6 +157,7 @@ function DaySlider({
   busy,
   onAsk,
   onWithdraw,
+  isClosed,
 }: {
   weekStart: ISODate
   assignments: Assignment[]
@@ -133,6 +168,7 @@ function DaySlider({
   busy: boolean
   onAsk: (a: Assignment) => void
   onWithdraw: (r: Recruit) => void
+  isClosed: (d: ISODate) => boolean
 }) {
   const days = weekDates(weekStart)
   const today = todayJST()
@@ -173,7 +209,7 @@ function DaySlider({
             >
               <b>{DAY_LABELS[i]}</b>
               <span className="dt">{formatMD(d).replace(/\(.\)/, '')}</span>
-              <span className={`me${n ? ' on' : ''}`}>{n ? `担当${n}` : ''}</span>
+              <span className={`me${n ? ' on' : ''}`}>{isClosed(d) ? '休校' : n ? `担当${n}` : ''}</span>
             </button>
           )
         })}
@@ -188,7 +224,9 @@ function DaySlider({
                 {formatMD(d)}
                 {d === today && <span className="badge">今日</span>}
               </h3>
-              {periods.length === 0 ? (
+              {isClosed(d) ? (
+                <p className="ds-none">休校日です</p>
+              ) : periods.length === 0 ? (
                 <p className="ds-none">授業はありません</p>
               ) : (
                 periods.map((p) => {

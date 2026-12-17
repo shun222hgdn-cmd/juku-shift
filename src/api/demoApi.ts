@@ -993,6 +993,10 @@ export function createDemoApi(): Api {
       applyTeacherFixedCore(db, teacherId)
       await commit()
     },
+    async cronStatus() {
+      requireRole('admin')
+      return []
+    },
     async getAssignments(from, to) {
       const r = requireRole()
       return db.assignments.filter((a) => a.slot_date >= from && a.slot_date <= to && (r === 'admin' || isPublished(a.slot_date)))

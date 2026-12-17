@@ -250,7 +250,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
         {tab === 'submit' && <AvailabilityForm me={me} auth={auth} settings={data.settings} />}
         {tab === 'schedule' && (
           <>
-            <PublishedSchedule me={me} teachers={data.teachers} auth={auth} onChange={check} />
+            <PublishedSchedule me={me} teachers={data.teachers} auth={auth} settings={data.settings} onChange={check} />
             <LineCard auth={auth} />
           </>
         )}

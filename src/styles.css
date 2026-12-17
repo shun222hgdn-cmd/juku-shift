@@ -1234,3 +1234,9 @@ thead .sk-who, thead .sk-at { z-index: 3; }
   .ls-stu .koshu { padding: 0 6px; }
 }
 .seatpage .sp-st-in .g.koshu { background: #d9d9d9; }
+
+/* 自動処理が止まったときの知らせ（運営） */
+.notice.cron-alert { border-left-color: var(--red); white-space: normal; }
+.notice.cron-alert b { color: var(--red); }
+.notice.cron-alert ul { margin: 4px 0 6px; padding-left: 1.2em; }
+.notice.cron-alert .small { display: block; color: var(--muted); font-size: .8rem; }

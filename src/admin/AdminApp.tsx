@@ -166,6 +166,7 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
           )}
         </nav>
         <main>
+          <CronAlert />
           {tab === 'board' && (
             <ShiftBoard
               weekStart={week}
@@ -192,5 +193,22 @@ export function AdminApp({ onLogout }: { onLogout: () => void }) {
         </main>
       </div>
     </>
+  )
+}
+
+/** 毎日の自動処理が止まっていたら、画面の上に出す（読み込めないときは何も出さない） */
+function CronAlert() {
+  const { data } = useLoad(() => api.cronStatus().catch(() => []), [])
+  if (!data || data.length === 0) return null
+  return (
+    <div className="notice cron-alert" role="alert">
+      <b>自動処理が止まっています</b>
+      <ul>
+        {data.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+      <span className="small">Supabase の管理画面（Integrations → Cron）で確認してください。わからなければ作った人に連絡を。</span>
+    </div>
   )
 }

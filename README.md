@@ -68,7 +68,9 @@ GitHub Pages（画面）＋ Supabase（データベース・ログイン）で�
 
 運営のパスワードを忘れたときは、運営ログイン画面ではなく Supabase の Authentication → Users から変更するか、ユーザーを作り直して `setup_roles.sql` を再実行します。
 
-DB を変更したときは `supabase/migrations/00N_*.sql` を本番の SQL Editor で実行し、`schema.sql` にも同じ内容を反映します（schema.sql は新規構築用の全体定義）。
+DB を変更したときは `supabase/migrations/0NN_*.sql` を足して本番の SQL Editor で実行し、`supabase/tools/dump_schema.sql` を本番で実行して `schema.sql` を書き出し直します。`schema.sql` は本番から書き出した最新の全体定義（古い版の積み重ねは `supabase/history/schema_history.sql`）。
+
+LINE の鍵などの秘密の値は `schema.sql` に入っていません。新しく作るときは別途 `line_config` に入れます。
 
 ### 2. ローカルで動かす
 
@@ -99,6 +101,8 @@ src/
   api/                Supabase 版とデモ版（同じインターフェース）
   teacher/            講師画面（希望提出・シフト表・意見箱・使い方）
   admin/              運営画面（シフト作成・提出状況・公平性・意見箱・講師・設定）
-supabase/schema.sql   テーブル・RLS・関数をまとめて定義
+supabase/schema.sql   本番から書き出した最新の全体定義（表・関数・RLS・自動処理）
+supabase/migrations/  1回ごとの変更
+supabase/tools/       schema.sql を書き出し直すための SQL
 tests/                自動テスト
 ```
