@@ -36,7 +36,7 @@ import {
   type Settings,
 } from '../lib/dates'
 import { local, session } from '../lib/storage'
-import { SUBJECT_MAX, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
+import { SUBJECT_MAX, compareStudents, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
 
 const KEY = 'juku-shift-demo-v19'
 const ROLE_KEY = 'juku-shift-demo-role'
@@ -1016,7 +1016,12 @@ export function createDemoApi(): Api {
       const guestsOf = (it: (typeof items)[number]) =>
         (it.guests ?? [])
           .slice(0, 8)
-          .map((g) => ({ name: clean(g.name, 20), grade: g.grade && g.grade >= 1 && g.grade <= 12 ? g.grade : null, subject: clean(g.subject, SUBJECT_MAX) }))
+          .map((g) => ({
+            name: clean(g.name, 20),
+            grade: g.grade && g.grade >= 1 && g.grade <= 12 ? g.grade : null,
+            subject: clean(g.subject, SUBJECT_MAX),
+            koshu: !!g.koshu,
+          }))
           .filter((g) => g.name)
       items = items.filter((it) => it.teacher_id || tname(it) || it.student_ids.length > 0 || guestsOf(it).length > 0)
       const all = items.flatMap((it) => it.student_ids)
@@ -1037,8 +1042,10 @@ export function createDemoApi(): Api {
           teacher_id: it.teacher_id,
           teacher_name: tname(it),
           seat: it.seat,
-          student_ids: it.student_ids,
+          // 表示の文字列と同じ並び（学年→名前）で持つ
+          student_ids: [...list].sort(compareStudents).map((s) => s.id),
           subjects,
+          koshu: (it.koshu ?? []).filter((id) => it.student_ids.includes(id)),
           guests: guestsOf(it),
           students: [
             formatStudents(list, subjects),

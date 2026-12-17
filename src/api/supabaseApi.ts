@@ -162,7 +162,7 @@ export function createSupabaseApi(url: string, key: string): Api {
     async getAssignments(from, to) {
       const { data, error } = await sb
         .from('assignments')
-        .select('id, slot_date, period, teacher_id, teacher_name, guests, seat, student_ids, subjects, students, note, updated_at, fixed_id')
+        .select('id, slot_date, period, teacher_id, teacher_name, guests, seat, student_ids, subjects, students, note, updated_at, fixed_id, koshu')
         .gte('slot_date', from)
         .lte('slot_date', to)
       fail(error)

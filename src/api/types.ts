@@ -52,6 +52,8 @@ export interface Assignment {
   updated_at: string
   /** 毎週固定の授業から入ったもの（固定の id） */
   fixed_id?: string | null
+  /** 講習（冬期講習など）で来ている生徒の id */
+  koshu?: string[]
 }
 
 export interface PublishedWeek {
@@ -158,6 +160,8 @@ export interface Guest {
   /** 1〜12。未選択は null */
   grade?: number | null
   subject: string
+  /** 講習（冬期講習など）で来ている */
+  koshu?: boolean
 }
 
 export interface SlotItem {
@@ -169,6 +173,8 @@ export interface SlotItem {
   subjects: Record<string, string>
   note: string
   fixed_id?: string | null
+  /** 講習で来ている生徒の id（student_ids のうち） */
+  koshu?: string[]
 }
 
 /** 講師が「いつもの授業」を休みにしたもの */

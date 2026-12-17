@@ -113,6 +113,9 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
                 {rows.map((a) => {
                   const t = a.teacher_id ? byId.get(a.teacher_id) : undefined
                   const sts = parseStudents(a.students).slice(0, MAX_STUDENTS)
+                  // students の並びは「登録の生徒（student_ids の順）→ 手入力の生徒」
+                  const ids = a.student_ids ?? []
+                  const isKoshu = (i: number) => (i < ids.length ? (a.koshu ?? []).includes(ids[i]) : !!a.guests?.[i - ids.length]?.koshu)
                   return (
                     <tr key={a.id}>
                       <td className="sp-teacher">{t?.name ?? a.teacher_name ?? ''}</td>
@@ -124,7 +127,7 @@ export const SeatChartPage = forwardRef<HTMLDivElement, Props>(function SeatChar
                             {s && (
                               <div className="sp-st-in">
                                 <span className="n">{s.name}</span>
-                                <span className="g">{s.grade}</span>
+                                <span className={`g${isKoshu(i) ? ' koshu' : ''}`}>{s.grade}</span>
                                 <span className="x" style={s.subject.length > 2 ? { fontSize: subjectFont(s.subject, font) } : undefined}>
                                   {s.subject}
                                 </span>

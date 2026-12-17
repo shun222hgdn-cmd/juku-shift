@@ -1224,3 +1224,13 @@ thead .sk-who, thead .sk-at { z-index: 3; }
   .avail-legend i.lg.off { font-size: .7rem; }
   .avail-legend i.lg.on .o { width: 10px; height: 10px; border-width: 2px; }
 }
+
+/* 講習の印：授業の編集で生徒ごとに付ける。座席表PDFでは学年の欄を薄い灰色に */
+.ls-stu { grid-template-columns: 1fr 9em auto 44px; }
+.ls-stu .koshu { height: 32px; padding: 0 9px; border: 1px dashed var(--rule); border-radius: 6px; background: #fff; color: var(--muted); font-size: .72rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ls-stu .koshu.on { background: #5a5a5a; border: 1px solid #5a5a5a; color: #fff; }
+@media (max-width: 600px) {
+  .ls-stu { grid-template-columns: 1fr 7em auto 40px; gap: 6px; }
+  .ls-stu .koshu { padding: 0 6px; }
+}
+.seatpage .sp-st-in .g.koshu { background: #d9d9d9; }

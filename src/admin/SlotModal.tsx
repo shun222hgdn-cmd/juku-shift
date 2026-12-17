@@ -23,6 +23,8 @@ interface Lesson {
   seat: number | null
   student_ids: string[]
   subjects: Record<string, string>
+  /** 講習で来ている生徒の id */
+  koshu: string[]
   /** 登録していない生徒（手入力） */
   guests: Guest[]
   note: string
@@ -38,6 +40,7 @@ const newLesson = (patch: Partial<Lesson> = {}): Lesson => ({
   seat: null,
   student_ids: [],
   subjects: {},
+  koshu: [],
   guests: [],
   note: '',
   fixed_id: null,
@@ -84,6 +87,7 @@ export function SlotModal(props: {
           seat: a.seat ?? null,
           student_ids: (a.student_ids ?? []).filter((id) => known.has(id)),
           subjects: a.subjects ?? {},
+          koshu: a.koshu ?? [],
           guests: a.guests ?? [],
           note: a.note,
           fixed_id: a.fixed_id ?? null,
@@ -120,7 +124,13 @@ export function SlotModal(props: {
       const subject = from?.subjects[sid]
       return ls
         .map((l) => {
-          if (l.key === key) return { ...l, student_ids: [...l.student_ids, sid], subjects: subject ? { ...l.subjects, [sid]: subject } : l.subjects }
+          if (l.key === key)
+            return {
+              ...l,
+              student_ids: [...l.student_ids, sid],
+              subjects: subject ? { ...l.subjects, [sid]: subject } : l.subjects,
+              koshu: from?.koshu.includes(sid) ? [...l.koshu, sid] : l.koshu,
+            }
           if (l === from) return { ...l, student_ids: l.student_ids.filter((x) => x !== sid) }
           return l
         })
@@ -145,7 +155,10 @@ export function SlotModal(props: {
         const hit = typed ? byName.get(typed.replace(/\s/g, '')) : undefined
         return hit && !usedTeachers.has(hit) ? { ...l, teacher_id: hit, teacher_name: '' } : { ...l, teacher_name: typed }
       })
-      .map((l) => ({ ...l, guests: l.guests.map((g) => ({ name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim() })).filter((g) => g.name) }))
+      .map((l) => ({
+        ...l,
+        guests: l.guests.map((g) => ({ name: g.name.trim(), grade: g.grade ?? null, subject: g.subject.trim(), koshu: !!g.koshu })).filter((g) => g.name),
+      }))
       .filter((l) => l.teacher_id || l.teacher_name || l.student_ids.length > 0 || l.guests.length > 0)
       .map((l) => ({
         teacher_id: l.teacher_id,
@@ -154,6 +167,7 @@ export function SlotModal(props: {
         seat: l.seat,
         student_ids: l.student_ids,
         subjects: Object.fromEntries(l.student_ids.map((sid) => [sid, (l.subjects[sid] ?? '').trim()]).filter(([, v]) => v)),
+        koshu: l.koshu.filter((sid) => l.student_ids.includes(sid)),
         note: l.note.trim(),
         fixed_id: l.fixed_id,
       }))
@@ -547,6 +561,11 @@ function LessonRow(props: {
               onChange={(v) => onChange({ subjects: { ...l.subjects, [st.id]: v } })}
               label={`${st.name} の科目`}
             />
+            <KoshuToggle
+              on={l.koshu.includes(st.id)}
+              onToggle={() => onChange({ koshu: l.koshu.includes(st.id) ? l.koshu.filter((x) => x !== st.id) : [...l.koshu, st.id] })}
+              name={st.name}
+            />
             <button type="button" className="rm" onClick={() => toggle(st.id)} aria-label={`${st.name} を外す`}>
               ×
             </button>
@@ -594,6 +613,7 @@ function LessonRow(props: {
                   aria-label="科目"
                 />
               )}
+              <KoshuToggle on={!!g.koshu} onToggle={() => set({ koshu: !g.koshu })} name={g.name || '手入力の生徒'} />
               <button type="button" className="rm" onClick={() => onChange({ guests: l.guests.filter((_, j) => j !== i) })} aria-label="外す">
                 ×
               </button>
@@ -663,5 +683,21 @@ function LessonRow(props: {
         </div>
       )}
     </div>
+  )
+}
+
+/** 講習（冬期講習など）で来ている生徒の印。座席表PDFで学年の欄が灰色になる */
+function KoshuToggle({ on, onToggle, name }: { on: boolean; onToggle: () => void; name: string }) {
+  return (
+    <button
+      type="button"
+      className={`koshu${on ? ' on' : ''}`}
+      onClick={onToggle}
+      aria-pressed={on}
+      aria-label={`${name} は講習`}
+      title="講習（座席表PDFで学年の欄が灰色になります）"
+    >
+      講習
+    </button>
   )
 }
