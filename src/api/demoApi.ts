@@ -993,6 +993,15 @@ export function createDemoApi(): Api {
       applyTeacherFixedCore(db, teacherId)
       await commit()
     },
+    async backupInfo() {
+      requireRole('admin')
+      return { count: 0, latest: null, oldest: null }
+    },
+    async exportAll() {
+      requireRole('admin')
+      const { passwords: _p, sessions: _s, group: _g, groupRead: _r, ...rest } = db
+      return { exported_at: new Date().toISOString(), app: 'juku-shift-demo', ...rest }
+    },
     async cronStatus() {
       requireRole('admin')
       return []

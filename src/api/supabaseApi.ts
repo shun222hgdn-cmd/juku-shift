@@ -159,6 +159,18 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
     },
 
+    async backupInfo() {
+      const { data, error } = await sb.rpc('admin_backup_info')
+      fail(error)
+      return data as { count: number; latest: string | null; oldest: string | null }
+    },
+
+    async exportAll() {
+      const { data, error } = await sb.rpc('admin_export')
+      fail(error)
+      return data
+    },
+
     async cronStatus() {
       const { data, error } = await sb.rpc('admin_cron_status')
       fail(error)

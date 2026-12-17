@@ -72,6 +72,22 @@ DB を変更したときは `supabase/migrations/0NN_*.sql` を足して本番�
 
 LINE の鍵などの秘密の値は `schema.sql` に入っていません。新しく作るときは別途 `line_config` に入れます。
 
+### バックアップと戻し方
+
+- 毎日 4:00（日本時間）に全データを `private.backups` に自動保存し、30日分残します（`supabase/migrations/041_backups.sql`）。止まったら運営画面の上に出ます。
+- 運営画面の「設定 → バックアップ」で、今のデータを JSON でダウンロードできます（パソコンに控えを置く用。パスワード・LINE の設定・講師だけのグループは入りません）。
+- **戻すとき**（Supabase の SQL Editor で）：
+
+```sql
+-- 1. どの時点に戻すか選ぶ
+select id, taken_at at time zone 'Asia/Tokyo' as 日時, note from private.backups order by id desc;
+-- 2. 戻す（全部の表がその時点の中身に置き換わる。戻す直前の状態も自動で保存される）
+select private.restore_backup(<id>);
+```
+
+  戻したあとで「やっぱり元に戻す」ときは、1 で「戻す前の自動保存」の id を選んで同じように戻します。
+- Supabase のプロジェクトごと消えた場合に備えるのは、ダウンロードした JSON です。運営のログイン（Authentication のユーザー）はバックアップに入りません。
+
 ### 2. ローカルで動かす
 
 ```powershell

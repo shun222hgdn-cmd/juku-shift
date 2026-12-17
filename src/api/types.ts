@@ -258,6 +258,10 @@ export interface Api {
   getAssignments(from: ISODate, to: ISODate): Promise<Assignment[]>
   /** 毎日の自動処理の問題（なければ空）。運営のみ */
   cronStatus(): Promise<string[]>
+  /** 毎日の自動バックアップの状況。運営のみ */
+  backupInfo(): Promise<{ count: number; latest: string | null; oldest: string | null }>
+  /** 今のデータをまるごと（パスワード・LINEの鍵・講師だけのグループは除く）。運営のみ */
+  exportAll(): Promise<unknown>
   saveSlot(date: ISODate, period: number, items: SlotItem[]): Promise<void>
 
   listPublished(): Promise<PublishedWeek[]>
