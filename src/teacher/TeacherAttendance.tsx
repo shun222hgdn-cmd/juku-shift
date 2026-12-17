@@ -72,7 +72,8 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     setSaveError(null)
     try {
       // 事務だけの日は 0コマ として記録する
-      const koma = draft === null && jimu > 0 ? 0 : draft
+      // 0コマ・事務なしは記録なしと同じ（消す）
+      const koma = jimu > 0 ? (draft ?? 0) : draft === 0 ? null : draft
       await api.setAttendance(auth, date, koma, koma === null ? 0 : jimu)
       setRecords((prev) => {
         const next = new Map(prev)
@@ -149,6 +150,11 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
         {days.map((date) => {
           const rec = records.get(date)
           const value = rec?.koma
+          // 0コマ・事務なしは記録なしと同じ表示
+          const shown =
+            rec && (rec.koma > 0 || rec.jimu > 0)
+              ? [rec.koma ? `${rec.koma}コマ` : '', rec.jimu ? `事務${fmtMin(rec.jimu)}` : ''].filter(Boolean).join('・')
+              : null
           const isOpen = editing === date
           const canEdit = date >= oldest
           const label = `${monthNumber}/${Number(date.slice(8))}（${DOW[dayOfWeek(date)]}）`
@@ -161,15 +167,15 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                 disabled={saving || !canEdit}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? 'attendance-picker' : undefined}
-                aria-label={`${label} ${rec === undefined ? '記録なし' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}・記録済み`}${canEdit ? '' : '・変更期限外'}`}
+                aria-label={`${label} ${shown === null ? '記録なし' : `${shown}・記録済み`}${canEdit ? '' : '・変更期限外'}`}
               >
                 <span className="tap-att-date">
                   {Number(date.slice(8))}
                   <small>（{DOW[dayOfWeek(date)]}）</small>
                   {date === today && <em>今日</em>}
                 </span>
-                <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>
-                  {rec === undefined ? '-' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}`}
+                <span className={`tap-att-value ${shown === null ? '' : 'recorded'}`}>
+                  {shown ?? '-'}
                   <span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span>
                 </span>
               </button>
@@ -255,10 +261,10 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                     <button
                       type="button"
                       className="btn primary"
-                      disabled={saving || (draft === (value ?? null) && jimu === (rec?.jimu ?? 0)) || (draft === null && jimu === 0 && value === undefined)}
+                      disabled={saving || (draft === (value ?? null) && jimu === (rec?.jimu ?? 0)) || (!draft && jimu === 0 && value === undefined)}
                       onClick={() => save(date)}
                     >
-                      {saving ? '保存中…' : draft === null && jimu === 0 ? (value === undefined ? '＋で入力' : '未記録に戻す') : '保存'}
+                      {saving ? '保存中…' : !draft && jimu === 0 ? (value === undefined ? '＋で入力' : '未記録に戻す') : '保存'}
                     </button>
                   </div>
                 </div>
