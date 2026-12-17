@@ -1155,7 +1155,7 @@ declare
   v uuid := public.chat_require(p_token);
   v_today date := (now() at time zone 'Asia/Tokyo')::date;
 begin
-  if p_date is null or p_date > v_today or p_date < (date_trunc('month', v_today) - interval '5 months')::date then
+  if p_date is null or p_date > (date_trunc('month', v_today) + interval '1 month - 1 day')::date or p_date < (date_trunc('month', v_today) - interval '5 months')::date then
     raise exception 'この日は記録できません' using errcode = '22023';
   end if;
   if p_koma is null then

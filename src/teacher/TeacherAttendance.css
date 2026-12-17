@@ -60,3 +60,4 @@
 .wage-head { cursor: default; }
 .wage-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .wage-edit { display: block; margin: 0 14px 10px auto; font-size: .8rem; }
+.tap-att-jimu-open { display: block; margin-top: 12px; border: 0; padding: 6px 2px; background: none; color: var(--ink-2); font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

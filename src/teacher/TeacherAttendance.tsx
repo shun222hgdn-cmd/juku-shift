@@ -21,6 +21,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   const [editing, setEditing] = useState<ISODate | null>(null)
   const [draft, setDraft] = useState<number | null>(null)
   const [jimu, setJimu] = useState(0)
+  const [showJimu, setShowJimu] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -35,7 +36,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     setSaveError(null)
     setEditing(null)
     api
-      .myAttendance(auth, month, end < today ? end : today)
+      .myAttendance(auth, month, end)
       .then((data) => {
         if (!active) return
         const next = new Map(data.records.map((r) => [r.date, { koma: r.koma, jimu: r.jimu ?? 0 }]))
@@ -44,6 +45,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
           setEditing(today)
           setDraft(next.get(today)?.koma ?? null)
           setJimu(next.get(today)?.jimu ?? 0)
+          setShowJimu((next.get(today)?.jimu ?? 0) > 0)
         }
       })
       .catch((e) => {
@@ -59,11 +61,12 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
     setEditing(editing === date ? null : date)
     setDraft(records?.get(date)?.koma ?? null)
     setJimu(records?.get(date)?.jimu ?? 0)
+    setShowJimu((records?.get(date)?.jimu ?? 0) > 0)
     setSaveError(null)
   }
 
   async function save(date: ISODate) {
-    if (busy.current || date > today || date < oldest) return
+    if (busy.current || date > monthEnd(today) || date < oldest) return
     busy.current = true
     setSaving(true)
     setSaveError(null)
@@ -99,7 +102,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
   if (error) return <ErrorBox message={error} onRetry={() => setReload((v) => v + 1)} />
   if (!records) return <Loading />
   const days: ISODate[] = []
-  for (let d = month; d <= (end < today ? end : today); d = addDays(d, 1)) days.push(d)
+  for (let d = month; d <= end; d = addDays(d, 1)) days.push(d)
   let total = 0
   let jimuTotal = 0
   let workDays = 0
@@ -158,7 +161,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                 disabled={saving || !canEdit}
                 aria-expanded={isOpen}
                 aria-controls={isOpen ? 'attendance-picker' : undefined}
-                aria-label={`${label} ${rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}・記録済み`}${canEdit ? '' : '・変更期限外'}`}
+                aria-label={`${label} ${rec === undefined ? '記録なし' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}・記録済み`}${canEdit ? '' : '・変更期限外'}`}
               >
                 <span className="tap-att-date">
                   {Number(date.slice(8))}
@@ -166,7 +169,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                   {date === today && <em>今日</em>}
                 </span>
                 <span className={`tap-att-value ${value === undefined ? '' : 'recorded'}`}>
-                  {rec === undefined ? '未記録' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}`}
+                  {rec === undefined ? '-' : `${rec.koma}コマ${rec.jimu ? `・事務${fmtMin(rec.jimu)}` : ''}`}
                   <span aria-hidden="true">{canEdit ? (isOpen ? '−' : '＋') : '—'}</span>
                 </span>
               </button>
@@ -196,28 +199,36 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
                         ＋
                       </button>
                     </div>
-                    <p className="tap-att-sub">事務作業</p>
-                    <div className="tap-att-stepper jimu">
-                      <button
-                        type="button"
-                        aria-label={`事務を${JIMU_STEP}分減らす`}
-                        disabled={jimu <= 0}
-                        onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}
-                      >
-                        −
+                    {showJimu ? (
+                      <>
+                        <p className="tap-att-sub">事務作業</p>
+                        <div className="tap-att-stepper jimu">
+                          <button
+                            type="button"
+                            aria-label={`事務を${JIMU_STEP}分減らす`}
+                            disabled={jimu <= 0}
+                            onClick={() => setJimu(Math.max(0, jimu - JIMU_STEP))}
+                          >
+                            −
+                          </button>
+                          <output aria-live="polite" className={jimu === 0 ? 'empty' : ''}>
+                            {jimu === 0 ? '0分' : fmtMin(jimu)}
+                          </output>
+                          <button
+                            type="button"
+                            aria-label={`事務を${JIMU_STEP}分増やす`}
+                            disabled={jimu >= MAX_JIMU}
+                            onClick={() => setJimu(Math.min(MAX_JIMU, jimu + JIMU_STEP))}
+                          >
+                            ＋
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button type="button" className="tap-att-jimu-open" onClick={() => setShowJimu(true)}>
+                        ＋ 事務作業
                       </button>
-                      <output aria-live="polite" className={jimu === 0 ? 'empty' : ''}>
-                        {jimu === 0 ? '0分' : fmtMin(jimu)}
-                      </output>
-                      <button
-                        type="button"
-                        aria-label={`事務を${JIMU_STEP}分増やす`}
-                        disabled={jimu >= MAX_JIMU}
-                        onClick={() => setJimu(Math.min(MAX_JIMU, jimu + JIMU_STEP))}
-                      >
-                        ＋
-                      </button>
-                    </div>
+                    )}
                     {value !== undefined && (
                       <button
                         type="button"
@@ -256,7 +267,7 @@ export function TeacherAttendance({ auth }: { auth: TeacherAuth }) {
           )
         })}
       </ul>
-      <p className="tap-att-hint">5か月前の月まで変更できます。未来の日付は表示されません。</p>
+      <p className="tap-att-hint">今月の末まで先に記録できます。5か月前の月まで変更できます。</p>
     </section>
   )
 }

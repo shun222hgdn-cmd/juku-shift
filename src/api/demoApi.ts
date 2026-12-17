@@ -34,6 +34,7 @@ import {
   weekDates,
   weekStartOf,
   type Settings,
+  monthEnd,
 } from '../lib/dates'
 import { local, session } from '../lib/storage'
 import { SUBJECT_MAX, compareStudents, formatStudents, gradeLabel, nextGrade, subjectsFor } from '../lib/grades'
@@ -1462,7 +1463,7 @@ export function createDemoApi(): Api {
     async setAttendance(auth, date, koma, jimu = 0) {
       const me = who(auth)
       const today = todayJST()
-      if (date > today || date < shiftMonth(monthStart(today), -5)) throw new Error('この日は記録できません')
+      if (date > monthEnd(today) || date < shiftMonth(monthStart(today), -5)) throw new Error('この日は記録できません')
       db.attendance = db.attendance.filter((r) => !(r.teacher_id === me && r.date === date))
       if (koma != null) {
         if (!Number.isInteger(koma) || koma < 0 || koma > 12) throw new Error('コマ数は0〜12で入れてください')
