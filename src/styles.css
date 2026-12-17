@@ -499,6 +499,7 @@ button.tcell { cursor: pointer; }
 .board .slot .as { border-left-width: 2px; padding-left: 6px; }
 .board .slot .as b { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board .slot .as .st { display: block; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board:not(.day-grid) .slot { min-height: 112px; }
 .board .slot .okn { position: absolute; right: 6px; bottom: 4px; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- 生徒の固定授業 ---------- */
