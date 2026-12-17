@@ -499,12 +499,10 @@ button.tcell { cursor: pointer; }
 .board .slot .as { border-left-width: 2px; padding-left: 6px; }
 .board .slot .as b { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board .slot .as .st { display: block; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 週の表：画面の高さに収める。1〜4限は低く、5〜8限は高く（--avail = 表の行に使える高さ） */
-.board:not(.day-grid) { --avail: calc(100vh - 165px); }
-.board:not(.day-grid) tbody tr:nth-child(-n + 4) .slot { min-height: max(44px, calc(var(--avail) * .06)); }
-.board:not(.day-grid) tbody tr:nth-child(n + 5) .slot { min-height: max(72px, calc(var(--avail) * .19)); }
-/* 横いっぱいに広げず、5〜8限のマスが少し縦長になる幅に */
-.board-wrap:has(> .board:not(.day-grid)) { max-width: 900px; }
+/* 週の表：ページの上から表の下まで1画面に収める。--avail は表の行に使える高さ（ShiftBoard が画面に合わせて入れる） */
+.board:not(.day-grid) tbody th { padding-block: 3px; line-height: 1.25; }
+.board:not(.day-grid) tbody tr:nth-child(-n + 4) .slot { min-height: max(36px, calc(var(--avail, 640px) * .08)); }
+.board:not(.day-grid) tbody tr:nth-child(n + 5) .slot { min-height: max(52px, calc(var(--avail, 640px) * .17)); }
 .board .slot .okn { position: absolute; right: 6px; bottom: 4px; font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ---------- 生徒の固定授業 ---------- */

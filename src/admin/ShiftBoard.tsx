@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type FixedAbsence, type Student, type Teacher, type TeacherFixedRow } from '../api'
 import { ErrorBox, Loading, errorMessage, useDialog, useLoad, useToast } from '../components/ui'
 import { PdfButton } from '../components/PdfButton'
@@ -45,6 +45,7 @@ export function ShiftBoard({
   onAbsenceSeen: () => void
   onMakeup?: () => void
 }) {
+  const fitRef = useFitToScreen()
   const toast = useToast()
   const dialog = useDialog()
   const [slot, setSlot] = useState<OpenSlot | null>(null)
@@ -218,7 +219,7 @@ export function ShiftBoard({
       ) : (
         <>
           <div className="board-wrap">
-            <table className="board">
+            <table className="board" ref={fitRef}>
               <thead>
                 <tr>
                   <th className="ph" />
@@ -314,4 +315,26 @@ export function ShiftBoard({
       )}
     </>
   )
+}
+
+/** 表の行に使える高さ（画面の下端 − 表の上端 − 見出し）を --avail に入れる。上の内容や画面の大きさが変わったら入れ直す */
+function useFitToScreen() {
+  const [el, setEl] = useState<HTMLTableElement | null>(null)
+  useLayoutEffect(() => {
+    if (!el) return
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const head = el.tHead?.offsetHeight ?? 0
+      el.style.setProperty('--avail', `${Math.max(0, window.innerHeight - top - head - 12)}px`)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el.closest('main') ?? document.body)
+    window.addEventListener('resize', fit)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [el])
+  return setEl
 }
