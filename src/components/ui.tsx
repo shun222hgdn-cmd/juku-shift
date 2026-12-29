@@ -234,6 +234,13 @@ export function useCopy() {
         () => toast('コピーできませんでした', true),
       )
     },
+    /** そのまま表計算ソフトのマスに貼れる形（タブ区切り） */
+    sheet(rows: (string | number)[][]) {
+      navigator.clipboard.writeText(rows.map((r) => r.join('\t')).join('\n')).then(
+        () => toast('コピーしました。エクセルにそのまま貼れます'),
+        () => toast('コピーできませんでした', true),
+      )
+    },
     async message(text: string, rows: number) {
       try {
         await navigator.clipboard.writeText(text)

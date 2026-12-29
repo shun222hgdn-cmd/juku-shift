@@ -94,6 +94,8 @@ interface DB {
   skills?: Record<string, { skills: Record<string, SkillLevel>; updated_at: string }>
   sessions: Record<string, string>
   makeups: Makeup[]
+  /** 運営だけの時給（month から先に使う） */
+  payRates?: { teacher_id: string; month: string; yen: number | null }[]
 }
 
 const MONTH_MS = 31 * 86400000
@@ -1531,6 +1533,22 @@ export function createDemoApi(): Api {
           return { teacher_id, date, count }
         }),
       }
+    },
+    async payRates(month) {
+      requireRole('admin')
+      const out: Record<string, number> = {}
+      for (const r of [...(db.payRates ?? [])].sort((a, b) => a.month.localeCompare(b.month))) {
+        if (r.month > month) continue
+        if (r.yen === null) delete out[r.teacher_id]
+        else out[r.teacher_id] = r.yen
+      }
+      return out
+    },
+    async setPayRate(teacherId, month, yen) {
+      requireRole('admin')
+      db.payRates = (db.payRates ?? []).filter((r) => r.teacher_id !== teacherId || r.month !== month)
+      db.payRates.push({ teacher_id: teacherId, month, yen })
+      await commit()
     },
     async chatUnread(auth) {
       purge()

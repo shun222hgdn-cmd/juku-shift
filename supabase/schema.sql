@@ -54,6 +54,17 @@ create table private.initial_attempts (
   at timestamp with time zone not null default now()
 );
 
+-- ---------- private.pay_rates ----------
+create table private.pay_rates (
+  teacher_id uuid not null,
+  month date not null,
+  yen integer,
+  updated_at timestamp with time zone not null default now(),
+  constraint pay_rates_pkey PRIMARY KEY (teacher_id, month),
+  constraint pay_rates_month_check CHECK ((EXTRACT(day FROM month) = (1)::numeric)),
+  constraint pay_rates_yen_check CHECK (((yen >= 0) AND (yen <= 100000)))
+);
+
 -- ---------- private.teacher_secrets ----------
 create table private.teacher_secrets (
   teacher_id uuid not null,
@@ -419,6 +430,7 @@ CREATE UNIQUE INDEX teachers_active_name_uq ON public.teachers USING btree (name
 
 -- ========== 表どうしのつながり（外部キー） ==========
 alter table private.group_reads add constraint group_reads_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
+alter table private.pay_rates add constraint pay_rates_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table private.teacher_secrets add constraint teacher_secrets_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table private.teacher_sessions add constraint teacher_sessions_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 alter table private.user_roles add constraint user_roles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
@@ -1049,6 +1061,30 @@ $function$
 ;
 revoke all on function public.admin_reset_teacher_password(p_teacher uuid) from public, anon, authenticated, service_role;
 grant execute on function public.admin_reset_teacher_password(p_teacher uuid) to authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_pay_rates(p_month date) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '権限がありません' using errcode = '42501'; end if;
+  return coalesce((select jsonb_object_agg(r.teacher_id, r.yen) from (
+    select distinct on (teacher_id) teacher_id, yen from private.pay_rates
+    where month <= p_month order by teacher_id, month desc) r where r.yen is not null), '{}'::jsonb);
+end;
+$$;
+revoke execute on function public.admin_pay_rates(date) from public, anon;
+grant execute on function public.admin_pay_rates(date) to authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_set_pay_rate(p_teacher uuid, p_month date, p_yen integer) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception '権限がありません' using errcode = '42501'; end if;
+  if p_yen not between 0 and 100000 then raise exception '時給は0〜100000円で入れてください' using errcode = '22023'; end if;
+  insert into private.pay_rates (teacher_id, month, yen) values (p_teacher, date_trunc('month', p_month)::date, p_yen)
+  on conflict (teacher_id, month) do update set yen = excluded.yen, updated_at = now();
+end;
+$$;
+revoke execute on function public.admin_set_pay_rate(uuid, date, integer) from public, anon;
+grant execute on function public.admin_set_pay_rate(uuid, date, integer) to authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_teachers_with_password()
  RETURNS SETOF uuid

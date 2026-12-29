@@ -335,6 +335,10 @@ export interface Api {
   /** koma が null ならその日を未記録に戻す。jimu は事務作業の分数 */
   setAttendance(auth: TeacherAuth, date: ISODate, koma: number | null, jimu?: number): Promise<void>
   attendanceAdmin(from: ISODate, to: ISODate): Promise<AttendanceData>
+  /** 運営だけが見る時給（1コマあたり・円）。その月に使う値を講師IDごとに返す */
+  payRates(month: ISODate): Promise<Record<string, number>>
+  /** month から先の時給を決める（null で未設定） */
+  setPayRate(teacherId: string, month: ISODate, yen: number | null): Promise<void>
 
   // ---- 教えられる科目 ----
   mySkills(auth: TeacherAuth): Promise<SkillSheet>

@@ -456,6 +456,15 @@ export function createSupabaseApi(url: string, key: string): Api {
       fail(error)
       return data as AttendanceData
     },
+    async payRates(month) {
+      const { data, error } = await sb.rpc('admin_pay_rates', { p_month: month })
+      fail(error)
+      return data as Record<string, number>
+    },
+    async setPayRate(teacherId, month, yen) {
+      const { error } = await sb.rpc('admin_set_pay_rate', { p_teacher: teacherId, p_month: month, p_yen: yen })
+      fail(error)
+    },
 
     async chatUnread(auth) {
       if (!auth.token) return 0

@@ -752,11 +752,32 @@ th.today, .day-tabs button.today { position: relative; }
 
 /* ---------- 勤怠 ---------- */
 
-.att-admin tr.att-row { cursor: pointer; }
-.att-admin tr.att-row:hover td { background: var(--shade); }
-.att-admin tfoot td { border-top: 1px solid var(--ink); border-bottom: 0; font-weight: 700; }
-
-.att-detail td { background: var(--shade); }
+.sheet-wrap { overflow-x: auto; }
+.sheet { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--paper); border: solid #8d8d88; border-width: 1px 0 0 1px; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.sheet th, .sheet td { height: 34px; padding: 0 4px; border: solid #c4c4be; border-width: 0 1px 1px 0; text-align: right; white-space: nowrap; font-weight: 400; }
+.sheet thead th { height: 40px; background: var(--shade); text-align: center; line-height: 1.15; font-weight: 700; border-bottom-color: #8d8d88; }
+.sheet thead small { display: block; font-size: .66rem; font-weight: 400; }
+.sheet thead .d0 { color: var(--red); }
+.sheet thead .d6 { color: #2b5ea7; }
+.sheet thead .today { background: var(--ink); color: #fff; }
+.sheet [class^='d'] { min-width: 24px; padding: 0 1px; }
+.sheet td[class^='d'] { text-align: center; font-weight: 700; }
+.sheet td.d0 { background: #fbf4f2; }
+.sheet td.zero { color: #b9b9b3; font-weight: 400; }
+.sheet td.has-jimu { background: linear-gradient(225deg, #2b5ea7 5px, transparent 5.5px); }
+.sheet .name { position: sticky; left: 0; z-index: 1; padding: 0 10px 0 8px; background: var(--shade); text-align: left; font-weight: 700; border-right-color: #8d8d88; }
+.sheet .koma { font-weight: 700; padding-inline: 8px; }
+.sheet td.koma { border-left: 1px solid #8d8d88; }
+.sheet thead .koma { border-left: 1px solid #8d8d88; }
+.sheet .jimu { padding-inline: 6px; font-size: .78rem; }
+.sheet td.rate { width: 66px; padding: 0; background: #fffdf0; }
+.sheet .rate input { display: block; width: 100%; min-width: 66px; height: 33px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: right; }
+.sheet .rate input:focus { outline: 2px solid #217346; outline-offset: -2px; background: #fff; }
+.sheet .pay { min-width: 76px; padding-inline: 8px; font-weight: 700; }
+.sheet tbody tr:hover td:not(.rate, .has-jimu) { background: var(--shade); }
+.sheet tfoot th, .sheet tfoot td { border-top: 1px solid #8d8d88; background: var(--shade); font-weight: 700; }
+.sheet tfoot .rate { padding-inline: 6px; text-align: center; }
+.sheet-missing { color: var(--red); }
 
 @media (max-width: 719px) {
   .tabs.tnav button { font-size: .66rem; }
@@ -774,25 +795,6 @@ th.today, .day-tabs button.today { position: relative; }
 .absence-box li .link { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .absence-box .ab-st { color: var(--red); font-weight: 600; }
 
-/* 運営の勤怠：講師ごとのカレンダー */
-.att-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
-.att-name::after { content: ' ▾'; font-size: .7rem; color: var(--muted); }
-.att-name.on::after { content: ' ▴'; }
-.att-detail td { padding: 10px 8px 14px; }
-.att-month { width: 100%; max-width: 560px; border-collapse: collapse; table-layout: fixed; background: var(--paper); }
-.att-month th { font-size: .74rem; font-weight: 700; color: var(--muted); padding: 4px 0; text-align: center; border-bottom: 1px solid var(--ink); }
-.att-month th.d0 { color: var(--red); }
-.att-month th.d6 { color: #2b5ea7; }
-.att-month td { border: 1px solid var(--rule-2); height: 52px; vertical-align: top; padding: 3px 4px; }
-.att-month td.blank { background: var(--shade); }
-.att-month .dn { display: block; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.att-month td.d0 .dn { color: var(--red); }
-.att-month td.d6 .dn { color: #2b5ea7; }
-.att-month .kv { display: block; text-align: center; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.att-month .kv small { font-size: .6rem; font-weight: 500; color: var(--muted); margin-left: 1px; }
-.att-month td.has { background: var(--green-bg); }
-.att-month td.today { box-shadow: inset 0 0 0 2px var(--ink); }
-.att-month td.future { background: #fbfbf9; }
 .stu-tbd { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px dashed var(--muted); border-radius: 9px; font-size: .7rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .slot .stu-tbd { margin-left: 0; }
 .ds-period li.me .stu-tbd { color: #e4e2db; border-color: #9a9890; }

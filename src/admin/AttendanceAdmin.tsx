@@ -1,160 +1,222 @@
-import { Fragment, useState } from 'react'
-import { api, type Teacher } from '../api'
-import { ErrorBox, Loading, useCopy, useLoad } from '../components/ui'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { api, type AttendanceData, type Teacher } from '../api'
+import { ErrorBox, Loading, errorMessage, useCopy, useLoad, useToast } from '../components/ui'
 import { addDays, dayOfWeek, fmtMin, monthEnd, monthStart, shiftMonth, todayJST, type ISODate } from '../lib/dates'
 
-/** 運営：講師が記録したコマ数の月ごとの一覧（記録がない日は0コマ） */
+const DOW = ['日', '月', '火', '水', '木', '金', '土']
+const MAX_YEN = 100000
+const yen = (n: number) => n.toLocaleString('ja-JP')
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
+
+/** 運営：月ごとの勤怠表（講師 × 日付のコマ数と、運営だけの時給・合計） */
 export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
-  const copyText = useCopy()
   const today = todayJST()
   const [month, setMonth] = useState(monthStart(addDays(today, -1)))
-  const [open, setOpen] = useState<string | null>(null)
-  const end = monthEnd(month)
-  const { data, error, reload } = useLoad(() => api.attendanceAdmin(month, end), [month])
+  const { data, error, reload } = useLoad(async () => {
+    const [att, rates] = await Promise.all([api.attendanceAdmin(month, monthEnd(month)), api.payRates(month)])
+    return { month, att, rates }
+  }, [month])
 
   if (error) return <ErrorBox message={error} onRetry={reload} />
   const [y, m] = month.split('-').map(Number)
-  const head = (
-    <div className="sec-head">
-      <div className="row">
-        <button className="btn small" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="前の月">
-          ◀
-        </button>
-        <h2>
-          {y}年{m}月の勤怠
-        </h2>
-        <button className="btn small" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= monthStart(today)} aria-label="次の月">
-          ▶
-        </button>
-      </div>
-      {data && (
-        <button className="btn small" onClick={copy}>
-          CSVをコピー
-        </button>
-      )}
+  const nav = (
+    <div className="row">
+      <button className="btn small" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="前の月">
+        ◀
+      </button>
+      <h2>
+        {y}年{m}月の勤怠
+      </h2>
+      <button className="btn small" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= monthStart(today)} aria-label="次の月">
+        ▶
+      </button>
     </div>
   )
-  if (!data)
-    return (
-      <section className="card">
-        {head}
-        <Loading />
-      </section>
-    )
-
-  const rec = new Map<string, { d: ISODate; koma: number; jimu: number }[]>()
-  for (const r of data.records)
-    if (r.koma > 0 || (r.jimu ?? 0) > 0)
-      (rec.get(r.teacher_id!) ?? rec.set(r.teacher_id!, []).get(r.teacher_id!)!).push({ d: r.date, koma: r.koma, jimu: r.jimu ?? 0 })
-
-  const rows = teachers
-    .filter((t) => t.active || rec.has(t.id))
-    .map((t) => {
-      const days = (rec.get(t.id) ?? []).sort((a, b) => a.d.localeCompare(b.d))
-      return { t, days, koma: days.reduce((a, x) => a + x.koma, 0), jimu: days.reduce((a, x) => a + x.jimu, 0) }
-    })
-
-  function copy() {
-    const lines = [['講師', '出勤日数', 'コマ合計', '事務（分）'].join(',')]
-    for (const x of rows) lines.push([x.t.name, x.days.length, x.koma, x.jimu].join(','))
-    lines.push('', ['講師', '日付', 'コマ', '事務（分）'].join(','))
-    for (const x of rows) for (const d of x.days) lines.push([x.t.name, d.d, d.koma, d.jimu].join(','))
-    copyText.csv(lines)
-  }
-
   return (
     <section className="card">
-      {head}
-      <table className="list att-admin">
-        <thead>
-          <tr>
-            <th>講師</th>
-            <th className="num">出勤日</th>
-            <th className="num">コマ</th>
-            <th className="num">事務</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((x) => (
-            <Fragment key={x.t.id}>
-              <tr className={`att-row${x.koma === 0 && x.jimu === 0 ? ' dim' : ''}`} onClick={() => setOpen(open === x.t.id ? null : x.t.id)}>
-                <td>
-                  <button type="button" className={`att-name${open === x.t.id ? ' on' : ''}`} aria-expanded={open === x.t.id}>
-                    {x.t.name}
-                  </button>
-                </td>
-                <td className="num">{x.days.length}</td>
-                <td className="num">
-                  <b>{x.koma}</b>
-                </td>
-                <td className="num">{x.jimu ? fmtMin(x.jimu) : '—'}</td>
-              </tr>
-              {open === x.t.id && (
-                <tr className="att-detail">
-                  <td colSpan={4}>
-                    <MonthCalendar month={month} end={end} today={today} koma={new Map(x.days.map((d) => [d.d, d.koma]))} />
-                  </td>
-                </tr>
-              )}
-            </Fragment>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <td>合計</td>
-            <td className="num">{rows.reduce((a, x) => a + x.days.length, 0)}</td>
-            <td className="num">
-              <b>{rows.reduce((a, x) => a + x.koma, 0)}</b>
-            </td>
-            <td className="num">{fmtMin(rows.reduce((a, x) => a + x.jimu, 0))}</td>
-          </tr>
-        </tfoot>
-      </table>
+      {data?.month === month ? (
+        <Sheet key={month} month={month} today={today} teachers={teachers} att={data.att} initialRates={data.rates} nav={nav} />
+      ) : (
+        <>
+          <div className="sec-head">{nav}</div>
+          <Loading />
+        </>
+      )}
     </section>
   )
 }
 
-/** 1か月のカレンダー（日〜土）。記録のある日にコマ数 */
-function MonthCalendar({ month, end, today, koma }: { month: ISODate; end: ISODate; today: ISODate; koma: Map<ISODate, number> }) {
-  const cells: (ISODate | null)[] = Array(dayOfWeek(month)).fill(null)
-  for (let d = month; d <= end; d = addDays(d, 1)) cells.push(d)
-  while (cells.length % 7) cells.push(null)
+function Sheet({
+  month,
+  today,
+  teachers,
+  att,
+  initialRates,
+  nav,
+}: {
+  month: ISODate
+  today: ISODate
+  teachers: Teacher[]
+  att: AttendanceData
+  initialRates: Record<string, number>
+  nav: ReactNode
+}) {
+  const copy = useCopy()
+  const toast = useToast()
+  const [rates, setRates] = useState<Record<string, number | null>>(initialRates)
+
+  const days: ISODate[] = []
+  for (let d = month; d <= monthEnd(month); d = addDays(d, 1)) days.push(d)
+  const rec = new Map(att.records.map((r) => [`${r.teacher_id}#${r.date}`, r]))
+  const worked = new Set(att.records.filter((r) => r.koma > 0 || r.jimu).map((r) => r.teacher_id))
+
+  const rows = teachers
+    .filter((t) => t.active || worked.has(t.id))
+    .map((t) => {
+      const cells = days.map((d) => rec.get(`${t.id}#${d}`))
+      const koma = sum(cells.map((c) => c?.koma ?? 0))
+      const rate = rates[t.id] ?? null
+      return { t, cells, koma, jimu: sum(cells.map((c) => c?.jimu ?? 0)), rate, pay: rate === null ? null : koma * rate }
+    })
+  const dayTotals = days.map((_, i) => sum(rows.map((r) => r.cells[i]?.koma ?? 0)))
+  const komaTotal = sum(dayTotals)
+  const jimuTotal = sum(rows.map((r) => r.jimu))
+  const payTotal = sum(rows.map((r) => r.pay ?? 0))
+  const missing = rows.filter((r) => r.koma > 0 && r.rate === null).length
+  const label = (d: ISODate) => `${Number(d.slice(8))}(${DOW[dayOfWeek(d)]})`
+  const cls = (d: ISODate) => `d${dayOfWeek(d)}${d === today ? ' today' : ''}`
+
+  async function saveRate(teacherId: string, value: number | null) {
+    const before = rates[teacherId] ?? null
+    setRates((r) => ({ ...r, [teacherId]: value }))
+    try {
+      await api.setPayRate(teacherId, month, value)
+    } catch (e) {
+      setRates((r) => ({ ...r, [teacherId]: before }))
+      toast(`時給を保存できませんでした。${errorMessage(e)}`, true)
+    }
+  }
+
+  function copySheet() {
+    copy.sheet([
+      ['', ...days.map(label), 'コマ計', '事務（分）', '時給', '合計'],
+      ...rows.map((r) => [r.t.name, ...r.cells.map((c) => c?.koma ?? 0), r.koma, r.jimu, r.rate ?? '', r.pay ?? '']),
+      ['総計', ...dayTotals, komaTotal, jimuTotal, 'お金合計', payTotal],
+    ])
+  }
+
   return (
-    <table className="att-month">
-      <thead>
-        <tr>
-          {['日', '月', '火', '水', '木', '金', '土'].map((w, i) => (
-            <th key={w} className={`d${i}`}>
-              {w}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {Array.from({ length: cells.length / 7 }, (_, r) => (
-          <tr key={r}>
-            {cells.slice(r * 7, r * 7 + 7).map((d, i) => {
-              if (!d) return <td key={i} className="blank" />
-              const k = koma.get(d)
-              return (
-                <td key={d} className={[`d${i}`, k ? 'has' : '', d === today ? 'today' : '', d > today ? 'future' : ''].filter(Boolean).join(' ')}>
-                  <span className="dn">{Number(d.slice(8))}</span>
-                  <span className="kv">
-                    {k ? (
-                      <>
-                        {k}
-                        <small>コマ</small>
-                      </>
-                    ) : (
-                      ''
-                    )}
-                  </span>
+    <>
+      <div className="sec-head">
+        {nav}
+        <button className="btn small" onClick={copySheet}>
+          エクセル用にコピー
+        </button>
+      </div>
+      <div className="sheet-wrap">
+        <table className="sheet">
+          <thead>
+            <tr>
+              <th className="name" aria-label="講師" />
+              {days.map((d) => (
+                <th key={d} className={cls(d)}>
+                  {Number(d.slice(8))}
+                  <small>({DOW[dayOfWeek(d)]})</small>
+                </th>
+              ))}
+              <th className="koma">コマ計</th>
+              {jimuTotal > 0 && <th className="jimu">事務</th>}
+              <th className="rate">
+                時給<small>1コマ</small>
+              </th>
+              <th className="pay">合計</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.t.id}>
+                <th className="name" scope="row">
+                  {r.t.name}
+                </th>
+                {r.cells.map((c, i) => (
+                  <td
+                    key={days[i]}
+                    className={`${cls(days[i])}${c?.koma ? '' : ' zero'}${c?.jimu ? ' has-jimu' : ''}`}
+                    title={c?.jimu ? `事務 ${fmtMin(c.jimu)}` : undefined}
+                  >
+                    {c?.koma ?? 0}
+                  </td>
+                ))}
+                <td className="koma">{r.koma}</td>
+                {jimuTotal > 0 && <td className="jimu">{r.jimu ? fmtMin(r.jimu) : ''}</td>}
+                <td className="rate">
+                  <RateInput name={r.t.name} value={r.rate} onSave={(v) => saveRate(r.t.id, v)} />
                 </td>
-              )
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                <td className="pay">{r.pay === null ? '' : yen(r.pay)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th className="name" scope="row">
+                総計
+              </th>
+              {dayTotals.map((n, i) => (
+                <td key={days[i]} className={`${cls(days[i])}${n ? '' : ' zero'}`}>
+                  {n}
+                </td>
+              ))}
+              <td className="koma">{komaTotal}</td>
+              {jimuTotal > 0 && <td className="jimu">{fmtMin(jimuTotal)}</td>}
+              <th className="rate">お金合計</th>
+              <td className="pay">{yen(payTotal)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="hint">
+        {missing > 0 && <b className="sheet-missing">時給が未入力の講師が{missing}人います（お金合計に入っていません）。</b>}
+        時給は運営だけに見えます。変えると、この月から先の計算に使います。合計は「コマ計 × 時給」です
+        {jimuTotal > 0 && '（事務の時間は含みません。角に青い印のある日は事務の記録あり）'}。
+      </p>
+    </>
+  )
+}
+
+/** 時給のマス。Enter・↑↓で上下の講師へ移り、離れたときに保存する */
+function RateInput({ name, value, onSave }: { name: string; value: number | null; onSave: (v: number | null) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function commit() {
+    if (draft === null) return
+    setDraft(null)
+    const digits = draft.normalize('NFKC').replace(/[^\d]/g, '')
+    const next = digits === '' ? null : Math.min(MAX_YEN, Number(digits))
+    if (next !== value) onSave(next)
+  }
+
+  function onKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Escape') return setDraft(null)
+    const step = e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey) ? -1 : e.key === 'ArrowDown' || e.key === 'Enter' ? 1 : 0
+    if (!step) return
+    e.preventDefault()
+    const all = [...e.currentTarget.closest('table')!.querySelectorAll<HTMLInputElement>('.rate input')]
+    const to = all[all.indexOf(e.currentTarget) + step]
+    if (to) to.focus()
+    else e.currentTarget.blur()
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={`${name}の時給（円）`}
+      value={draft ?? value ?? ''}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={commit}
+      onKeyDown={onKey}
+    />
   )
 }
