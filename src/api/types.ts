@@ -141,6 +141,12 @@ export interface TeacherFixedRow extends TeacherFixed {
   by_lesson?: boolean
 }
 /** 勤怠：その日の担当コマ数（記録）と、シフト上のコマ数 */
+/** done は今日のコマ数を記録ずみか */
+export interface KomaTeacher {
+  id: string
+  name: string
+  done: boolean
+}
 export interface AttendanceData {
   /** jimu：事務作業の分数 */
   records: { teacher_id?: string; date: ISODate; koma: number; jimu?: number }[]
@@ -339,6 +345,13 @@ export interface Api {
   payRates(month: ISODate): Promise<Record<string, number>>
   /** month から先の時給を決める（null で未設定） */
   setPayRate(teacherId: string, month: ISODate, yen: number | null): Promise<void>
+
+  // ---- 今日のコマ数だけの専用リンク（パスワードなし。key はリンクに入っている合言葉） ----
+  komaOpen(key: string): Promise<{ today: ISODate; teachers: KomaTeacher[] }>
+  /** date は画面に出ている今日。koma が null なら今日の記録を取り消す（事務の時間は残る） */
+  komaRecord(key: string, teacherId: string, date: ISODate, koma: number | null): Promise<void>
+  /** 運営：リンクの合言葉（なければ作る）。reset で作り直す */
+  komaKey(reset?: boolean): Promise<string>
 
   // ---- 教えられる科目 ----
   mySkills(auth: TeacherAuth): Promise<SkillSheet>

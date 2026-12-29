@@ -658,6 +658,27 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
 .g-field input { padding: 13px 14px; border-radius: 10px; }
 .gate .demo-guide { margin-top: 26px; }
 
+/* コマ記録リンク（koma.html） */
+.gate-head .koma-date, .koma-date { font-size: 1rem; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+.koma-head { padding-top: 0; }
+.koma-name { justify-content: space-between; gap: 6px; font-size: 1.08rem; }
+.koma-name small { flex: none; font-size: .7rem; font-weight: 400; color: var(--green); letter-spacing: 0; }
+.name-card.koma-name span { flex: 1; }
+.koma-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.koma-grid button { aspect-ratio: 1; background: var(--paper); border: 1.5px solid var(--rule); border-radius: 10px; font-size: 2rem; font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+.koma-grid button:hover { border-color: var(--ink); }
+.koma-grid button:active, .koma-grid button.busy { background: var(--green); border-color: var(--green); color: #fff; }
+.koma-fail { margin-top: 16px; }
+.koma-clear { align-self: center; margin-top: 28px; padding: 10px; background: none; border: 0; color: var(--muted); font-size: .86rem; text-decoration: underline; cursor: pointer; }
+.koma-done { padding-top: 6vh; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.koma-done h1 { font-size: 1.5rem; }
+.koma-done strong { font-size: 6rem; line-height: 1.1; color: var(--green); font-variant-numeric: tabular-nums; }
+.koma-done strong small { font-size: 1.4rem; margin-left: 6px; }
+.koma-done p { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+.koma-wide { width: 100%; padding: 14px; font-size: 1rem; border-radius: 10px; }
+.koma-link { display: grid; gap: 14px; justify-items: start; }
+.koma-link input { width: 100%; }
+
 @media (min-width: 640px) {
   .role-list { gap: 14px; }
   .name-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

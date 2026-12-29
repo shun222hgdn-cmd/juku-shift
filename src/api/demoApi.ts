@@ -61,6 +61,8 @@ interface LessonFixed {
 /** デモの「最初のパスワード」（本番の値はDBにだけある） */
 const DEMO_INITIAL = '0000'
 
+const DEMO_KOMA = 'demo'
+
 /** デモでは LINE とはつながらない（番号を出すところまで） */
 const demoLine = new Map<string, { linked: boolean; code: string | null }>()
 const demoAdminLine: AdminLineStatus = { links: [], code: null }
@@ -96,6 +98,8 @@ interface DB {
   makeups: Makeup[]
   /** 運営だけの時給（month から先に使う） */
   payRates?: { teacher_id: string; month: string; yen: number | null }[]
+  /** コマ記録リンクの合言葉（作り直したときだけ入る） */
+  komaKey?: string
 }
 
 const MONTH_MS = 31 * 86400000
@@ -1550,6 +1554,29 @@ export function createDemoApi(): Api {
       db.payRates.push({ teacher_id: teacherId, month, yen })
       await commit()
     },
+    async komaOpen(key) {
+      checkKoma(key)
+      const today = todayJST()
+      const done = new Set(db.attendance.filter((r) => r.date === today && r.koma > 0).map((r) => r.teacher_id))
+      const teachers = db.teachers.filter((t) => t.active).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'ja'))
+      return { today, teachers: teachers.map((t) => ({ id: t.id, name: t.name, done: done.has(t.id) })) }
+    },
+    async komaRecord(key, teacherId, date, koma) {
+      checkKoma(key)
+      if (date !== todayJST()) throw new Error('日付が変わりました。もう一度選んでください')
+      const old = db.attendance.find((r) => r.teacher_id === teacherId && r.date === date)
+      db.attendance = db.attendance.filter((r) => r !== old)
+      if (koma !== null || old?.jimu) db.attendance.push({ teacher_id: teacherId, date, koma: koma ?? 0, jimu: old?.jimu ?? 0 })
+      await commit()
+    },
+    async komaKey(reset = false) {
+      requireRole('admin')
+      if (reset) {
+        db.komaKey = uid()
+        await commit()
+      }
+      return db.komaKey ?? DEMO_KOMA
+    },
     async chatUnread(auth) {
       purge()
       const id = who(auth)
@@ -1639,6 +1666,9 @@ export function createDemoApi(): Api {
   }
 
   /** token が本人のものか確かめて、講師の id を返す */
+  function checkKoma(key: string) {
+    if (key !== (db.komaKey ?? DEMO_KOMA)) throw new Error('このリンクは使えません。運営に新しいリンクを聞いてください')
+  }
   function who(auth: TeacherAuth) {
     if (!auth.token || db.sessions[auth.token] !== auth.teacherId) throw new Error('もう一度パスワードを入れてください')
     return auth.teacherId

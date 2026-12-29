@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { api, type AttendanceData, type Teacher } from '../api'
 import { ErrorBox, Loading, errorMessage, useCopy, useLoad, useToast } from '../components/ui'
+import { KomaLink } from './KomaLink'
 import { addDays, dayOfWeek, fmtMin, monthEnd, monthStart, shiftMonth, todayJST, type ISODate } from '../lib/dates'
 
 const DOW = ['日', '月', '火', '水', '木', '金', '土']
@@ -12,6 +13,7 @@ const sum = (a: number[]) => a.reduce((x, y) => x + y, 0)
 export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
   const today = todayJST()
   const [month, setMonth] = useState(monthStart(addDays(today, -1)))
+  const [linkOpen, setLinkOpen] = useState(false)
   const { data, error, reload } = useLoad(async () => {
     const [att, rates] = await Promise.all([api.attendanceAdmin(month, monthEnd(month)), api.payRates(month)])
     return { month, att, rates }
@@ -30,6 +32,9 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
       <button className="btn small" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= monthStart(today)} aria-label="次の月">
         ▶
       </button>
+      <button className="btn small" onClick={() => setLinkOpen(true)}>
+        コマ記録リンク
+      </button>
     </div>
   )
   return (
@@ -42,6 +47,7 @@ export function AttendanceAdmin({ teachers }: { teachers: Teacher[] }) {
           <Loading />
         </>
       )}
+      {linkOpen && <KomaLink onClose={() => setLinkOpen(false)} />}
     </section>
   )
 }

@@ -3,6 +3,7 @@ import type {
   AdminLineStatus,
   Api,
   AttendanceData,
+  KomaTeacher,
   FixedAbsence,
   LineStatus,
   SkillSheet,
@@ -464,6 +465,20 @@ export function createSupabaseApi(url: string, key: string): Api {
     async setPayRate(teacherId, month, yen) {
       const { error } = await sb.rpc('admin_set_pay_rate', { p_teacher: teacherId, p_month: month, p_yen: yen })
       fail(error)
+    },
+    async komaOpen(key) {
+      const { data, error } = await sb.rpc('koma_open', { p_key: key })
+      fail(error)
+      return data as { today: string; teachers: KomaTeacher[] }
+    },
+    async komaRecord(key, teacherId, date, koma) {
+      const { error } = await sb.rpc('koma_record', { p_key: key, p_teacher: teacherId, p_date: date, p_koma: koma })
+      fail(error)
+    },
+    async komaKey(reset = false) {
+      const { data, error } = await sb.rpc('admin_koma_key', { p_reset: reset })
+      fail(error)
+      return data as string
     },
 
     async chatUnread(auth) {
