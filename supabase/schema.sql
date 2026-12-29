@@ -1140,7 +1140,7 @@ create or replace function private.koma_check(p_key text) returns void
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_key is null or not exists (select 1 from private.app_config where key = 'koma_key' and value = p_key) then
-    raise exception 'このリンクは使えません。運営に新しいリンクを聞いてください' using errcode = '42501';
+    raise exception 'このリンクは使えません。運営に新しいリンクを聞いてください' using errcode = '22023';
   end if;
 end;
 $$;
