@@ -5,13 +5,13 @@ import { Login } from './components/Login'
 import { Loading } from './components/ui'
 import { StartScreen } from './components/Gate'
 import { local } from './lib/storage'
-import { TeacherApp } from './teacher/TeacherApp'
+import { OPEN_ATTENDANCE, TeacherApp } from './teacher/TeacherApp'
 import { AdminApp } from './admin/AdminApp'
 
 type View = 'loading' | 'start' | 'teacher' | 'login' | 'admin'
 
 /** この端末で講師の名前を選んであれば、最初の画面を飛ばす */
-const hasTeacher = () => !!local.getItem('juku-shift-me')
+const hasTeacher = () => OPEN_ATTENDANCE || !!local.getItem('juku-shift-me')
 
 export function App() {
   const [view, setView] = useState<View>('loading')

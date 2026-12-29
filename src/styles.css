@@ -678,6 +678,11 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
 .koma-done strong small { font-size: 1.4rem; margin-left: 6px; }
 .koma-done p { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
 .koma-wide { width: 100%; padding: 14px; font-size: 1rem; border-radius: 10px; }
+.koma-other { display: grid; gap: 4px; margin-top: 32px; padding: 16px 18px; background: var(--green-bg); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.koma-other span { font-size: .88rem; color: var(--ink-2); }
+.koma-other em { margin-top: 6px; font-style: normal; font-weight: 700; color: var(--green); }
+.koma-other small { font-size: .78rem; color: var(--ink-2); }
+.koma-other:hover em { text-decoration: underline; }
 .koma-link { display: grid; gap: 14px; justify-items: start; }
 .koma-link input { width: 100%; }
 

@@ -20,6 +20,9 @@ const SESSION_KEY = 'juku-shift-session'
 /** 最後に使った名前（名前えらびの一番上に出す） */
 const LAST_KEY = 'juku-shift-last'
 const HELP_KEY = 'juku-shift-howto-seen'
+/** #kintai 付きで開いたら「勤怠」から始める（コマ記録ページの案内から来たとき） */
+export const OPEN_ATTENDANCE = location.hash === '#kintai'
+const FIRST_TAB = OPEN_ATTENDANCE ? 'attendance' : 'submit'
 type Tab = 'submit' | 'schedule' | 'attendance' | 'recruit' | 'chat' | 'more'
 
 interface Session {
@@ -48,7 +51,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
   }, [])
   const [meId, setMeId] = useState<string | null>(() => local.getItem(ME_KEY))
   const [session, setSession] = useState<Session | null>(loadSession)
-  const [tab, setTab] = useState<Tab>('submit')
+  const [tab, setTab] = useState<Tab>(FIRST_TAB)
   const [more, setMore] = useState<'skills' | 'feedback'>('skills')
   const [help, setHelp] = useState(false)
   const [q, setQ] = useState('')
@@ -209,7 +212,7 @@ export function TeacherApp({ onExit }: { onExit: () => void }) {
           me={me}
           onDone={(token) => {
             saveSession({ teacherId: me.id, token })
-            setTab('submit')
+            setTab(FIRST_TAB)
             // 初めてログインした端末では、使い方を一度だけ開く
             if (!local.getItem(HELP_KEY)) {
               local.setItem(HELP_KEY, '1')

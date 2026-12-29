@@ -18,6 +18,16 @@ const APP_LINK = (
   </a>
 )
 
+/** このページで扱えない日の直し方。押すとアプリの「勤怠」が開く */
+const OTHER_DAYS = (
+  <a className="koma-other" href="./index.html#kintai">
+    <b>今日以外の日を入れる・直すには</b>
+    <span>シフトアプリの「勤怠」で、日付を選んで入れてください。前の日も、今月末までの先の日も入れられます。</span>
+    <em>「勤怠」を開く →</em>
+    <small>はじめて開く端末では、アプリのパスワードが必要です。</small>
+  </a>
+)
+
 /** 今日のコマ数だけの専用ページ：名前を押す → コマ数を押す、で終わり */
 export function KomaApp() {
   const [key] = useState(() => location.hash.slice(1))
@@ -90,6 +100,7 @@ export function KomaApp() {
             {result.koma === null ? '入れ直す' : 'まちがえた・直す'}
           </button>
         </div>
+        {OTHER_DAYS}
       </Gate>
     )
 
@@ -118,6 +129,7 @@ export function KomaApp() {
             今日の記録を取り消す
           </button>
         )}
+        {OTHER_DAYS}
       </Gate>
     )
   }
@@ -139,6 +151,7 @@ export function KomaApp() {
       {last && card(last, ' last')}
       <div className="name-grid">{data.teachers.filter((t) => t !== last).map((t) => card(t))}</div>
       {data.teachers.length === 0 && <p className="gate-empty">講師がまだ登録されていません</p>}
+      {OTHER_DAYS}
     </Gate>
   )
 }
