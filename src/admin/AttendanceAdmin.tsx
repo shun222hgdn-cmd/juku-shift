@@ -102,6 +102,9 @@ function Sheet({
       ['', ...days.map(label), 'コマ計', '事務（分）', '時給', '合計'],
       ...rows.map((r) => [r.t.name, ...r.cells.map((c) => c?.koma ?? 0), r.koma, r.jimu, r.rate ?? '', r.pay ?? '']),
       ['総計', ...dayTotals, komaTotal, jimuTotal, 'お金合計', payTotal],
+      ...(jimuTotal > 0
+        ? [[], ['事務（分）', ...days.map(label), '計'], ...rows.filter((r) => r.jimu > 0).map((r) => [r.t.name, ...r.cells.map((c) => c?.jimu ?? 0), r.jimu])]
+        : []),
     ])
   }
 
@@ -139,12 +142,9 @@ function Sheet({
                   {r.t.name}
                 </th>
                 {r.cells.map((c, i) => (
-                  <td
-                    key={days[i]}
-                    className={`${cls(days[i])}${c?.koma ? '' : ' zero'}${c?.jimu ? ' has-jimu' : ''}`}
-                    title={c?.jimu ? `事務 ${fmtMin(c.jimu)}` : undefined}
-                  >
+                  <td key={days[i]} className={`${cls(days[i])}${c?.koma ? '' : ' zero'}`} title={c?.jimu ? `事務 ${fmtMin(c.jimu)}` : undefined}>
                     {c?.koma ?? 0}
+                    {!!c?.jimu && <small>{c.jimu}分</small>}
                   </td>
                 ))}
                 <td className="koma">{r.koma}</td>
@@ -177,7 +177,7 @@ function Sheet({
       <p className="hint">
         {missing > 0 && <b className="sheet-missing">時給が未入力の講師が{missing}人います（お金合計に入っていません）。</b>}
         時給は運営だけに見えます。変えると、この月から先の計算に使います。合計は「コマ計 × 時給」です
-        {jimuTotal > 0 && '（事務の時間は含みません。角に青い印のある日は事務の記録あり）'}。
+        {jimuTotal > 0 && '（青い字は事務の時間で、合計には含みません）'}。
       </p>
     </>
   )

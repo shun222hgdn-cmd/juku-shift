@@ -761,10 +761,10 @@ th.today, .day-tabs button.today { position: relative; }
 .sheet thead .d6 { color: #2b5ea7; }
 .sheet thead .today { background: var(--ink); color: #fff; }
 .sheet [class^='d'] { min-width: 24px; padding: 0 1px; }
-.sheet td[class^='d'] { text-align: center; font-weight: 700; }
+.sheet td[class^='d'] { text-align: center; font-weight: 700; line-height: 1.1; }
 .sheet td.d0 { background: #fbf4f2; }
 .sheet td.zero { color: #b9b9b3; font-weight: 400; }
-.sheet td.has-jimu { background: linear-gradient(225deg, #2b5ea7 5px, transparent 5.5px); }
+.sheet td[class^='d'] small { display: block; margin-top: 1px; font-size: .62rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: #2b5ea7; }
 .sheet .name { position: sticky; left: 0; z-index: 1; padding: 0 10px 0 8px; background: var(--shade); text-align: left; font-weight: 700; border-right-color: #8d8d88; }
 .sheet .koma { font-weight: 700; padding-inline: 8px; }
 .sheet td.koma { border-left: 1px solid #8d8d88; }
@@ -774,7 +774,7 @@ th.today, .day-tabs button.today { position: relative; }
 .sheet .rate input { display: block; width: 100%; min-width: 66px; height: 33px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; font: inherit; text-align: right; }
 .sheet .rate input:focus { outline: 2px solid #217346; outline-offset: -2px; background: #fff; }
 .sheet .pay { min-width: 76px; padding-inline: 8px; font-weight: 700; }
-.sheet tbody tr:hover td:not(.rate, .has-jimu) { background: var(--shade); }
+.sheet tbody tr:hover td:not(.rate) { background: var(--shade); }
 .sheet tfoot th, .sheet tfoot td { border-top: 1px solid #8d8d88; background: var(--shade); font-weight: 700; }
 .sheet tfoot .rate { padding-inline: 6px; text-align: center; }
 .sheet-missing { color: var(--red); }
