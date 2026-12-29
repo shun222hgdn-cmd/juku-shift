@@ -7,7 +7,7 @@ function todayText() {
 }
 
 /** 入口（役割えらび・名前えらび・パスワード・運営ログイン）の共通の枠 */
-export function Gate({ back, step, children }: { back?: () => void; step?: string; children: ReactNode }) {
+export function Gate({ back, step, children }: { back?: () => void; step?: ReactNode; children: ReactNode }) {
   return (
     <div className="gate">
       <div className="gate-in">
@@ -22,7 +22,7 @@ export function Gate({ back, step, children }: { back?: () => void; step?: strin
           ) : (
             <span />
           )}
-          {step && <span className="gate-step">{step}</span>}
+          {typeof step === 'string' ? <span className="gate-step">{step}</span> : step}
         </div>
         {children}
       </div>

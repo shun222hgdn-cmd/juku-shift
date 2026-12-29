@@ -661,6 +661,8 @@ body:has(.demo-bar) .gate { min-height: calc(100dvh - 30px); }
 /* コマ記録リンク（koma.html） */
 .gate-head .koma-date, .koma-date { font-size: 1rem; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
 .koma-head { padding-top: 0; }
+.koma-app { font-size: .86rem; color: var(--ink); text-decoration: none; background: var(--paper); border: 1px solid var(--rule); border-radius: 99px; padding: 8px 14px; }
+.koma-app:hover { border-color: var(--ink); }
 .koma-name { justify-content: space-between; gap: 6px; font-size: 1.08rem; }
 .koma-name small { flex: none; font-size: .7rem; font-weight: 400; color: var(--green); letter-spacing: 0; }
 .name-card.koma-name span { flex: 1; }

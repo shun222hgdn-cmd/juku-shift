@@ -12,6 +12,12 @@ const STALE_MS = 60_000
 
 const dateText = (d: ISODate) => `${Number(d.slice(5, 7))}月${Number(d.slice(8))}日（${DOW[dayOfWeek(d)]}）`
 
+const APP_LINK = (
+  <a className="koma-app" href="./index.html">
+    シフトアプリ →
+  </a>
+)
+
 /** 今日のコマ数だけの専用ページ：名前を押す → コマ数を押す、で終わり */
 export function KomaApp() {
   const [key] = useState(() => location.hash.slice(1))
@@ -58,11 +64,11 @@ export function KomaApp() {
     }
   }
 
-  if (!data) return <Gate>{error ? <ErrorBox message={error} onRetry={reload} /> : <Loading />}</Gate>
+  if (!data) return <Gate step={APP_LINK}>{error ? <ErrorBox message={error} onRetry={reload} /> : <Loading />}</Gate>
 
   if (who && result)
     return (
-      <Gate>
+      <Gate step={APP_LINK}>
         <div className="koma-done" role="status">
           <span className="koma-date">{dateText(data.today)}</span>
           <h1>{who.name}</h1>
@@ -89,7 +95,7 @@ export function KomaApp() {
 
   if (who) {
     return (
-      <Gate back={toList}>
+      <Gate back={toList} step={APP_LINK}>
         <div className="gate-head">
           <span className="koma-date">{dateText(data.today)}</span>
           <h1>{who.name}</h1>
@@ -124,7 +130,7 @@ export function KomaApp() {
     </button>
   )
   return (
-    <Gate>
+    <Gate step={APP_LINK}>
       <div className="gate-head koma-head">
         <span className="koma-date">{dateText(data.today)}</span>
         <h1>今日のコマ数</h1>
